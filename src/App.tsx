@@ -17,9 +17,11 @@ const AppShell: React.FC = () => {
     return (
       <div className="min-h-dvh bg-paper text-ink flex items-center justify-center p-6">
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-sage text-white font-bold flex items-center justify-center mx-auto">
-            7.5
-          </div>
+          <img
+            src="./icons/icon-192.png"
+            alt="Lộ Trình 7.5"
+            className="w-12 h-12 rounded-2xl object-cover mx-auto border border-sage-border"
+          />
           <p className="text-sm text-muted">Đang mở dữ liệu học offline...</p>
         </div>
       </div>

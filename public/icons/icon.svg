@@ -1,7 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#4E7E63"/>
-  <rect x="40" y="40" width="432" height="432" rx="84" fill="none" stroke="#EBF3EE" stroke-opacity="0.22" stroke-width="6"/>
-  <path d="M138 338 L224 176 L278 274 L330 218 L374 338" fill="none" stroke="#FAF9F6" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="330" cy="170" r="22" fill="#FCF0F3"/>
-  <text x="256" y="420" text-anchor="middle" fill="#EBF3EE" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="56" letter-spacing="2">7.5</text>
+  <defs>
+    <linearGradient id="sageBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#538568"/>
+      <stop offset="100%" stop-color="#406B53"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sageBg)"/>
+  <!-- Outer book pages -->
+  <path d="M114 200 L114 348 Q186 346 256 376 Q326 346 398 348 L398 200 L380 200 L380 334 Q318 332 256 362 Q194 332 132 334 L132 200 Z" fill="#FAF9F6" opacity="0.88"/>
+  <!-- Mid book pages -->
+  <path d="M132 182 L132 332 Q196 330 256 364 Q316 330 380 332 L380 182 L362 184 L362 320 Q308 318 256 352 Q204 318 150 320 L150 184 Z" fill="#DCE9E1"/>
+  <!-- Front open pages -->
+  <path d="M150 166 Q208 176 256 222 Q304 176 362 166 L362 318 Q304 326 256 366 Q208 326 150 318 Z" fill="#FAF9F6"/>
+  <!-- Center spine fold -->
+  <path d="M256 222 L256 366" stroke="#D5E4DB" stroke-width="5" stroke-linecap="round"/>
+  <!-- Dusty blush botanical sprout -->
+  <path d="M256 200 C256 172 246 156 228 144" fill="none" stroke="#EDAEC0" stroke-width="7" stroke-linecap="round"/>
+  <path d="M256 188 C258 164 270 150 288 142" fill="none" stroke="#EDAEC0" stroke-width="7" stroke-linecap="round"/>
+  <path d="M248 176 C220 176 212 152 214 134 C236 134 252 148 248 176 Z" fill="#F0B6C6"/>
+  <path d="M262 174 C290 174 298 150 296 132 C274 132 258 146 262 174 Z" fill="#F0B6C6"/>
 </svg>

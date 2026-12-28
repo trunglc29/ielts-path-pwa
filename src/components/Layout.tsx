@@ -67,9 +67,11 @@ export const Layout: React.FC = () => {
           {/* Brand */}
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-sage text-white flex items-center justify-center font-bold text-sm tracking-tight">
-                7.5
-              </div>
+              <img
+                src="./icons/icon-192.png"
+                alt="Lộ Trình 7.5"
+                className="w-9 h-9 rounded-xl object-cover border border-sage-border shrink-0"
+              />
               <div>
                 <div className="font-semibold text-[15px] leading-tight text-ink">Lộ Trình 7.5</div>
                 <div className="text-xs text-muted">
@@ -179,9 +181,11 @@ export const Layout: React.FC = () => {
       {/* Mobile Top Header (375px - 1023px) */}
       <header className="lg:hidden sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-line px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-sage text-white text-xs font-bold flex items-center justify-center shrink-0">
-            7.5
-          </span>
+          <img
+            src="./icons/icon-192.png"
+            alt="Lộ Trình 7.5"
+            className="w-7 h-7 rounded-lg object-cover border border-sage-border shrink-0"
+          />
           <span className="font-semibold text-[15px] truncate">{currentPageTitle}</span>
         </div>
 
