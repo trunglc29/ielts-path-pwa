@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 250 249 246;
+  --surface: 255 255 255;
+  --surface-subtle: 243 241 235;
+  --border: 232 230 225;
+  --ink: 40 48 43;
+  --ink-muted: 98 110 102;
+
+  --sage: 78 126 99;
+  --sage-soft: 235 243 238;
+  --sage-border: 198 221 208;
+
+  --blush: 200 124 142;
+  --blush-soft: 252 240 243;
+  --blush-border: 235 202 211;
+
+  --coral: 201 104 104;
+  --coral-soft: 253 240 240;
+  --coral-border: 236 201 201;
+}
+
+.dark {
+  --bg: 21 26 23;
+  --surface: 30 37 33;
+  --surface-subtle: 37 46 41;
+  --border: 45 54 49;
+  --ink: 229 236 231;
+  --ink-muted: 152 166 157;
+
+  --sage: 126 176 147;
+  --sage-soft: 30 46 38;
+  --sage-border: 49 74 61;
+
+  --blush: 220 153 169;
+  --blush-soft: 45 32 37;
+  --blush-border: 74 50 59;
+
+  --coral: 220 134 134;
+  --coral-soft: 46 32 32;
+  --coral-border: 76 49 49;
+}
+
+html {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--ink));
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--ink));
+  overflow-x: hidden;
+}
+
+/* Safe area padding for Android/iOS bottom nav */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Quiet scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border));
+  border-radius: 999px;
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-line rounded-2xl;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-sage text-white font-medium px-4 py-2.5 text-sm transition-opacity active:opacity-85 hover:opacity-95 disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-surface border border-line text-ink font-medium px-3.5 py-2 text-sm hover:bg-subtle active:opacity-85 transition-colors disabled:opacity-45;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle px-2.5 py-1.5 text-sm transition-colors;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl bg-surface border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-sage transition-colors;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
