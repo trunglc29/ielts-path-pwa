@@ -18,6 +18,8 @@ export type ErrorTag =
 
 export type ErrorTab = 'mistake' | 'dictation' | 'chunk' | 'sentence';
 
+export type MistakeReason = 'vocab' | 'paraphrase' | 'misread' | 'time';
+
 export interface ScriptExtra {
   hanzi?: string;
   radical?: string;
@@ -28,6 +30,7 @@ export interface ScriptExtra {
 export interface VocabCard {
   id: string;
   trackId: TrackId;
+  requiredStage?: StageId;
   book: number; // 1 or 2 for 4000 Essential English Words
   unit: number; // 1..30
   word: string;
@@ -35,6 +38,8 @@ export interface VocabCard {
   pos: string; // n., v., adj., adv., phrase
   meaningVi: string;
   example: string;
+  /** Full original context sentence (e.g., from Reading/Dictation) with target word marked via **word** */
+  contextSentence?: string;
   clozeSentence: string;
   clozeAnswer: string;
   tags: string[];
@@ -65,6 +70,7 @@ export interface GrammarUnit {
   id: string;
   trackId: TrackId;
   stage: StageId;
+  requiredStage?: StageId;
   groupId: 'tenses' | 'articles' | 'relatives' | 'modals-passive' | 'advanced';
   groupName: string;
   unitRange: string; // e.g. "Units 1–2"
@@ -97,6 +103,7 @@ export interface DictationLesson {
   id: string;
   trackId: TrackId;
   stage: StageId;
+  requiredStage?: StageId;
   level: string;
   title: string;
   topic: string;
@@ -110,6 +117,7 @@ export interface SpeakingPrompt {
   id: string;
   trackId: TrackId;
   stage: StageId;
+  requiredStage?: StageId;
   level: string;
   category: string;
   prompt: string;
@@ -130,6 +138,7 @@ export interface ReadingPassage {
   id: string;
   trackId: TrackId;
   stage: StageId;
+  requiredStage?: StageId;
   level: string;
   title: string;
   topic: string;
@@ -151,8 +160,10 @@ export interface WritingEntry {
   trackId: TrackId;
   prompt: string;
   content: string;
+  stretchContent?: string; // Stage 3 Safe -> Stretch Upgrade draft
   wordCount: number;
   checklist: WritingChecklist;
+  bandSelfCheck?: { tr: number; cc: number; lr: number; gra: number };
   createdAt: string;
 }
 
@@ -191,6 +202,8 @@ export interface MockScore {
   writing: number;
   speaking: number;
   overall: number;
+  /** Optional percentage score on Study4/YouPass Reading/Listening (>=50% unlocks Stage 2) */
+  study4Percent?: number;
   note: string;
 }
 
@@ -211,11 +224,70 @@ export interface AudioAsset {
   createdAt: string;
 }
 
+/** Persistent Level-Gated Unlocking overrides & checklist state */
+export interface LevelGateState {
+  id: 'singleton';
+  stage2Override: boolean;
+  stage3Override: boolean;
+  stretch8Override: boolean;
+  b1ChecklistIds: string[];
+  methodVideoIds: string[];
+  updatedAt: string;
+}
+
+/** Tracks the mandatory 4-step loop (Do -> Review -> Learn -> Repeat) across exercises & tests */
+export interface ReviewCycleLog {
+  id: string;
+  trackId: TrackId;
+  stage: StageId;
+  sourceType: 'dictation' | 'grammar' | 'reading' | 'stage2-test' | 'stage3-full-test';
+  sourceId: string;
+  title: string;
+  stepsDone: {
+    do: boolean;
+    review: boolean;
+    learn: boolean;
+    repeat: boolean;
+  };
+  noNewErrorConfirmed?: boolean;
+  mistakeReasons?: MistakeReason[];
+  scoreSummary?: string;
+  notesVi?: string;
+  completed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 80/20 Lean Material Guardrail items */
+export interface MaterialSource {
+  id: string;
+  title: string;
+  subtitle: string;
+  requiredStage: StageId;
+  status: 'active' | 'shelf';
+  category: 'vocab' | 'grammar' | 'skills' | 'errors' | 'tests';
+  url?: string;
+}
+
+/** Stage 2 Natural Collocations & Stage 3 C1-C2 Academic Phrases */
+export interface AcademicPhrase {
+  id: string;
+  trackId: TrackId;
+  requiredStage: 2 | 3;
+  category: 'collocation' | 'academic-c1c2';
+  phrase: string;
+  meaningVi: string;
+  example: string;
+  naturalNoteVi: string;
+  usageCount: number;
+  createdAt: string;
+}
+
 export interface AppSettings {
   theme: ThemeMode;
   activeTrack: TrackId;
   zhUnlocked: boolean;
-  dailyNewLimit: number; // default 15
+  dailyNewLimit: number; // default 15 (K3 ALWAYS forces 0 at every stage)
   book2UnlockedManually: boolean;
   activeStage: StageId;
   diagnosticCompleted: boolean;
@@ -244,4 +316,9 @@ export interface BackupPayload {
   shiftDays: ShiftDayRecord[];
   mockScores: MockScore[];
   externalLinks: ExternalLinkItem[];
+  // Version 2 additions (optional for backward compatibility with v1 backups)
+  levelGateState?: LevelGateState;
+  reviewCycleLogs?: ReviewCycleLog[];
+  materialSources?: MaterialSource[];
+  academicPhrases?: AcademicPhrase[];
 }

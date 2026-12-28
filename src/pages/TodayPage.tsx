@@ -37,6 +37,7 @@ export const TodayPage: React.FC = () => {
     todayRecord,
     shiftContext,
     streak,
+    levelGate,
     needsBackupReminder,
     setTodayShift,
     setTomorrowShift,
@@ -93,7 +94,20 @@ export const TodayPage: React.FC = () => {
       {/* Header row */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted">{formatVietnameseDate(todayStr)}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-muted">{formatVietnameseDate(todayStr)}</p>
+            <button
+              type="button"
+              onClick={() => navigate('/progress')}
+              className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border hover:opacity-90"
+            >
+              {levelGate.highestUnlockedStage === 1
+                ? 'Stage 1 · A2 → B1'
+                : levelGate.highestUnlockedStage === 2
+                  ? 'Stage 2 · B1 → 6.0'
+                  : 'Stage 3 · 6.0 → 7.5'}
+            </button>
+          </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Hôm nay</h1>
         </div>
         <div className="flex items-center gap-2">

@@ -1,11 +1,40 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronDown, ChevronUp, Flame, Lock, Plus, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  Flame,
+  Lock,
+  Plus,
+  Sparkles,
+  Trash2,
+  Unlock
+} from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
-import { UPCOMING_ROADMAP_STAGES } from '../data/seedErrorsAndLinks';
+import {
+  B1_CAPABILITY_CHECKLIST,
+  BAND_DESCRIPTORS_FULL,
+  BAND_DESCRIPTORS_STAGE2,
+  STAGE2_METHOD_VIDEOS
+} from '../data/seedLevelGate';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
-import type { ErrorLogItem, ErrorTag, GrammarUnit, MockScore, ShiftDayRecord, VocabCard } from '../types/models';
+import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
+import type {
+  AcademicPhrase,
+  ErrorLogItem,
+  ErrorTag,
+  GrammarUnit,
+  MistakeReason,
+  MockScore,
+  ReviewCycleLog,
+  ShiftDayRecord,
+  VocabCard
+} from '../types/models';
 import { addDays, getLocalDateString, SHIFT_META } from '../utils/shiftEngine';
 
 const ALL_ERROR_TAGS: ErrorTag[] = [
@@ -17,13 +46,32 @@ const ALL_ERROR_TAGS: ErrorTag[] = [
   'Sentence Structure'
 ];
 
+const MISTAKE_REASON_LABELS: Array<{ id: MistakeReason; label: string }> = [
+  { id: 'vocab', label: 'Thiếu từ vựng' },
+  { id: 'paraphrase', label: 'Sập bẫy paraphrase' },
+  { id: 'misread', label: 'Đọc nhầm / nghe sót' },
+  { id: 'time', label: 'Hết giờ / áp lực tốc độ' }
+];
+
+type StageTabKey = 'stage1' | 'stage2' | 'stage3' | 'stretch8';
+
 function calcIeltsOverall(l: number, r: number, w: number, s: number): number {
   const avg = (l + r + w + s) / 4;
   return Math.round(avg * 2) / 2;
 }
 
 export const ProgressPage: React.FC = () => {
-  const { settings, streak, todayStr, showToast } = useApp();
+  const navigate = useNavigate();
+  const {
+    settings,
+    streak,
+    todayStr,
+    gateState,
+    levelGate,
+    updateGateState,
+    saveReviewCycle,
+    showToast
+  } = useApp();
 
   const vocabCards = useLiveQuery(
     () => db.vocabCards.where('trackId').equals(settings.activeTrack).toArray(),
@@ -42,31 +90,57 @@ export const ProgressPage: React.FC = () => {
   );
   const shiftDays = useLiveQuery(() => db.shiftDays.toArray(), [], [] as ShiftDayRecord[]);
   const mockScores = useLiveQuery(() => db.mockScores.orderBy('date').reverse().toArray(), [], [] as MockScore[]);
+  const reviewLogs = useLiveQuery(
+    () => db.reviewCycleLogs.orderBy('createdAt').reverse().toArray(),
+    [],
+    [] as ReviewCycleLog[]
+  );
+  const academicPhrases = useLiveQuery(
+    () => db.academicPhrases.where('trackId').equals(settings.activeTrack).toArray(),
+    [settings.activeTrack],
+    [] as AcademicPhrase[]
+  );
 
-  const [expandedStage, setExpandedStage] = useState<number | null>(null);
+  const [activeStageTab, setActiveStageTab] = useState<StageTabKey>('stage1');
+  const [lockedModalTarget, setLockedModalTarget] = useState<LockedTarget | null>(null);
 
-  // Add mock score form state
+  // Stage 2: Phiếu chữa đề state
+  const [s2TestTitle, setS2TestTitle] = useState('');
+  const [s2ScoreNote, setS2ScoreNote] = useState('');
+  const [s2Reasons, setS2Reasons] = useState<MistakeReason[]>([]);
+  const [s2KeyLesson, setS2KeyLesson] = useState('');
+
+  // Stage 3: Full Test (1 Test = 1 Deep Review) state
+  const [s3TestTitle, setS3TestTitle] = useState('');
+  const [s3ScoreSummary, setS3ScoreSummary] = useState('');
+  const [s3ReviewNote, setS3ReviewNote] = useState('');
+
+  // Stage 3: Quick add C1-C2 phrase
+  const [newPhrase, setNewPhrase] = useState('');
+  const [newPhraseMeaning, setNewPhraseMeaning] = useState('');
+
+  // Diagnostic Log / Mock Score form
   const [label, setLabel] = useState('');
   const [listening, setListening] = useState('4.5');
   const [reading, setReading] = useState('5.0');
   const [writing, setWriting] = useState('4.5');
   const [speaking, setSpeaking] = useState('4.5');
+  const [study4Percent, setStudy4Percent] = useState('');
   const [note, setNote] = useState('');
 
-  // Stage 1 metrics
   const stage1Metrics = useMemo(() => {
     const activeVocab = vocabCards.filter((c) => !c.suspended && c.book === 1);
     const learnedVocab = activeVocab.filter((c) => !c.isNew).length;
-    const practicedGrammar = grammarUnits.filter((u) => u.bestScore !== undefined).length;
+    const practicedGrammar = grammarUnits.filter((u) => u.stage === 1 && u.bestScore !== undefined).length;
+    const totalStage1Grammar = grammarUnits.filter((u) => u.stage === 1).length;
     return {
       vocabLearned: learnedVocab,
       vocabTotal: activeVocab.length,
       grammarDone: practicedGrammar,
-      grammarTotal: grammarUnits.length
+      grammarTotal: totalStage1Grammar
     };
   }, [vocabCards, grammarUnits]);
 
-  // Top error tags chart data
   const errorTagStats = useMemo(() => {
     const counts = ALL_ERROR_TAGS.map((tag) => ({
       tag,
@@ -76,7 +150,6 @@ export const ProgressPage: React.FC = () => {
     return { counts, max };
   }, [errorLogs]);
 
-  // Last 7 days shift & completion history
   const last7Days = useMemo(() => {
     const byDate = new Map(shiftDays.map((d) => [d.date, d]));
     return Array.from({ length: 7 }, (_, i) => {
@@ -92,6 +165,175 @@ export const ProgressPage: React.FC = () => {
     });
   }, [shiftDays, todayStr]);
 
+  const stage2Collocations = useMemo(
+    () => academicPhrases.filter((p) => p.requiredStage === 2),
+    [academicPhrases]
+  );
+  const stage3Phrases = useMemo(
+    () => academicPhrases.filter((p) => p.requiredStage === 3),
+    [academicPhrases]
+  );
+
+  const stage2TestLogs = useMemo(
+    () => reviewLogs.filter((r) => r.sourceType === 'stage2-test'),
+    [reviewLogs]
+  );
+  const stage3FullTests = useMemo(
+    () => reviewLogs.filter((r) => r.sourceType === 'stage3-full-test'),
+    [reviewLogs]
+  );
+
+  const handleSelectStageTab = (tab: StageTabKey) => {
+    if (tab === 'stage2' && !levelGate.stage2Unlocked) {
+      setLockedModalTarget('stage2');
+      return;
+    }
+    if (tab === 'stage3' && !levelGate.stage3Unlocked) {
+      setLockedModalTarget('stage3');
+      return;
+    }
+    if (tab === 'stretch8' && !levelGate.stretch8Unlocked) {
+      setLockedModalTarget('stretch8');
+      return;
+    }
+    setActiveStageTab(tab);
+  };
+
+  const toggleB1Checklist = async (id: string) => {
+    const cur = gateState.b1ChecklistIds ?? [];
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    await updateGateState({ b1ChecklistIds: next });
+  };
+
+  const toggleMethodVideo = async (id: string) => {
+    const cur = gateState.methodVideoIds ?? [];
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    await updateGateState({ methodVideoIds: next });
+  };
+
+  const handleSaveStage2ReviewSheet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!s2TestTitle.trim() || s2Reasons.length === 0) {
+      showToast('Hãy nhập tên bài/đề và chọn ít nhất 1 lý do sai (bước Chữa).', 'coral');
+      return;
+    }
+    const now = new Date().toISOString();
+    await saveReviewCycle({
+      id: `s2-test-${Date.now()}`,
+      trackId: settings.activeTrack,
+      stage: 2,
+      sourceType: 'stage2-test',
+      sourceId: s2TestTitle.trim(),
+      title: s2TestTitle.trim(),
+      stepsDone: { do: true, review: true, learn: true, repeat: true },
+      mistakeReasons: s2Reasons,
+      scoreSummary: s2ScoreNote.trim() || undefined,
+      notesVi: s2KeyLesson.trim() || undefined,
+      completed: true,
+      createdAt: now,
+      updatedAt: now
+    });
+
+    if (s2KeyLesson.trim()) {
+      await db.errorLogs.put({
+        id: `s2-err-${Date.now()}`,
+        trackId: settings.activeTrack,
+        tab: 'mistake',
+        wrongText: `[Study4/Stage 2] ${s2TestTitle.trim()} (${s2Reasons.join(', ')})`,
+        rightText: s2KeyLesson.trim(),
+        tag: s2Reasons.includes('vocab') || s2Reasons.includes('paraphrase') ? 'Word Choice' : 'Sentence Structure',
+        noteVi: `Rút ra từ phiếu chữa đề Stage 2 (${s2ScoreNote || 'đã chữa xong'})`,
+        createdAt: now,
+        reviewCount: 0
+      });
+    }
+
+    setS2TestTitle('');
+    setS2ScoreNote('');
+    setS2Reasons([]);
+    setS2KeyLesson('');
+    showToast('Đã lưu Phiếu chữa đề Stage 2 (tính vào điều kiện mở Stage 3)!', 'sage');
+  };
+
+  const handleStartStage3FullTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (levelGate.pendingDeepReviewTest) {
+      showToast('Quy tắc 1 Test = 1 Deep Review: hãy chữa xong đề hiện tại trước khi mở đề mới.', 'coral');
+      return;
+    }
+    if (!s3TestTitle.trim()) return;
+    const now = new Date().toISOString();
+    await saveReviewCycle({
+      id: `s3-full-${Date.now()}`,
+      trackId: settings.activeTrack,
+      stage: 3,
+      sourceType: 'stage3-full-test',
+      sourceId: s3TestTitle.trim(),
+      title: s3TestTitle.trim(),
+      stepsDone: { do: true, review: false, learn: false, repeat: false },
+      scoreSummary: s3ScoreSummary.trim() || undefined,
+      completed: false,
+      createdAt: now,
+      updatedAt: now
+    });
+    setS3TestTitle('');
+    setS3ScoreSummary('');
+    showToast('Đã ghi nhận đề mới. Hãy hoàn thành bước Chữa & rút lỗi sai để mở đề tiếp theo!', 'blush');
+  };
+
+  const handleCompleteStage3DeepReview = async (testLog: ReviewCycleLog) => {
+    if (!s3ReviewNote.trim()) {
+      showToast('Hãy ghi ít nhất 1 lỗi/bài học rút ra từ đề này vào Sổ lỗi sai trước khi đóng đề.', 'coral');
+      return;
+    }
+    const now = new Date().toISOString();
+    await db.errorLogs.put({
+      id: `s3-deep-${Date.now()}`,
+      trackId: settings.activeTrack,
+      tab: 'mistake',
+      wrongText: `[Deep Review] ${testLog.title}`,
+      rightText: s3ReviewNote.trim(),
+      tag: 'Word Choice',
+      noteVi: `Rút lỗi từ 1 Test = 1 Deep Review (${testLog.scoreSummary || 'Stage 3'})`,
+      createdAt: now,
+      reviewCount: 0
+    });
+    await saveReviewCycle({
+      ...testLog,
+      stepsDone: { do: true, review: true, learn: true, repeat: true },
+      notesVi: s3ReviewNote.trim(),
+      completed: true,
+      updatedAt: now
+    });
+    setS3ReviewNote('');
+    showToast('Đã hoàn tất Deep Review & mở khóa nút bắt đầu đề mới!', 'sage');
+  };
+
+  const handleIncrementPhraseUsage = async (p: AcademicPhrase) => {
+    await db.academicPhrases.update(p.id, { usageCount: (p.usageCount || 0) + 1 });
+    showToast(`Đã ghi nhận áp dụng thành công "${p.phrase}" (${p.usageCount + 1} lần)`, 'sage');
+  };
+
+  const handleAddStage3Phrase = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPhrase.trim() || !newPhraseMeaning.trim()) return;
+    await db.academicPhrases.put({
+      id: `acad-custom-${Date.now()}`,
+      trackId: settings.activeTrack,
+      requiredStage: 3,
+      category: 'academic-c1c2',
+      phrase: newPhrase.trim(),
+      meaningVi: newPhraseMeaning.trim(),
+      example: `Áp dụng tự nhiên trong bài viết/nói: "${newPhrase.trim()}".`,
+      naturalNoteVi: 'Dùng tự nhiên, tránh nhồi nhét idiom gượng ép.',
+      usageCount: 0,
+      createdAt: new Date().toISOString()
+    });
+    setNewPhrase('');
+    setNewPhraseMeaning('');
+    showToast('Đã thêm cụm vào C1–C2 Natural Phrasing Lab', 'sage');
+  };
+
   const handleAddScore = async (e: React.FormEvent) => {
     e.preventDefault();
     const l = Number(listening) || 0;
@@ -99,6 +341,7 @@ export const ProgressPage: React.FC = () => {
     const w = Number(writing) || 0;
     const s = Number(speaking) || 0;
     const overall = calcIeltsOverall(l, r, w, s);
+    const s4Pct = study4Percent.trim() ? Math.min(100, Math.max(0, Number(study4Percent))) : undefined;
 
     await db.mockScores.put({
       id: `mock-${Date.now()}`,
@@ -109,19 +352,24 @@ export const ProgressPage: React.FC = () => {
       writing: w,
       speaking: s,
       overall,
+      study4Percent: s4Pct,
       note: note.trim()
     });
 
     setLabel('');
+    setStudy4Percent('');
     setNote('');
-    showToast(`Đã ghi điểm tự test — Overall ${overall.toFixed(1)}`, 'sage');
+    showToast(
+      `Đã ghi Diagnostic Log — Overall ${overall.toFixed(1)}${s4Pct !== undefined ? ` (Study4/YouPass ${s4Pct}%)` : ''}`,
+      'sage'
+    );
   };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted">Theo dõi lộ trình A2 → B1 → IELTS 7.5 và các điểm yếu cốt lõi</p>
+          <p className="text-xs text-muted">Cơ chế khóa theo cấp độ (Level-Gated): chỉ mở nấc tiếp theo khi sẵn sàng</p>
           <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Lộ trình & Tiến độ</h1>
         </div>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush-soft border border-blush-border text-xs font-semibold text-blush">
@@ -130,18 +378,93 @@ export const ProgressPage: React.FC = () => {
         </span>
       </div>
 
-      {/* Stage 1 Active Card + Collapsed Stage 2 & 3 */}
-      <section className="space-y-2.5">
-        <div className="card p-5 border-sage space-y-3">
+      {/* LEVEL GATE STAGE SWITCHER (Visual Active / Locked + % bar) */}
+      <section className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {(
+          [
+            {
+              key: 'stage1' as const,
+              title: 'Stage 1',
+              sub: 'A2 → B1',
+              unlocked: true,
+              pct: 100
+            },
+            {
+              key: 'stage2' as const,
+              title: 'Stage 2',
+              sub: 'B1 → 6.0',
+              unlocked: levelGate.stage2Unlocked,
+              pct: levelGate.stage2ProgressPct
+            },
+            {
+              key: 'stage3' as const,
+              title: 'Stage 3',
+              sub: '6.0 → 7.5',
+              unlocked: levelGate.stage3Unlocked,
+              pct: levelGate.stage3ProgressPct
+            },
+            {
+              key: 'stretch8' as const,
+              title: '8.0 Stretch',
+              sub: 'Mở khi ≥7.0',
+              unlocked: levelGate.stretch8Unlocked,
+              pct: levelGate.stretch8ProgressPct
+            }
+          ]
+        ).map((st) => {
+          const active = activeStageTab === st.key && st.unlocked;
+          return (
+            <button
+              key={st.key}
+              type="button"
+              onClick={() => handleSelectStageTab(st.key)}
+              className={`rounded-2xl p-3 text-left border transition-colors space-y-1.5 ${
+                active
+                  ? 'bg-sage-soft border-sage text-ink'
+                  : st.unlocked
+                    ? 'bg-surface border-line text-ink hover:border-sage-border'
+                    : 'bg-subtle/75 border-line text-muted hover:border-blush-border'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className={`text-xs font-bold ${active ? 'text-sage' : st.unlocked ? 'text-ink' : 'text-muted'}`}>
+                  {st.title}
+                </span>
+                {st.unlocked ? (
+                  <Unlock className="w-3.5 h-3.5 text-sage shrink-0" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-coral shrink-0" />
+                )}
+              </div>
+              <div className="text-[11px] text-muted truncate">{st.sub}</div>
+              {!st.unlocked ? (
+                <div className="space-y-0.5">
+                  <div className="h-1.5 rounded-full bg-surface overflow-hidden border border-line">
+                    <div className="h-full bg-blush rounded-full" style={{ width: `${Math.max(5, st.pct)}%` }} />
+                  </div>
+                  <div className="text-[10px] font-mono text-blush">Đang khóa · {st.pct}%</div>
+                </div>
+              ) : (
+                <div className="text-[10px] font-semibold text-sage">Đang mở</div>
+              )}
+            </button>
+          );
+        })}
+      </section>
+
+      {/* ---------------- STAGE 1 VIEW (Focused A2 -> B1 only, hides 6.0-8.0 rubrics) ---------------- */}
+      {activeStageTab === 'stage1' && (
+        <section className="card p-5 border-sage space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage text-white">
-              Đang hoạt động · Giai đoạn 1
+              Stage 1 · A2 → B1 (~Band 4.5–5.0)
             </span>
-            <span className="text-xs text-muted">A2 → B1 (~Band 4.5–5.0 · 4–6 tuần đầu)</span>
+            <span className="text-xs text-muted">
+              Chỉ tập trung 1 nấc band tiếp theo (ẩn rubric 6.0–8.0)
+            </span>
           </div>
-          <h2 className="text-base font-bold text-ink">4 trụ cột nền tảng bắt buộc</h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="font-medium text-ink">4000 Words (Book 1)</span>
@@ -151,9 +474,27 @@ export const ProgressPage: React.FC = () => {
               </div>
               <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
                 <div
-                  className="h-full bg-sage rounded-full transition-all"
+                  className="h-full bg-sage rounded-full"
+                  style={{ width: `${levelGate.stage2Requirements.vocabBook1Pct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="font-medium text-ink">Grammar lõi (4 nhóm)</span>
+                <span className="font-mono text-sage">
+                  {levelGate.stage2Requirements.grammarGroupsDone}/{levelGate.stage2Requirements.grammarGroupsTotal}
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
+                <div
+                  className="h-full bg-sage rounded-full"
                   style={{
-                    width: `${stage1Metrics.vocabTotal ? Math.round((stage1Metrics.vocabLearned / stage1Metrics.vocabTotal) * 100) : 0}%`
+                    width: `${Math.round(
+                      (levelGate.stage2Requirements.grammarGroupsDone / levelGate.stage2Requirements.grammarGroupsTotal) *
+                        100
+                    )}%`
                   }}
                 />
               </div>
@@ -161,60 +502,450 @@ export const ProgressPage: React.FC = () => {
 
             <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="font-medium text-ink">Grammar in Use (4 nhóm lõi)</span>
-                <span className="font-mono text-sage">
-                  {stage1Metrics.grammarDone}/{stage1Metrics.grammarTotal} mục
+                <span className="font-medium text-ink">Chuỗi ngày học</span>
+                <span className="font-mono text-blush">
+                  {levelGate.stage2Requirements.studyDaysCount}/21 ngày
                 </span>
               </div>
               <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
                 <div
-                  className="h-full bg-sage rounded-full transition-all"
-                  style={{
-                    width: `${stage1Metrics.grammarTotal ? Math.round((stage1Metrics.grammarDone / stage1Metrics.grammarTotal) * 100) : 0}%`
-                  }}
+                  className="h-full bg-blush rounded-full"
+                  style={{ width: `${Math.min(100, Math.round((levelGate.stage2Requirements.studyDaysCount / 21) * 100))}%` }}
                 />
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Upcoming Stage 2 & Stage 3 (Collapsed by default to avoid distraction) */}
-        {UPCOMING_ROADMAP_STAGES.map((st) => {
-          const isOpen = expandedStage === st.stage;
-          return (
-            <div key={st.stage} className="card overflow-hidden">
+          {/* B1 Capability Checklist (1 band step ahead only) */}
+          <div className="space-y-2 pt-2 border-t border-line">
+            <h2 className="text-xs font-bold text-ink">Checklist năng lực mốc B1 (mục tiêu trước mắt)</h2>
+            <div className="space-y-1.5">
+              {B1_CAPABILITY_CHECKLIST.map((item) => {
+                const checked = (gateState.b1ChecklistIds ?? []).includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => toggleB1Checklist(item.id)}
+                    className={`w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-colors ${
+                      checked ? 'bg-sage-soft/55 border-sage-border text-ink' : 'bg-subtle/60 border-line text-ink/85 hover:border-sage-border'
+                    }`}
+                  >
+                    {checked ? (
+                      <CheckCircle2 className="w-4 h-4 text-sage shrink-0 mt-0.5" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-muted shrink-0 mt-0.5" />
+                    )}
+                    <span className={checked ? 'line-through text-muted' : ''}>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {!levelGate.stage2Unlocked && (
+            <div className="rounded-xl bg-blush-soft/50 border border-blush-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-ink/85">
+                Tiến độ tự mở <strong>Stage 2 (B1 → 6.0)</strong>: <strong className="text-blush">{levelGate.stage2ProgressPct}%</strong>
+              </span>
               <button
                 type="button"
-                onClick={() => setExpandedStage(isOpen ? null : st.stage)}
-                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-subtle/60 transition-colors"
+                onClick={() => setLockedModalTarget('stage2')}
+                className="font-semibold text-blush hover:underline"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <Lock className="w-3.5 h-3.5 text-muted shrink-0" />
-                    <span className="text-xs font-medium text-muted">{st.badge}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-ink mt-0.5">{st.title}</div>
-                </div>
-                {isOpen ? <ChevronUp className="w-4 h-4 text-muted shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted shrink-0" />}
+                Xem điều kiện mở khóa
               </button>
+            </div>
+          )}
+        </section>
+      )}
 
-              {isOpen && (
-                <div className="px-4 pb-4 pt-1 border-t border-line space-y-2.5 bg-subtle/40">
-                  <p className="text-xs text-blush font-medium">{st.unlockHint}</p>
-                  <div className="space-y-2">
-                    {st.items.map((item) => (
-                      <div key={item.name} className="rounded-xl bg-surface border border-line p-3">
-                        <div className="text-xs font-semibold text-ink">{item.name}</div>
-                        <p className="text-xs text-muted mt-0.5">{item.detail}</p>
+      {/* ---------------- STAGE 2 VIEW (B1 -> 6.0, GATED) ---------------- */}
+      {activeStageTab === 'stage2' && levelGate.stage2Unlocked && (
+        <div className="space-y-4">
+          {/* 1. Study4 & YouTube Method Hub + Phiếu chữa đề */}
+          <section className="card p-5 space-y-4 border-sage-border">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage text-white">
+                  Stage 2 · B1 → 6.0
+                </span>
+                <h2 className="text-base font-bold text-ink mt-1.5">Study4 & YouTube Method Hub</h2>
+              </div>
+              <a
+                href="https://study4.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary text-xs py-1.5"
+              >
+                <span>Mở Study4</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            {/* Method video checklist */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-muted">
+                Checklist phương pháp từng dạng bài Listening / Reading ({(gateState.methodVideoIds ?? []).length}/{STAGE2_METHOD_VIDEOS.length})
+              </div>
+              <div className="space-y-1.5">
+                {STAGE2_METHOD_VIDEOS.map((vid) => {
+                  const done = (gateState.methodVideoIds ?? []).includes(vid.id);
+                  return (
+                    <button
+                      key={vid.id}
+                      type="button"
+                      onClick={() => toggleMethodVideo(vid.id)}
+                      className={`w-full text-left p-3 rounded-xl border flex items-start gap-2.5 transition-colors ${
+                        done ? 'bg-sage-soft/50 border-sage-border' : 'bg-subtle/60 border-line hover:border-sage-border'
+                      }`}
+                    >
+                      {done ? (
+                        <CheckCircle2 className="w-4 h-4 text-sage shrink-0 mt-0.5" />
+                      ) : (
+                        <Circle className="w-4 h-4 text-muted shrink-0 mt-0.5" />
+                      )}
+                      <div className="space-y-0.5">
+                        <div className="text-xs font-semibold text-ink">
+                          [{vid.skill}] {vid.title}
+                        </div>
+                        <div className="text-[11px] text-muted">{vid.tipVi}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Phiếu chữa đề chuẩn Làm -> Chữa -> Học -> Lặp lại */}
+            <form onSubmit={handleSaveStage2ReviewSheet} className="rounded-xl bg-subtle border border-line p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-ink">
+                  Phiếu chữa đề chuẩn (Làm → Chữa → Học → Lặp lại)
+                </h3>
+                <span className="text-[11px] font-mono text-sage">
+                  Đã chữa {levelGate.stage3Requirements.stage2ReviewCount}/5 đề mở Stage 3
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  className="input-field py-2 text-xs"
+                  placeholder="Tên đề / Part vừa làm (VD: Study4 Reading Passage 1)"
+                  value={s2TestTitle}
+                  onChange={(e) => setS2TestTitle(e.target.value)}
+                  required
+                />
+                <input
+                  type="text"
+                  className="input-field py-2 text-xs"
+                  placeholder="Kết quả (VD: 9/13 đúng · 69%)"
+                  value={s2ScoreNote}
+                  onChange={(e) => setS2ScoreNote(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-semibold text-coral">Bắt buộc gắn lý do sai (chọn 1 hoặc nhiều):</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {MISTAKE_REASON_LABELS.map((r) => {
+                    const active = s2Reasons.includes(r.id);
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() =>
+                          setS2Reasons((prev) =>
+                            prev.includes(r.id) ? prev.filter((x) => x !== r.id) : [...prev, r.id]
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-xs border font-medium ${
+                          active
+                            ? 'bg-coral-soft border-coral text-coral'
+                            : 'bg-surface border-line text-muted hover:text-ink'
+                        }`}
+                      >
+                        {r.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <input
+                type="text"
+                className="input-field py-2 text-xs"
+                placeholder="Bài học rút ra / bẫy paraphrase cần nhớ (tự đẩy vào Sổ lỗi sai)..."
+                value={s2KeyLesson}
+                onChange={(e) => setS2KeyLesson(e.target.value)}
+              />
+
+              <div className="flex justify-end">
+                <button type="submit" className="btn-primary text-xs py-2">
+                  <Plus className="w-3.5 h-3.5" />
+                  Lưu phiếu chữa đề
+                </button>
+              </div>
+            </form>
+
+            {stage2TestLogs.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-muted">Đề đã chữa gần đây ({stage2TestLogs.length})</div>
+                {stage2TestLogs.slice(0, 4).map((log) => (
+                  <div key={log.id} className="rounded-xl bg-surface border border-line px-3 py-2 text-xs flex flex-wrap justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-ink">{log.title}</span>
+                      {log.scoreSummary && <span className="text-sage font-mono ml-2">{log.scoreSummary}</span>}
+                      {log.notesVi && <p className="text-muted mt-0.5">{log.notesVi}</p>}
+                    </div>
+                    <span className="text-[11px] text-coral">{log.mistakeReasons?.join(' · ')}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 2. Sổ Collocations tự nhiên + Cambridge Grammar Importer link */}
+          <section className="card p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-ink">Sổ Collocations tự nhiên (English Collocations in Use)</h2>
+                <p className="text-xs text-muted">Ưu tiên cụm tự nhiên dễ áp dụng hơn thành ngữ rườm rà.</p>
+              </div>
+              <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-1.5">
+                <BookOpen className="w-3.5 h-3.5" />
+                Nạp Cambridge Grammar (JSON)
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {stage2Collocations.map((col) => (
+                <div key={col.id} className="rounded-xl bg-subtle border border-line p-3 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-sage">{col.phrase}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleIncrementPhraseUsage(col)}
+                      className="text-[11px] px-2 py-0.5 rounded-lg bg-surface border border-sage-border text-sage font-mono"
+                    >
+                      +1 ({col.usageCount})
+                    </button>
+                  </div>
+                  <div className="text-xs font-medium text-ink">{col.meaningVi}</div>
+                  <p className="text-xs text-muted italic">{col.example}</p>
+                  <p className="text-[11px] text-blush">{col.naturalNoteVi}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Band Descriptors Explorer (5.0 -> 6.0 ONLY) */}
+          <section className="card p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-ink">Band Descriptors Explorer (chỉ hiện mốc 5.0 → 6.0)</h2>
+              <button
+                type="button"
+                onClick={() => navigate('/practice?tab=writing')}
+                className="text-xs font-semibold text-blush hover:underline"
+              >
+                Mở Writing + Prompt AI 5.0→6.0 →
+              </button>
+            </div>
+            <div className="space-y-2">
+              {BAND_DESCRIPTORS_STAGE2.map((row) => (
+                <div key={row.code} className="rounded-xl bg-subtle border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div>
+                    <div className="font-bold text-coral mb-0.5">{row.code} · Band 5.0</div>
+                    <p className="text-muted leading-relaxed">{row.band5}</p>
+                  </div>
+                  <div>
+                    <div className="font-bold text-sage mb-0.5">{row.code} · Band 6.0 (Mục tiêu)</div>
+                    <p className="text-ink leading-relaxed">{row.band6}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ---------------- STAGE 3 VIEW (6.0 -> 7.5, GATED) ---------------- */}
+      {activeStageTab === 'stage3' && levelGate.stage3Unlocked && (
+        <div className="space-y-4">
+          {/* 1. Quy tắc 1 Test = 1 Deep Review */}
+          <section className="card p-5 space-y-4 border-sage-border">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage text-white">
+                  Stage 3 · 6.0 → IELTS 7.5
+                </span>
+                <h2 className="text-base font-bold text-ink mt-1.5">Cambridge / Study4 Full Test — Quy tắc 1 Test = 1 Deep Review</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/practice?tab=writing')}
+                className="btn-secondary text-xs py-1.5 border-blush-border text-blush"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Mở Safe → Stretch Editor
+              </button>
+            </div>
+
+            {levelGate.pendingDeepReviewTest ? (
+              <div className="rounded-xl bg-coral-soft/75 border border-coral-border p-4 space-y-3">
+                <div className="flex items-start gap-2 text-coral">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="text-xs">
+                    <strong>Đang khóa nút bắt đầu đề mới:</strong> Bạn vừa làm <strong>{levelGate.pendingDeepReviewTest.title}</strong> nhưng chưa hoàn tất bước <em>Chữa & rút lỗi sai</em> vào Sổ lỗi sai.
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    className="input-field py-2 text-xs flex-1"
+                    placeholder="Ghi lỗi đắt giá nhất rút ra từ đề này (tự lưu vào Sổ lỗi sai)..."
+                    value={s3ReviewNote}
+                    onChange={(e) => setS3ReviewNote(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleCompleteStage3DeepReview(levelGate.pendingDeepReviewTest!)}
+                    className="btn-primary text-xs py-2 shrink-0"
+                  >
+                    Hoàn tất Deep Review
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleStartStage3FullTest} className="rounded-xl bg-subtle border border-line p-3.5 flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  className="input-field py-2 text-xs flex-1"
+                  placeholder="Tên đề full test mới (VD: Cambridge 18 Test 2)"
+                  value={s3TestTitle}
+                  onChange={(e) => setS3TestTitle(e.target.value)}
+                  required
+                />
+                <input
+                  type="text"
+                  className="input-field py-2 text-xs sm:w-44"
+                  placeholder="Điểm thô (VD: L 7.0 / R 7.5)"
+                  value={s3ScoreSummary}
+                  onChange={(e) => setS3ScoreSummary(e.target.value)}
+                />
+                <button type="submit" className="btn-primary text-xs py-2 shrink-0">
+                  Bắt đầu đề mới
+                </button>
+              </form>
+            )}
+
+            {stage3FullTests.length > 0 && (
+              <div className="space-y-1.5">
+                {stage3FullTests.slice(0, 5).map((t) => (
+                  <div key={t.id} className="rounded-xl bg-surface border border-line px-3 py-2 text-xs flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-ink">{t.title}</span>
+                      {t.scoreSummary && <span className="font-mono text-sage ml-2">{t.scoreSummary}</span>}
+                      {t.notesVi && <p className="text-muted mt-0.5">{t.notesVi}</p>}
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.completed ? 'bg-sage-soft text-sage' : 'bg-coral-soft text-coral'}`}>
+                      {t.completed ? 'Đã Deep Review' : 'Chờ chữa'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 2. C1-C2 Academic Vocab & Natural Phrasing Lab */}
+          <section className="card p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-ink">C1–C2 Academic Vocab & Natural Phrasing Lab</h2>
+                <p className="text-xs text-coral mt-0.5">
+                  Lưu ý: Dùng tự nhiên, đúng ngữ cảnh — tránh nhồi nhét idiom gượng ép.
+                </p>
+              </div>
+              <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-1.5">
+                Nạp thêm CSV / JSON
+              </button>
+            </div>
+
+            <form onSubmit={handleAddStage3Phrase} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                className="input-field py-2 text-xs flex-1"
+                placeholder="Cụm học thuật tự nhiên (VD: exacerbate existing inequalities)"
+                value={newPhrase}
+                onChange={(e) => setNewPhrase(e.target.value)}
+              />
+              <input
+                type="text"
+                className="input-field py-2 text-xs flex-1"
+                placeholder="Nghĩa tiếng Việt ngắn gọn"
+                value={newPhraseMeaning}
+                onChange={(e) => setNewPhraseMeaning(e.target.value)}
+              />
+              <button type="submit" className="btn-primary text-xs py-2 shrink-0">
+                Thêm cụm
+              </button>
+            </form>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {stage3Phrases.map((p) => (
+                <div key={p.id} className="rounded-xl bg-subtle border border-line p-3 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-bold text-sage">{p.phrase}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleIncrementPhraseUsage(p)}
+                      className="shrink-0 text-[11px] px-2 py-0.5 rounded-lg bg-sage-soft border border-sage-border text-sage font-mono font-semibold"
+                      title="Ghi nhận đã dùng thành công trong Writing/Speaking"
+                    >
+                      Đã dùng: {p.usageCount} (+1)
+                    </button>
+                  </div>
+                  <div className="text-xs font-medium text-ink">{p.meaningVi}</div>
+                  <p className="text-xs text-muted italic">{p.example}</p>
+                  <p className="text-[11px] text-blush">{p.naturalNoteVi}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Full Official Band Descriptors (6.0 -> 7.0 -> 7.5 -> 8.0) */}
+          <section className="card p-5 space-y-3">
+            <h2 className="text-sm font-bold text-ink">Official Band Descriptors (6.0 → 7.0 → 7.5 → 8.0)</h2>
+            <div className="space-y-2.5">
+              {BAND_DESCRIPTORS_FULL.map((crit) => (
+                <div key={crit.code} className="rounded-xl bg-subtle border border-line p-3 space-y-2">
+                  <div className="text-xs font-bold text-sage">{crit.code} — {crit.name}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    {([6.0, 7.0, 7.5, 8.0] as const).map((b) => (
+                      <div key={b} className="rounded-lg bg-surface border border-line p-2">
+                        <span className="font-mono font-bold text-ink">Band {b.toFixed(1)}: </span>
+                        <span className="text-muted">{crit.levels[b]}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-              )}
+              ))}
             </div>
-          );
-        })}
-      </section>
+          </section>
+        </div>
+      )}
+
+      {/* ---------------- 8.0 STRETCH TAB (GATED >= 7.0, minimal 1-line vision) ---------------- */}
+      {activeStageTab === 'stretch8' && levelGate.stretch8Unlocked && (
+        <section className="card p-5 border-blush-border bg-blush-soft/40 space-y-2">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blush text-white">
+            8.0 Stretch · Tầm nhìn dài hạn
+          </span>
+          <p className="text-sm text-ink leading-relaxed">
+            Từ 7.5 lên 8.0 là hành trình tinh chỉnh độ tự nhiên, loại bỏ các lỗi hóa thạch nhỏ cuối cùng (mạo từ, giới từ, sắc thái từ) và duy trì tư duy mạch lạc trong mọi chủ đề — vẫn giữ nhịp kỷ luật hằng ngày mà không làm loãng mục tiêu 7.5.
+          </p>
+        </section>
+      )}
 
       {/* 7-Day Shift & Study History */}
       <section className="card p-5 space-y-3">
@@ -224,9 +955,7 @@ export const ProgressPage: React.FC = () => {
             <div
               key={d.dateStr}
               className={`rounded-xl p-2 text-center border ${
-                d.completed
-                  ? 'bg-sage-soft border-sage-border'
-                  : 'bg-subtle border-line'
+                d.completed ? 'bg-sage-soft border-sage-border' : 'bg-subtle border-line'
               }`}
             >
               <div className="text-[11px] font-mono text-muted">{d.shortDate}</div>
@@ -260,9 +989,7 @@ export const ProgressPage: React.FC = () => {
               </div>
               <div className="h-2.5 rounded-full bg-subtle overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all ${
-                    row.count > 0 ? 'bg-coral' : 'bg-line'
-                  }`}
+                  className={`h-full rounded-full transition-all ${row.count > 0 ? 'bg-coral' : 'bg-line'}`}
                   style={{ width: `${row.count > 0 ? Math.max(8, Math.round((row.count / errorTagStats.max) * 100)) : 0}%` }}
                 />
               </div>
@@ -271,23 +998,32 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Band 7.5 Mock Score Tracker */}
+      {/* Diagnostic Log & Band 7.5 Mock Score Tracker */}
       <section className="card p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-ink">Bảng theo dõi điểm tự test 4 kỹ năng (A2 → IELTS 7.5)</h2>
+          <h2 className="text-sm font-bold text-ink">Diagnostic Log & Điểm tự test 4 kỹ năng (A2 → IELTS 7.5)</h2>
           <p className="text-xs text-muted mt-0.5">
-            Ghi lại kết quả sau mỗi bài tự test trên YouPass / Study4 / Cambridge để thấy đường tăng band thực tế.
+            Ghi kết quả tự test trên YouPass / Study4 / Cambridge. Đạt Overall ≥ 4.5 (hoặc Study4/YouPass ≥ 50%) sẽ tự mở khóa Stage 2; đạt ≥ 6.0 (+ 5 lượt review Stage 2) sẽ tự mở Stage 3.
           </p>
         </div>
 
         <form onSubmit={handleAddScore} className="rounded-xl bg-subtle border border-line p-3.5 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input
               type="text"
               className="input-field py-2 text-xs"
-              placeholder="Tên bài test (VD: Cam 15 Test 1 / Tuần 4)"
+              placeholder="Tên bài test (VD: Study4 Mini Test 1)"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
+            />
+            <input
+              type="number"
+              min={0}
+              max={100}
+              className="input-field py-2 text-xs font-mono"
+              placeholder="% đúng Study4/YouPass (tùy chọn)"
+              value={study4Percent}
+              onChange={(e) => setStudy4Percent(e.target.value)}
             />
             <input
               type="text"
@@ -321,7 +1057,7 @@ export const ProgressPage: React.FC = () => {
           <div className="flex justify-end">
             <button type="submit" className="btn-primary text-xs py-2">
               <Plus className="w-3.5 h-3.5" />
-              Lưu mốc điểm
+              Lưu mốc điểm chẩn đoán
             </button>
           </div>
         </form>
@@ -343,7 +1079,12 @@ export const ProgressPage: React.FC = () => {
               {mockScores.map((s) => (
                 <tr key={s.id}>
                   <td className="py-2.5 pr-2">
-                    <div className="font-medium text-ink">{s.label}</div>
+                    <div className="font-medium text-ink">
+                      {s.label}
+                      {s.study4Percent !== undefined && (
+                        <span className="ml-1.5 text-[11px] font-mono text-blush">({s.study4Percent}%)</span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-muted">{s.date}{s.note ? ` · ${s.note}` : ''}</div>
                   </td>
                   <td className="py-2.5 px-1.5 font-mono text-center">{s.listening.toFixed(1)}</td>
@@ -373,6 +1114,15 @@ export const ProgressPage: React.FC = () => {
       </section>
 
       <QuickLinksStrip context="progress" title="Bài tự test chẩn đoán & NotebookLM phương pháp" />
+
+      {/* Locked Gate Modal */}
+      {lockedModalTarget && (
+        <LockedGateModal
+          target={lockedModalTarget}
+          levelGate={levelGate}
+          onClose={() => setLockedModalTarget(null)}
+        />
+      )}
     </div>
   );
 };

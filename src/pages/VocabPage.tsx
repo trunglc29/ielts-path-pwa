@@ -29,6 +29,7 @@ export const VocabPage: React.FC = () => {
     todayStr,
     todayRecord,
     shiftContext,
+    levelGate,
     recordVocabActivity,
     markStepCompleted,
     updateSettings,
@@ -62,10 +63,11 @@ export const VocabPage: React.FC = () => {
 
   const book2Locked = !book1Completed && !settings.book2UnlockedManually;
 
-  // Build study queue respecting Book 2 lock and K3 = 0 new cards
+  // Build study queue respecting Book 2 lock, LevelGate requiredStage, and K3 = 0 new cards at EVERY stage
   const queue = useMemo(() => {
     const filtered = allCards.filter((c) => {
       if (c.suspended) return false;
+      if (c.requiredStage && c.requiredStage > levelGate.highestUnlockedStage) return false;
       if (c.book !== selectedBook) return false;
       if (selectedUnit !== 'all' && c.unit !== selectedUnit) return false;
       return true;
@@ -222,7 +224,7 @@ export const VocabPage: React.FC = () => {
         <div className="rounded-xl bg-coral-soft border border-coral-border px-4 py-3 text-xs sm:text-sm text-coral flex items-start gap-2.5">
           <MoonStar className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            Đang ở <strong>Ca đêm K3</strong>: từ mới hôm nay tự động khóa về <strong>0</strong>. Bạn chỉ cần ôn các thẻ đến hạn để giữ trí nhớ và duy trì Streak.
+            Đang ở <strong>Ca đêm K3</strong>: từ mới hôm nay tự động khóa về <strong>0 ở mọi giai đoạn</strong>. Bạn chỉ cần ôn các thẻ đến hạn để giữ trí nhớ và duy trì Streak.
           </span>
         </div>
       )}
@@ -576,15 +578,35 @@ export const VocabPage: React.FC = () => {
             </button>
           ) : (
             <div className="space-y-4 pt-3 border-t border-line">
-              <div className="rounded-2xl bg-sage-soft/55 border border-sage-border p-4 space-y-2">
+              <div className="rounded-2xl bg-sage-soft/55 border border-sage-border p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="space-y-1.5">
                     <div className="text-base font-bold text-ink">{currentCard.meaningVi}</div>
-                    <p className="text-sm text-ink/85 mt-1 leading-relaxed">{currentCard.example}</p>
+                    {currentCard.contextSentence ? (
+                      <div className="rounded-xl bg-surface/80 border border-sage-border/70 px-3 py-2 text-sm text-ink leading-relaxed">
+                        <span className="text-[11px] font-semibold text-sage block mb-0.5">Câu ngữ cảnh gốc:</span>
+                        {currentCard.contextSentence.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                          part.startsWith('**') && part.endsWith('**') ? (
+                            <strong key={idx} className="text-sage font-bold">
+                              {part.slice(2, -2)}
+                            </strong>
+                          ) : (
+                            <React.Fragment key={idx}>{part}</React.Fragment>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-ink/85 leading-relaxed">{currentCard.example}</p>
+                    )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => speakText(currentCard.example, { lang: ttsLang })}
+                    onClick={() =>
+                      speakText(
+                        (currentCard.contextSentence || currentCard.example).replace(/\*\*/g, ''),
+                        { lang: ttsLang }
+                      )
+                    }
                     className="p-2 rounded-lg bg-surface border border-sage-border text-sage shrink-0"
                     title="Nghe câu ví dụ"
                     aria-label="Nghe câu ví dụ"

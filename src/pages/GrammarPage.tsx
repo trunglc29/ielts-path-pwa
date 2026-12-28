@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
+  BookmarkPlus,
   CheckCircle2,
   ClipboardCheck,
   Eye,
@@ -13,15 +14,35 @@ import { db } from '../db/database';
 import { DIAGNOSTIC_QUESTIONS } from '../data/seedGrammar';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
+import { FourStepCycleBar } from '../components/FourStepCycleBar';
 import type { GrammarUnit } from '../types/models';
 
 export const GrammarPage: React.FC = () => {
-  const { settings, updateSettings, markStepCompleted, shiftContext, showToast } = useApp();
+  const {
+    settings,
+    levelGate,
+    updateSettings,
+    markStepCompleted,
+    saveReviewCycle,
+    shiftContext,
+    setWarmupOpen,
+    showToast
+  } = useApp();
 
-  const units = useLiveQuery(
+  const allUnits = useLiveQuery(
     () => db.grammarUnits.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
     [] as GrammarUnit[]
+  );
+
+  // Level-gated visibility: hide Stage 2/3 grammar units until unlocked
+  const units = useMemo(
+    () =>
+      allUnits.filter((u) => {
+        const req = u.requiredStage ?? u.stage ?? 1;
+        return req <= levelGate.highestUnlockedStage;
+      }),
+    [allUnits, levelGate.highestUnlockedStage]
   );
 
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
@@ -29,6 +50,7 @@ export const GrammarPage: React.FC = () => {
   const [showViExplain, setShowViExplain] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
+  const [learnedThisUnit, setLearnedThisUnit] = useState(false);
 
   // Personal 2-sentence inputs
   const [sentence1, setSentence1] = useState('');
@@ -66,6 +88,7 @@ export const GrammarPage: React.FC = () => {
     setSelectedUnitId(unitId);
     setAnswers({});
     setChecked(false);
+    setLearnedThisUnit(false);
     setSentence1('');
     setSentence2('');
   };
@@ -75,6 +98,29 @@ export const GrammarPage: React.FC = () => {
     if (!clean) return false;
     const accepted = (ex.acceptedAnswers ?? [ex.answer]).map((a) => a.trim().toLowerCase());
     return accepted.includes(clean);
+  };
+
+  const finalizeGrammarCycle = async (unit: GrammarUnit, noNewErrorConfirmed = false) => {
+    setLearnedThisUnit(true);
+    const now = new Date().toISOString();
+    await saveReviewCycle({
+      id: `cycle-grammar-${unit.id}-${now.slice(0, 10)}`,
+      trackId: settings.activeTrack,
+      stage: unit.stage ?? 1,
+      sourceType: 'grammar',
+      sourceId: unit.id,
+      title: `${unit.unitRange}: ${unit.title}`,
+      stepsDone: { do: true, review: true, learn: true, repeat: true },
+      noNewErrorConfirmed,
+      completed: true,
+      createdAt: now,
+      updatedAt: now
+    });
+
+    const grammarStep = shiftContext.steps.find((s) => s.id.includes('grammar'));
+    if (grammarStep) {
+      await markStepCompleted(grammarStep.id, grammarStep.minutes);
+    }
   };
 
   const handleCheckExercises = async () => {
@@ -91,15 +137,28 @@ export const GrammarPage: React.FC = () => {
       lastPracticedAt: new Date().toISOString()
     });
 
-    const grammarStep = shiftContext.steps.find((s) => s.id.includes('grammar'));
-    if (grammarStep) {
-      await markStepCompleted(grammarStep.id, grammarStep.minutes);
-    }
-
     showToast(
-      `Kết quả ${activeUnit.unitRange}: ${correct}/${total} câu đúng (${pct}%)`,
+      `Đã chấm ${activeUnit.unitRange}: ${correct}/${total} đúng (${pct}%). Hãy lưu lỗi sai hoặc xác nhận bước 3 (Học) để chốt bài!`,
       pct >= 70 ? 'sage' : 'coral'
     );
+  };
+
+  const handleSaveExerciseToErrorLog = async (ex: GrammarUnit['exercises'][number]) => {
+    if (!activeUnit) return;
+    const userVal = answers[ex.id] || '(chưa điền)';
+    await db.errorLogs.put({
+      id: `gram-err-${ex.id}-${Date.now()}`,
+      trackId: settings.activeTrack,
+      tab: 'mistake',
+      wrongText: `${ex.prompt.replace('_____', `[${userVal}]`)}`,
+      rightText: `${ex.prompt.replace('_____', ex.answer)}`,
+      tag: activeUnit.groupId === 'articles' ? 'a/an/the' : activeUnit.groupId === 'tenses' ? 'Tense/Verb' : 'Sentence Structure',
+      noteVi: ex.explanationVi,
+      createdAt: new Date().toISOString(),
+      reviewCount: 0
+    });
+    await finalizeGrammarCycle(activeUnit, false);
+    showToast('Đã lưu lỗi vào Sổ lỗi sai & chốt hoàn thành vòng lặp 4 bước!', 'blush');
   };
 
   const handleSavePersonalSentences = async (e: React.FormEvent) => {
@@ -111,7 +170,6 @@ export const GrammarPage: React.FC = () => {
     const updatedSentences = Array.from(new Set([...(activeUnit.personalSentences ?? []), ...items]));
     await db.grammarUnits.update(activeUnit.id, { personalSentences: updatedSentences });
 
-    // Also save into Active Error Log -> Personal Sentences tab for 2-min Flash Warmup
     const now = new Date().toISOString();
     for (const text of items) {
       await db.errorLogs.put({
@@ -127,9 +185,13 @@ export const GrammarPage: React.FC = () => {
       });
     }
 
+    if (checked) {
+      await finalizeGrammarCycle(activeUnit, false);
+    }
+
     setSentence1('');
     setSentence2('');
-    showToast(`Đã lưu ${items.length} câu cá nhân vào ngân hàng câu & Sổ lỗi sai`, 'blush');
+    showToast(`Đã lưu ${items.length} câu cá nhân vào ngân hàng câu & Pre-Study Warmup`, 'blush');
   };
 
   const handleSubmitDiagnostic = async () => {
@@ -147,7 +209,6 @@ export const GrammarPage: React.FC = () => {
 
     const scorePct = Math.round((correct / DIAGNOSTIC_QUESTIONS.length) * 100);
 
-    // Update weak flags on matching units
     for (const u of units) {
       if (u.diagnosticCategory) {
         await db.grammarUnits.update(u.id, { weakFlag: weakUnitIds.has(u.id) });
@@ -161,12 +222,16 @@ export const GrammarPage: React.FC = () => {
     );
   };
 
+  const hasAnsweredAny = Object.values(answers).some((v) => v.trim().length > 0);
+
   return (
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted">English Grammar in Use · 4 nhóm trọng tâm Giai đoạn 1</p>
+          <p className="text-xs text-muted">
+            English Grammar in Use · {levelGate.stage2Unlocked ? 'Giai đoạn 1 + Nội dung mở rộng' : '4 nhóm trọng tâm Giai đoạn 1'}
+          </p>
           <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Grammar Studio</h1>
         </div>
 
@@ -263,7 +328,7 @@ export const GrammarPage: React.FC = () => {
         </section>
       )}
 
-      {/* 4 Priority Groups Unit Picker */}
+      {/* Priority Groups Unit Picker */}
       <section className="space-y-3">
         {groupedUnits.map(([groupName, groupUnits]) => (
           <div key={groupName} className="space-y-1.5">
@@ -314,6 +379,20 @@ export const GrammarPage: React.FC = () => {
       {/* Selected Unit Interactive Studio */}
       {activeUnit && (
         <section className="card p-5 space-y-5">
+          {/* Mandatory 4-step study loop bar */}
+          <FourStepCycleBar
+            stepDo={hasAnsweredAny || checked}
+            stepReview={checked}
+            stepLearn={learnedThisUnit}
+            stepRepeat={learnedThisUnit}
+            onConfirmNoNewErrors={() => {
+              finalizeGrammarCycle(activeUnit, true);
+              showToast('Đã xác nhận không có lỗi mới & hoàn thành bài!', 'sage');
+            }}
+            onOpenWarmup={() => setWarmupOpen(true)}
+            learnHint="Lưu 1 câu sai vào Sổ lỗi sai, viết câu cá nhân bên dưới, hoặc bấm xác nhận không có lỗi mới để chốt bài."
+          />
+
           {/* Unit Header & Summary */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -333,7 +412,6 @@ export const GrammarPage: React.FC = () => {
             <h2 className="text-lg sm:text-xl font-bold text-ink">{activeUnit.title}</h2>
             {showViExplain && <p className="text-sm text-muted leading-relaxed">{activeUnit.summaryVi}</p>}
 
-            {/* Formulas */}
             <div className="rounded-xl bg-subtle border border-line p-3.5 space-y-1.5">
               {activeUnit.formulas.map((f) => (
                 <p key={f} className="font-mono text-xs sm:text-[13px] text-ink">
@@ -450,11 +528,23 @@ export const GrammarPage: React.FC = () => {
                     )}
 
                     {checked && (
-                      <div className="text-xs space-y-0.5">
-                        <p className={right ? 'text-sage font-semibold' : 'text-coral font-semibold'}>
-                          {right ? 'Chính xác!' : `Đáp án đúng: ${ex.answer}`}
-                        </p>
-                        {showViExplain && <p className="text-ink/80">{ex.explanationVi}</p>}
+                      <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
+                        <div className="space-y-0.5 flex-1">
+                          <p className={right ? 'text-sage font-semibold' : 'text-coral font-semibold'}>
+                            {right ? 'Chính xác!' : `Đáp án đúng: ${ex.answer}`}
+                          </p>
+                          {showViExplain && <p className="text-ink/80">{ex.explanationVi}</p>}
+                        </div>
+                        {!right && (
+                          <button
+                            type="button"
+                            onClick={() => handleSaveExerciseToErrorLog(ex)}
+                            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-coral-border text-coral font-medium hover:bg-coral-soft"
+                          >
+                            <BookmarkPlus className="w-3.5 h-3.5" />
+                            Lưu lỗi này
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -469,6 +559,7 @@ export const GrammarPage: React.FC = () => {
                   onClick={() => {
                     setAnswers({});
                     setChecked(false);
+                    setLearnedThisUnit(false);
                   }}
                   className="btn-secondary text-xs"
                 >
@@ -476,7 +567,7 @@ export const GrammarPage: React.FC = () => {
                 </button>
               )}
               <button type="button" onClick={handleCheckExercises} className="btn-primary text-xs">
-                Chấm điểm ngay
+                Chấm điểm ngay (Bước 2: Chữa)
               </button>
             </div>
           </div>

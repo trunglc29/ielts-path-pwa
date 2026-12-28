@@ -11,6 +11,11 @@ import {
   SEED_EXTERNAL_LINKS,
   SEED_MOCK_SCORES
 } from '../data/seedErrorsAndLinks';
+import {
+  DEFAULT_LEVEL_GATE_STATE,
+  SEED_ACADEMIC_PHRASES,
+  SEED_MATERIAL_SOURCES
+} from '../data/seedLevelGate';
 import type {
   AppSettings,
   BackupPayload,
@@ -35,8 +40,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /**
- * Clean Data Service Layer over IndexedDB (Dexie) + localStorage.
- * Designed so a cloud sync adapter (e.g., Supabase) can plug in without touching UI components.
+ * Clean Data Service Layer over IndexedDB (Dexie v2) + localStorage.
+ * Backward-compatible with v1 backups and safe for non-destructive migrations.
  */
 export const dataService = {
   loadSettings(): AppSettings {
@@ -55,20 +60,35 @@ export const dataService = {
   },
 
   /**
-   * Idempotent first-run initialization of Stage 1 starter data.
+   * Idempotent initialization of Stage 1 starter data + v2 LevelGate tables
+   * without overwriting any existing user progress.
    */
   async ensureSeeded(): Promise<void> {
-    const [vocabCount, grammarCount, dictationCount, speakingCount, readingCount, errorCount, linkCount, scoreCount] =
-      await Promise.all([
-        db.vocabCards.count(),
-        db.grammarUnits.count(),
-        db.dictationLessons.count(),
-        db.speakingPrompts.count(),
-        db.readingPassages.count(),
-        db.errorLogs.count(),
-        db.externalLinks.count(),
-        db.mockScores.count()
-      ]);
+    const [
+      vocabCount,
+      grammarCount,
+      dictationCount,
+      speakingCount,
+      readingCount,
+      errorCount,
+      linkCount,
+      scoreCount,
+      gateRow,
+      materialCount,
+      phraseCount
+    ] = await Promise.all([
+      db.vocabCards.count(),
+      db.grammarUnits.count(),
+      db.dictationLessons.count(),
+      db.speakingPrompts.count(),
+      db.readingPassages.count(),
+      db.errorLogs.count(),
+      db.externalLinks.count(),
+      db.mockScores.count(),
+      db.levelGateState.get('singleton'),
+      db.materialSources.count(),
+      db.academicPhrases.count()
+    ]);
 
     const ops: Promise<unknown>[] = [];
     if (vocabCount === 0) ops.push(db.vocabCards.bulkPut(buildSeedVocabCards()));
@@ -79,16 +99,15 @@ export const dataService = {
     if (errorCount === 0) ops.push(db.errorLogs.bulkPut(SEED_ERROR_LOGS));
     if (linkCount === 0) ops.push(db.externalLinks.bulkPut(SEED_EXTERNAL_LINKS));
     if (scoreCount === 0) ops.push(db.mockScores.bulkPut(SEED_MOCK_SCORES));
+    if (!gateRow) ops.push(db.levelGateState.put({ ...DEFAULT_LEVEL_GATE_STATE }));
+    if (materialCount === 0) ops.push(db.materialSources.bulkPut(SEED_MATERIAL_SOURCES));
+    if (phraseCount === 0) ops.push(db.academicPhrases.bulkPut(SEED_ACADEMIC_PHRASES));
 
     if (ops.length > 0) {
       await Promise.all(ops);
     }
   },
 
-  /**
-   * Performs automatic daily rollover: if calendar date advanced past lastRolloverDate,
-   * yesterday's "tomorrowShift" becomes today's shift and alternates Day A <-> Day B.
-   */
   async runDailyRollover(currentSettings: AppSettings): Promise<AppSettings> {
     const today = getLocalDateString();
     if (currentSettings.lastRolloverDate === today) {
@@ -148,7 +167,11 @@ export const dataService = {
       errorLogs,
       shiftDays,
       mockScores,
-      externalLinks
+      externalLinks,
+      levelGateState,
+      reviewCycleLogs,
+      materialSources,
+      academicPhrases
     ] = await Promise.all([
       db.vocabCards.toArray(),
       db.grammarUnits.toArray(),
@@ -159,14 +182,18 @@ export const dataService = {
       db.errorLogs.toArray(),
       db.shiftDays.toArray(),
       db.mockScores.toArray(),
-      db.externalLinks.toArray()
+      db.externalLinks.toArray(),
+      db.levelGateState.get('singleton'),
+      db.reviewCycleLogs.toArray(),
+      db.materialSources.toArray(),
+      db.academicPhrases.toArray()
     ]);
 
     const exportedAt = new Date().toISOString();
     this.saveSettings({ ...settings, lastBackupAt: exportedAt });
 
     return {
-      version: 1,
+      version: 2,
       exportedAt,
       app: 'ielts-path-pwa',
       settings: { ...settings, lastBackupAt: exportedAt },
@@ -179,7 +206,11 @@ export const dataService = {
       errorLogs,
       shiftDays,
       mockScores,
-      externalLinks
+      externalLinks,
+      levelGateState: levelGateState ?? { ...DEFAULT_LEVEL_GATE_STATE },
+      reviewCycleLogs,
+      materialSources,
+      academicPhrases
     };
   },
 
@@ -203,7 +234,11 @@ export const dataService = {
           db.errorLogs,
           db.shiftDays,
           db.mockScores,
-          db.externalLinks
+          db.externalLinks,
+          db.levelGateState,
+          db.reviewCycleLogs,
+          db.materialSources,
+          db.academicPhrases
         ],
         async () => {
           await Promise.all([
@@ -216,7 +251,8 @@ export const dataService = {
             db.errorLogs.clear(),
             db.shiftDays.clear(),
             db.mockScores.clear(),
-            db.externalLinks.clear()
+            db.externalLinks.clear(),
+            db.reviewCycleLogs.clear()
           ]);
           if (payload.vocabCards?.length) await db.vocabCards.bulkPut(payload.vocabCards);
           if (payload.grammarUnits?.length) await db.grammarUnits.bulkPut(payload.grammarUnits);
@@ -228,6 +264,10 @@ export const dataService = {
           if (payload.shiftDays?.length) await db.shiftDays.bulkPut(payload.shiftDays);
           if (payload.mockScores?.length) await db.mockScores.bulkPut(payload.mockScores);
           if (payload.externalLinks?.length) await db.externalLinks.bulkPut(payload.externalLinks);
+          if (payload.levelGateState) await db.levelGateState.put(payload.levelGateState);
+          if (payload.reviewCycleLogs?.length) await db.reviewCycleLogs.bulkPut(payload.reviewCycleLogs);
+          if (payload.materialSources?.length) await db.materialSources.bulkPut(payload.materialSources);
+          if (payload.academicPhrases?.length) await db.academicPhrases.bulkPut(payload.academicPhrases);
         }
       );
       if (payload.settings) {
@@ -237,11 +277,12 @@ export const dataService = {
         (payload.vocabCards?.length ?? 0) +
         (payload.grammarUnits?.length ?? 0) +
         (payload.errorLogs?.length ?? 0) +
-        (payload.shiftDays?.length ?? 0);
+        (payload.shiftDays?.length ?? 0) +
+        (payload.reviewCycleLogs?.length ?? 0);
       return { importedCount };
     }
 
-    // Smart merge mode: keep newer reviews/progress & union steps and sentences
+    // Smart merge mode
     if (payload.vocabCards?.length) {
       const existingMap = new Map((await db.vocabCards.toArray()).map((c) => [c.id, c]));
       const merged = payload.vocabCards.map((inc) => {
@@ -297,6 +338,35 @@ export const dataService = {
     }
     if (payload.mockScores?.length) await db.mockScores.bulkPut(payload.mockScores);
     if (payload.externalLinks?.length) await db.externalLinks.bulkPut(payload.externalLinks);
+    if (payload.reviewCycleLogs?.length) {
+      await db.reviewCycleLogs.bulkPut(payload.reviewCycleLogs);
+      importedCount += payload.reviewCycleLogs.length;
+    }
+    if (payload.materialSources?.length) await db.materialSources.bulkPut(payload.materialSources);
+    if (payload.academicPhrases?.length) {
+      const existingMap = new Map((await db.academicPhrases.toArray()).map((p) => [p.id, p]));
+      const merged = payload.academicPhrases.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        return cur ? { ...cur, ...inc, usageCount: Math.max(cur.usageCount, inc.usageCount) } : inc;
+      });
+      await db.academicPhrases.bulkPut(merged);
+    }
+    if (payload.levelGateState) {
+      const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };
+      await db.levelGateState.put({
+        ...cur,
+        stage2Override: cur.stage2Override || payload.levelGateState.stage2Override,
+        stage3Override: cur.stage3Override || payload.levelGateState.stage3Override,
+        stretch8Override: cur.stretch8Override || payload.levelGateState.stretch8Override,
+        b1ChecklistIds: Array.from(
+          new Set([...(cur.b1ChecklistIds ?? []), ...(payload.levelGateState.b1ChecklistIds ?? [])])
+        ),
+        methodVideoIds: Array.from(
+          new Set([...(cur.methodVideoIds ?? []), ...(payload.levelGateState.methodVideoIds ?? [])])
+        ),
+        updatedAt: new Date().toISOString()
+      });
+    }
 
     if (payload.settings) {
       const cur = this.loadSettings();

@@ -2,13 +2,26 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { dataService } from '../services/dataService';
-import type { AppSettings, DayType, ShiftCode, ShiftDayRecord, TrackId } from '../types/models';
+import { DEFAULT_LEVEL_GATE_STATE } from '../data/seedLevelGate';
+import type {
+  AppSettings,
+  DayType,
+  GrammarUnit,
+  LevelGateState,
+  MockScore,
+  ReviewCycleLog,
+  ShiftCode,
+  ShiftDayRecord,
+  TrackId,
+  VocabCard
+} from '../types/models';
 import {
   calculateStreak,
   getLocalDateString,
   getYesterdayDateString,
   resolveShiftContext
 } from '../utils/shiftEngine';
+import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
 
 export interface FocusTimerState {
   label: string;
@@ -32,6 +45,12 @@ interface AppContextValue {
   shiftContext: ReturnType<typeof resolveShiftContext>;
   streak: number;
   needsBackupReminder: boolean;
+  // LevelGate engine
+  gateState: LevelGateState;
+  levelGate: StageGateStatus;
+  updateGateState: (patch: Partial<LevelGateState>) => Promise<void>;
+  saveReviewCycle: (log: ReviewCycleLog) => Promise<void>;
+  // Settings & Shift actions
   updateSettings: (patch: Partial<AppSettings>) => void;
   toggleTheme: () => void;
   setTodayShift: (shift: ShiftCode) => Promise<void>;
@@ -48,10 +67,9 @@ interface AppContextValue {
   toggleTimer: () => void;
   resetTimer: () => void;
   adjustTimerMinutes: (minutes: number) => void;
-  // Toast
+  // Toast & Warmup
   showToast: (text: string, tone?: 'sage' | 'blush' | 'coral') => void;
   toasts: ToastMessage[];
-  // Warmup modal trigger
   warmupOpen: boolean;
   setWarmupOpen: (open: boolean) => void;
 }
@@ -79,7 +97,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
+    }, 3400);
   }, []);
 
   // Apply light/dark class on <html>
@@ -110,7 +128,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     })();
 
-    // Check midnight rollover every 60 seconds
     const interval = window.setInterval(async () => {
       const current = getLocalDateString();
       setTodayStr((prev) => {
@@ -145,7 +162,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => window.clearInterval(id);
   }, [timer.running, showToast]);
 
+  // Live IndexedDB queries feeding ShiftEngine + LevelGate
   const allShiftDays = useLiveQuery(() => db.shiftDays.toArray(), [], [] as ShiftDayRecord[]);
+  const allVocab = useLiveQuery(() => db.vocabCards.toArray(), [], [] as VocabCard[]);
+  const allGrammar = useLiveQuery(() => db.grammarUnits.toArray(), [], [] as GrammarUnit[]);
+  const allMockScores = useLiveQuery(() => db.mockScores.toArray(), [], [] as MockScore[]);
+  const allReviewLogs = useLiveQuery(() => db.reviewCycleLogs.toArray(), [], [] as ReviewCycleLog[]);
+  const liveGateState = useLiveQuery(() => db.levelGateState.get('singleton'), []);
+
+  const gateState: LevelGateState = liveGateState ?? DEFAULT_LEVEL_GATE_STATE;
+
+  const levelGate = useMemo(
+    () =>
+      evaluateLevelGate({
+        vocabCards: allVocab,
+        grammarUnits: allGrammar,
+        shiftDays: allShiftDays,
+        mockScores: allMockScores,
+        reviewLogs: allReviewLogs,
+        gateState
+      }),
+    [allVocab, allGrammar, allShiftDays, allMockScores, allReviewLogs, gateState]
+  );
+
   const yesterdayStr = useMemo(() => getYesterdayDateString(), [todayStr]);
 
   const todayRecord = useMemo(
@@ -179,6 +218,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const streak = useMemo(() => calculateStreak(allShiftDays, todayStr), [allShiftDays, todayStr]);
 
+  const updateGateState = useCallback(async (patch: Partial<LevelGateState>) => {
+    const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };
+    await db.levelGateState.put({
+      ...cur,
+      ...patch,
+      id: 'singleton',
+      updatedAt: new Date().toISOString()
+    });
+  }, []);
+
+  const saveReviewCycle = useCallback(async (log: ReviewCycleLog) => {
+    await db.reviewCycleLogs.put(log);
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -202,7 +255,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedAt: new Date().toISOString()
       });
       if (shift === 'K3') {
-        showToast('Đã chuyển sang Ca đêm K3 (khóa từ mới = 0, chế độ 15–20p)', 'coral');
+        showToast('Đã chuyển sang Ca đêm K3 (khóa từ mới = 0 ở mọi giai đoạn)', 'coral');
       }
     },
     [settings, todayStr, updateSettings, showToast]
@@ -346,6 +399,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         shiftContext,
         streak,
         needsBackupReminder,
+        gateState,
+        levelGate,
+        updateGateState,
+        saveReviewCycle,
         updateSettings,
         toggleTheme,
         setTodayShift,

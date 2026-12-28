@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  AlertTriangle,
+  BookMarked,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   FileJson,
   FileSpreadsheet,
@@ -14,13 +19,17 @@ import { db } from '../db/database';
 import { dataService } from '../services/dataService';
 import { useApp } from '../context/AppContext';
 import type {
+  AcademicPhrase,
   BackupPayload,
   DictationLesson,
   GrammarUnit,
+  MaterialSource,
   ReadingPassage,
+  StageId,
   VocabCard
 } from '../types/models';
 import { getLocalDateString } from '../utils/shiftEngine';
+import { buildBoldContextSentence } from '../utils/levelGate';
 
 function parseDelimitedText(text: string): { delimiter: string; rows: string[][] } {
   const lines = text
@@ -31,7 +40,6 @@ function parseDelimitedText(text: string): { delimiter: string; rows: string[][]
 
   if (lines.length === 0) return { delimiter: ',', rows: [] };
 
-  // Detect tab (Anki default) vs comma vs semicolon
   const sample = lines[0];
   const delimiter = sample.includes('\t') ? '\t' : sample.includes(';') && !sample.includes(',') ? ';' : ',';
 
@@ -66,6 +74,7 @@ const SAMPLE_JSON_TEMPLATES = {
         id: 'cam-u1-present',
         trackId: 'en-ielts',
         stage: 2,
+        requiredStage: 2,
         groupId: 'advanced',
         groupName: 'Giai đoạn 2 — Cambridge Grammar for IELTS',
         unitRange: 'Cam Unit 1',
@@ -97,7 +106,8 @@ const SAMPLE_JSON_TEMPLATES = {
         id: 'dict-ielts-sample',
         trackId: 'en-ielts',
         stage: 2,
-        level: 'Band 6.5',
+        requiredStage: 2,
+        level: 'Band 6.0',
         title: 'Public Transport Investment',
         topic: 'IELTS Listening Part 4 Bridge',
         sentences: [
@@ -114,6 +124,7 @@ const SAMPLE_JSON_TEMPLATES = {
         id: 'read-ielts-sample',
         trackId: 'en-ielts',
         stage: 3,
+        requiredStage: 3,
         level: 'Band 7.5',
         title: 'Remote Work and Urban Productivity',
         topic: 'IELTS Academic Reading Practice',
@@ -135,17 +146,56 @@ const SAMPLE_JSON_TEMPLATES = {
         ]
       }
     ]
+  },
+  vocab: {
+    type: 'vocab',
+    items: [
+      {
+        id: 'en-b2-u1-consistent',
+        trackId: 'en-ielts',
+        requiredStage: 1,
+        book: 1,
+        unit: 3,
+        word: 'consistent',
+        pronunciation: '/kənˈsɪstənt/',
+        pos: 'adj.',
+        meaningVi: 'đều đặn, nhất quán',
+        example: 'Consistent daily habits build strong long-term memory.',
+        contextSentence: '**Consistent** daily habits build strong long-term memory.'
+      }
+    ]
+  },
+  academic: {
+    type: 'academic',
+    items: [
+      {
+        id: 'acad-sample-mitigate',
+        trackId: 'en-ielts',
+        requiredStage: 3,
+        category: 'academic-c1c2',
+        phrase: 'mitigate the adverse impact of',
+        meaningVi: 'giảm nhẹ tác động bất lợi của',
+        example: 'Urban trees help mitigate the adverse impact of summer heatwaves.',
+        naturalNoteVi: 'Dùng tự nhiên cho chủ đề môi trường & chính sách; tránh lạm dụng idiom sáo rỗng.'
+      }
+    ]
   }
 };
 
 export const LibraryPage: React.FC = () => {
-  const { settings, updateSettings, setActiveTrack, showToast } = useApp();
+  const { settings, gateState, levelGate, updateGateState, updateSettings, setActiveTrack, showToast } = useApp();
 
-  // CSV/TSV Importer state
+  const materials = useLiveQuery(() => db.materialSources.toArray(), [], [] as MaterialSource[]);
+
+  // 80/20 Material Guardrail warning
+  const [guardrailWarn, setGuardrailWarn] = useState<string | null>(null);
+
+  // CSV/TSV Importer state (now supports contextSentence column!)
   const [rawDelimited, setRawDelimited] = useState('');
   const [hasHeader, setHasHeader] = useState(true);
   const [targetBook, setTargetBook] = useState(1);
   const [defaultUnit, setDefaultUnit] = useState(3);
+  const [targetStage, setTargetStage] = useState<StageId>(1);
   const [colWord, setColWord] = useState(0);
   const [colMeaning, setColMeaning] = useState(1);
   const [colIpa, setColIpa] = useState(2);
@@ -153,12 +203,45 @@ export const LibraryPage: React.FC = () => {
   const [colUnit, setColUnit] = useState(-1);
 
   // JSON Content Importer state
-  const [jsonType, setJsonType] = useState<'grammar' | 'dictation' | 'reading'>('grammar');
+  const [jsonType, setJsonType] = useState<'grammar' | 'dictation' | 'reading' | 'vocab' | 'academic'>('grammar');
   const [jsonText, setJsonText] = useState('');
   const [jsonValidation, setJsonValidation] = useState<{ ok: boolean; message: string } | null>(null);
 
   // Backup import mode
   const [backupMode, setBackupMode] = useState<'merge' | 'replace'>('merge');
+
+  // Collapsible manual LevelGate override drawer (tucked cleanly in Settings)
+  const [overrideOpen, setOverrideOpen] = useState(false);
+
+  const activeMaterials = useMemo(() => materials.filter((m) => m.status === 'active'), [materials]);
+  const shelfMaterials = useMemo(() => materials.filter((m) => m.status === 'shelf'), [materials]);
+
+  const handleToggleMaterial = async (item: MaterialSource) => {
+    setGuardrailWarn(null);
+    if (item.status === 'active') {
+      await db.materialSources.update(item.id, { status: 'shelf' });
+      showToast(`Đã đưa "${item.title}" về kệ chờ (Shelf)`, 'sage');
+      return;
+    }
+
+    // 80/20 Guardrail: Stage 1 max 4 active materials at once
+    if (levelGate.highestUnlockedStage === 1 && activeMaterials.length >= 4) {
+      setGuardrailWarn(
+        `Lan can 80/20 (Stage 1): Bạn đang có đủ 4/4 nguồn chính hoạt động. Mở quá nhiều sách song song dễ gây phân tâm và quá tải. Hãy cất 1 nguồn về Kệ chờ trước khi mở "${item.title}".`
+      );
+      return;
+    }
+
+    if (item.requiredStage > levelGate.highestUnlockedStage) {
+      setGuardrailWarn(
+        `"${item.title}" thuộc Stage ${item.requiredStage} (đang khóa bảo vệ). Hoàn thành mốc trình độ hiện tại hoặc dùng mục Override thủ công bên dưới nếu bạn đã tự lên trình.`
+      );
+      return;
+    }
+
+    await db.materialSources.update(item.id, { status: 'active' });
+    showToast(`Đã kích hoạt nguồn "${item.title}"`, 'sage');
+  };
 
   const parsedCsv = useMemo(() => parseDelimitedText(rawDelimited), [rawDelimited]);
   const previewRows = useMemo(() => {
@@ -205,6 +288,7 @@ export const LibraryPage: React.FC = () => {
       cards.push({
         id: `${settings.activeTrack}-b${targetBook}-u${parsedUnit}-${word.toLowerCase().replace(/\s+/g, '-')}-${i}`,
         trackId: settings.activeTrack,
+        requiredStage: targetStage,
         book: targetBook,
         unit: parsedUnit,
         word,
@@ -212,6 +296,7 @@ export const LibraryPage: React.FC = () => {
         pos: 'word',
         meaningVi: meaning,
         example: example || `Example with "${word}".`,
+        contextSentence: example ? buildBoldContextSentence(example, word) : undefined,
         clozeSentence,
         clozeAnswer: word,
         tags: [`Book-${targetBook}`, `Unit-${parsedUnit}`, 'Imported'],
@@ -242,7 +327,7 @@ export const LibraryPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `mau-${jsonType}-band75.json`;
+    a.download = `mau-${jsonType}-level-gated.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -251,13 +336,20 @@ export const LibraryPage: React.FC = () => {
     try {
       const obj = JSON.parse(jsonText) as { type?: string; items?: unknown[] };
       if (!obj || !Array.isArray(obj.items) || obj.items.length === 0) {
-        return { ok: false, message: 'JSON phải có dạng { "type": "grammar|dictation|reading", "items": [...] } và không rỗng.' };
+        return {
+          ok: false,
+          message: 'JSON phải có dạng { "type": "grammar|dictation|reading|vocab|academic", "items": [...] } và không rỗng.'
+        };
       }
       const targetType = obj.type || jsonType;
-      if (!['grammar', 'dictation', 'reading'].includes(targetType)) {
-        return { ok: false, message: 'Trường "type" phải là "grammar", "dictation" hoặc "reading".' };
+      if (!['grammar', 'dictation', 'reading', 'vocab', 'academic'].includes(targetType)) {
+        return { ok: false, message: 'Trường "type" phải là grammar, dictation, reading, vocab hoặc academic.' };
       }
-      return { ok: true, parsed: { type: targetType, items: obj.items }, message: `Hợp lệ! Sẵn sàng nạp ${obj.items.length} mục (${targetType}).` };
+      return {
+        ok: true,
+        parsed: { type: targetType, items: obj.items },
+        message: `Hợp lệ! Sẵn sàng nạp ${obj.items.length} mục (${targetType}, hỗ trợ requiredStage & contextSentence).`
+      };
     } catch (err) {
       return { ok: false, message: `Lỗi cú pháp JSON: ${(err as Error).message}` };
     }
@@ -269,11 +361,14 @@ export const LibraryPage: React.FC = () => {
     if (!check.ok || !check.parsed) return;
 
     const now = new Date().toISOString();
+    const today = getLocalDateString();
+
     if (check.parsed.type === 'grammar') {
       const items = (check.parsed.items as Partial<GrammarUnit>[]).map((u, i) => ({
         id: u.id || `gram-custom-${Date.now()}-${i}`,
         trackId: u.trackId || settings.activeTrack,
-        stage: u.stage || 2,
+        stage: u.stage || u.requiredStage || 2,
+        requiredStage: u.requiredStage || u.stage || 2,
         groupId: u.groupId || 'advanced',
         groupName: u.groupName || 'Nội dung mở rộng',
         unitRange: u.unitRange || `Custom ${i + 1}`,
@@ -292,8 +387,9 @@ export const LibraryPage: React.FC = () => {
       const items = (check.parsed.items as Partial<DictationLesson>[]).map((d, i) => ({
         id: d.id || `dict-json-${Date.now()}-${i}`,
         trackId: d.trackId || settings.activeTrack,
-        stage: d.stage || 2,
-        level: d.level || 'Band 6.5',
+        stage: d.stage || d.requiredStage || 2,
+        requiredStage: d.requiredStage || d.stage || 2,
+        level: d.level || 'Band 6.0',
         title: d.title || 'Untitled Dictation',
         topic: d.topic || 'Tự nạp JSON',
         sentences: d.sentences || [],
@@ -304,7 +400,8 @@ export const LibraryPage: React.FC = () => {
       const items = (check.parsed.items as Partial<ReadingPassage>[]).map((r, i) => ({
         id: r.id || `read-json-${Date.now()}-${i}`,
         trackId: r.trackId || settings.activeTrack,
-        stage: r.stage || 3,
+        stage: r.stage || r.requiredStage || 3,
+        requiredStage: r.requiredStage || r.stage || 3,
         level: r.level || 'Band 7.5',
         title: r.title || 'Untitled Passage',
         topic: r.topic || 'Tự nạp JSON',
@@ -314,6 +411,50 @@ export const LibraryPage: React.FC = () => {
         createdAt: r.createdAt || now
       }));
       await db.readingPassages.bulkPut(items);
+    } else if (check.parsed.type === 'vocab') {
+      const items = (check.parsed.items as Partial<VocabCard>[]).map((v, i) => {
+        const word = v.word || `word-${i}`;
+        const example = v.example || (v.contextSentence ? v.contextSentence.replace(/\*\*/g, '') : '');
+        return {
+          id: v.id || `vocab-json-${Date.now()}-${i}`,
+          trackId: v.trackId || settings.activeTrack,
+          requiredStage: v.requiredStage || 1,
+          book: v.book || 1,
+          unit: v.unit || 1,
+          word,
+          pronunciation: v.pronunciation || '',
+          pos: v.pos || 'word',
+          meaningVi: v.meaningVi || '',
+          example,
+          contextSentence: v.contextSentence || (example ? buildBoldContextSentence(example, word) : undefined),
+          clozeSentence: v.clozeSentence || example.replace(new RegExp(`\\b${word}\\b`, 'i'), '_____'),
+          clozeAnswer: v.clozeAnswer || word,
+          tags: v.tags || ['JSON-Import'],
+          easeFactor: 2.5,
+          interval: 0,
+          repetitions: 0,
+          dueDate: today,
+          lapses: 0,
+          suspended: false,
+          isNew: true,
+          createdAt: now
+        };
+      });
+      await db.vocabCards.bulkPut(items);
+    } else if (check.parsed.type === 'academic') {
+      const items = (check.parsed.items as Partial<AcademicPhrase>[]).map((p, i) => ({
+        id: p.id || `acad-json-${Date.now()}-${i}`,
+        trackId: p.trackId || settings.activeTrack,
+        requiredStage: (p.requiredStage === 2 ? 2 : 3) as 2 | 3,
+        category: p.category || (p.requiredStage === 2 ? 'collocation' : 'academic-c1c2'),
+        phrase: p.phrase || '',
+        meaningVi: p.meaningVi || '',
+        example: p.example || '',
+        naturalNoteVi: p.naturalNoteVi || 'Dùng tự nhiên, tránh nhồi nhét idiom gượng ép.',
+        usageCount: p.usageCount ?? 0,
+        createdAt: now
+      }));
+      await db.academicPhrases.bulkPut(items);
     }
 
     setJsonText('');
@@ -330,7 +471,7 @@ export const LibraryPage: React.FC = () => {
     a.click();
     URL.revokeObjectURL(url);
     updateSettings({ lastBackupAt: payload.exportedAt });
-    showToast('Đã xuất tệp sao lưu .json (gửi qua Drive/Zalo để đồng bộ PC ↔ Android)', 'sage');
+    showToast('Đã xuất tệp sao lưu .json v2 (bao gồm trạng thái LevelGate & ReviewCycleLogs)', 'sage');
   };
 
   const handleImportBackup = async (file: File | undefined) => {
@@ -353,12 +494,91 @@ export const LibraryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs text-muted">Nạp từ vựng Anki/CSV, mở rộng bài Band 7.5+, sao lưu PC ↔ Android và đổi lộ trình</p>
+        <p className="text-xs text-muted">Lan can 80/20, nạp từ vựng Anki/CSV, mở rộng bài theo cấp độ và sao lưu PC ↔ Android</p>
         <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Kho nội dung & Sao lưu</h1>
       </div>
 
-      {/* 1. PC <-> Android Backup & Sync */}
+      {/* 1. Lan can 80/20 (Lean Material Guardrail) */}
       <section className="card p-5 space-y-4 border-sage-border">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <BookMarked className="w-4 h-4 text-sage" />
+              Lan can 80/20 — Kiểm soát nguồn học đang mở
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Ở Stage 1, chỉ giữ tối đa <strong>4 nguồn chính (Active)</strong> song song để tránh học lan man; các sách khác đặt gọn trên Kệ chờ (Shelf / Locked).
+            </p>
+          </div>
+          <span
+            className={`text-xs font-mono font-semibold px-2.5 py-1 rounded-full border ${
+              activeMaterials.length <= 4
+                ? 'bg-sage-soft border-sage-border text-sage'
+                : 'bg-coral-soft border-coral-border text-coral'
+            }`}
+          >
+            Active: {activeMaterials.length}/4
+          </span>
+        </div>
+
+        {guardrailWarn && (
+          <div className="rounded-xl bg-coral-soft border border-coral-border px-3.5 py-2.5 text-xs text-coral flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{guardrailWarn}</span>
+          </div>
+        )}
+
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-sage">Đang học chính (Active)</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {activeMaterials.map((m) => (
+              <div key={m.id} className="rounded-xl bg-sage-soft/45 border border-sage-border p-3 flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-ink truncate">{m.title}</div>
+                  <p className="text-[11px] text-muted mt-0.5">{m.subtitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleToggleMaterial(m)}
+                  className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-coral"
+                >
+                  Cất kệ
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-line">
+          <div className="text-xs font-semibold text-muted">Kệ chờ / Khóa theo cấp độ (Shelf / Locked)</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {shelfMaterials.map((m) => {
+              const stageLocked = m.requiredStage > levelGate.highestUnlockedStage;
+              return (
+                <div key={m.id} className="rounded-xl bg-subtle/75 border border-line p-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      {stageLocked && <Lock className="w-3 h-3 text-coral shrink-0" />}
+                      <span className="text-xs font-semibold text-ink truncate">{m.title}</span>
+                    </div>
+                    <p className="text-[11px] text-muted mt-0.5">{m.subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleMaterial(m)}
+                    className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-sage"
+                  >
+                    {stageLocked ? `Stage ${m.requiredStage}` : 'Kích hoạt'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. PC <-> Android Backup & Sync */}
+      <section className="card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-ink flex items-center gap-2">
@@ -366,7 +586,7 @@ export const LibraryPage: React.FC = () => {
               Sao lưu & Đồng bộ PC ↔ Android (.json)
             </h2>
             <p className="text-xs text-muted mt-1">
-              Toàn bộ dữ liệu lưu offline trong IndexedDB. Xuất file .json 1 chạm để chuyển tiến độ qua lại giữa PC và điện thoại (tầng Data Service đã tách gọn, sẵn sàng nối Supabase sau này).
+              Xuất file .json 1 chạm để chuyển toàn bộ thẻ SRS, lỗi sai, lịch ca, trạng thái LevelGate và phiếu chữa đề giữa PC và Android.
             </p>
           </div>
           {settings.lastBackupAt && (
@@ -416,15 +636,15 @@ export const LibraryPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Anki / CSV / TSV Vocabulary Importer */}
+      {/* 3. Anki / CSV / TSV Vocabulary Importer */}
       <section className="card p-5 space-y-4">
         <div className="space-y-1">
           <h2 className="text-base font-bold text-ink flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-sage" />
-            Anki / CSV / TSV Importer (4000 Essential English Words)
+            Anki / CSV / TSV Importer (hỗ trợ câu ngữ cảnh SRS)
           </h2>
           <p className="text-xs text-muted">
-            Chọn file <span className="font-mono">.txt</span> hoặc <span className="font-mono">.csv</span> xuất từ Anki (hoặc dán trực tiếp) rồi ghép cột để nạp nhanh hàng trăm từ.
+            Chọn file <span className="font-mono">.txt</span> / <span className="font-mono">.csv</span> xuất từ Anki. Câu ví dụ tự động được lưu làm <code>contextSentence</code> với từ đích in đậm.
           </p>
         </div>
 
@@ -443,7 +663,7 @@ export const LibraryPage: React.FC = () => {
             type="button"
             onClick={() =>
               setRawDelimited(
-                'word,meaning_vi,ipa,example,unit\nbenefit,lợi ích,/ˈbenɪfɪt/,Daily reading brings a huge benefit to vocabulary.,3\ncertain,chắc chắn,/ˈsɜːtən/,I am certain that steady practice works.,3\nchance,cơ hội,/tʃɑːns/,Take every chance to speak English aloud.,3'
+                'word,meaning_vi,ipa,contextSentence,unit\nbenefit,lợi ích,/ˈbenɪfɪt/,Daily reading brings a huge benefit to vocabulary.,3\ncertain,chắc chắn,/ˈsɜːtən/,I am certain that steady practice works.,3\nchance,cơ hội,/tʃɑːns/,Take every chance to speak English aloud.,3'
               )
             }
             className="btn-ghost text-xs text-sage"
@@ -455,7 +675,7 @@ export const LibraryPage: React.FC = () => {
         <textarea
           rows={4}
           className="input-field font-mono text-xs"
-          placeholder="Dán nội dung CSV/TSV tại đây (VD: word,meaning_vi,ipa,example,unit)..."
+          placeholder="Dán nội dung CSV/TSV tại đây (VD: word,meaning_vi,ipa,contextSentence,unit)..."
           value={rawDelimited}
           onChange={(e) => setRawDelimited(e.target.value)}
         />
@@ -491,6 +711,18 @@ export const LibraryPage: React.FC = () => {
                 </select>
               </label>
               <label className="space-y-1">
+                <span className="text-muted">Required Stage</span>
+                <select
+                  className="input-field py-1.5 text-xs"
+                  value={targetStage}
+                  onChange={(e) => setTargetStage(Number(e.target.value) as StageId)}
+                >
+                  <option value={1}>Stage 1 (A2 → B1)</option>
+                  <option value={2}>Stage 2 (B1 → 6.0)</option>
+                  <option value={3}>Stage 3 (6.0 → 7.5)</option>
+                </select>
+              </label>
+              <label className="space-y-1">
                 <span className="text-muted">Unit mặc định</span>
                 <input
                   type="number"
@@ -505,7 +737,7 @@ export const LibraryPage: React.FC = () => {
                 { label: 'Cột Từ (Front)', val: colWord, set: setColWord, optional: false },
                 { label: 'Cột Nghĩa (Back)', val: colMeaning, set: setColMeaning, optional: false },
                 { label: 'Cột IPA / Pinyin', val: colIpa, set: setColIpa, optional: true },
-                { label: 'Cột Ví dụ', val: colExample, set: setColExample, optional: true },
+                { label: 'Cột Câu ngữ cảnh', val: colExample, set: setColExample, optional: true },
                 { label: 'Cột Tag / Unit', val: colUnit, set: setColUnit, optional: true }
               ].map((m) => (
                 <label key={m.label} className="space-y-1">
@@ -526,7 +758,6 @@ export const LibraryPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Preview table */}
             <div className="overflow-x-auto rounded-lg border border-line bg-surface">
               <table className="w-full text-left text-xs">
                 <thead className="bg-subtle/80 text-muted">
@@ -534,7 +765,7 @@ export const LibraryPage: React.FC = () => {
                     <th className="py-1.5 px-2.5">Từ</th>
                     <th className="py-1.5 px-2.5">Nghĩa</th>
                     <th className="py-1.5 px-2.5">IPA/Pinyin</th>
-                    <th className="py-1.5 px-2.5">Ví dụ</th>
+                    <th className="py-1.5 px-2.5">Câu ngữ cảnh</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -562,36 +793,42 @@ export const LibraryPage: React.FC = () => {
         )}
       </section>
 
-      {/* 3. JSON Lesson Importer (Grammar / Dictation / Reading / Band 7.5+) */}
+      {/* 4. JSON Lesson Importer (with requiredStage & contextSentence schema) */}
       <section className="card p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-ink flex items-center gap-2">
-              <FileJson className="w-4 h-4 text-blush" />
-              Nạp thêm Unit Ngữ pháp / Bài Nghe / Đọc / Đề Band 7.5+ (JSON)
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              Không cần sửa code — tải file JSON mẫu, thêm bài rồi kiểm tra hợp lệ và nạp thẳng vào app.
-            </p>
-          </div>
+        <div>
+          <h2 className="text-base font-bold text-ink flex items-center gap-2">
+            <FileJson className="w-4 h-4 text-blush" />
+            Nạp nội dung theo cấp độ (JSON — hỗ trợ requiredStage & contextSentence)
+          </h2>
+          <p className="text-xs text-muted mt-0.5">
+            Tải file JSON mẫu cho Grammar, Dictation, Reading, Vocab SRS hoặc Collocations/C1–C2 Academic.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {(['grammar', 'dictation', 'reading'] as const).map((t) => (
+          {(
+            [
+              { id: 'grammar', label: 'Ngữ pháp' },
+              { id: 'dictation', label: 'Dictation' },
+              { id: 'reading', label: 'Reading' },
+              { id: 'vocab', label: 'Vocab (contextSentence)' },
+              { id: 'academic', label: 'Collocations / C1–C2' }
+            ] as const
+          ).map((t) => (
             <button
-              key={t}
+              key={t.id}
               type="button"
               onClick={() => {
-                setJsonType(t);
+                setJsonType(t.id);
                 setJsonValidation(null);
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-                jsonType === t
+                jsonType === t.id
                   ? 'bg-blush-soft border-blush text-blush'
                   : 'bg-subtle border-line text-muted'
               }`}
             >
-              {t === 'grammar' ? 'Ngữ pháp' : t === 'dictation' ? 'Dictation' : 'Reading'}
+              {t.label}
             </button>
           ))}
 
@@ -614,7 +851,7 @@ export const LibraryPage: React.FC = () => {
         <textarea
           rows={6}
           className="input-field font-mono text-xs"
-          placeholder='Dán JSON theo schema mẫu ({ "type": "grammar", "items": [...] })...'
+          placeholder='Dán JSON theo schema mẫu ({ "type": "grammar", "items": [{ "requiredStage": 2, ... }] })...'
           value={jsonText}
           onChange={(e) => {
             setJsonText(e.target.value);
@@ -657,11 +894,11 @@ export const LibraryPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Study Preferences & Hidden Multi-language Track Switcher (zh-hsk) */}
-      <section className="card p-5 space-y-4">
+      {/* 5. Study Settings, Track Switcher (zh-hsk), and Hidden LevelGate Manual Override */}
+      <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          Cài đặt học tập & Mở rộng ngôn ngữ sau này
+          Cài đặt học tập, ngôn ngữ & Mở khóa sớm
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -674,7 +911,7 @@ export const LibraryPage: React.FC = () => {
             >
               {[10, 15, 20, 25].map((n) => (
                 <option key={n} value={n}>
-                  {n} từ mới / ngày (Ca K3 vẫn tự khóa về 0)
+                  {n} từ mới / ngày (Ca K3 vẫn khóa = 0 ở mọi stage)
                 </option>
               ))}
             </select>
@@ -683,9 +920,7 @@ export const LibraryPage: React.FC = () => {
           <div className="rounded-xl bg-subtle border border-line p-3.5 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-ink">Lộ trình ngôn ngữ (Track Switcher)</span>
-              <span className="text-[11px] font-mono text-muted">
-                {settings.activeTrack}
-              </span>
+              <span className="text-[11px] font-mono text-muted">{settings.activeTrack}</span>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -742,6 +977,62 @@ export const LibraryPage: React.FC = () => {
               </button>
             )}
           </div>
+        </div>
+
+        {/* Tucked-away Manual LevelGate Override */}
+        <div className="rounded-xl bg-subtle/70 border border-line overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setOverrideOpen((v) => !v)}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-muted hover:text-ink"
+          >
+            <span>Mở khóa sớm theo cấp độ (Override thủ công — dành cho người đã tự lên trình ngoài app)</span>
+            {overrideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+
+          {overrideOpen && (
+            <div className="px-3.5 pb-3.5 pt-2 border-t border-line space-y-2 text-xs">
+              <p className="text-[11px] text-coral">
+                Chỉ nên bật nếu bạn đã vững trình độ tương ứng bên ngoài app. Ca đêm K3 vẫn luôn tự khóa từ mới về 0 ở mọi giai đoạn.
+              </p>
+
+              {(
+                [
+                  {
+                    key: 'stage2Override' as const,
+                    label: 'Mở khóa sớm Stage 2 (B1 → 6.0): Study4 Hub, Collocations, Rubric 5.0→6.0',
+                    checked: gateState.stage2Override
+                  },
+                  {
+                    key: 'stage3Override' as const,
+                    label: 'Mở khóa sớm Stage 3 (6.0 → 7.5): C1–C2 Lab, Safe→Stretch, 1 Test = 1 Deep Review',
+                    checked: gateState.stage3Override
+                  },
+                  {
+                    key: 'stretch8Override' as const,
+                    label: 'Mở khóa sớm tab 8.0 Stretch',
+                    checked: gateState.stretch8Override
+                  }
+                ]
+              ).map((ov) => (
+                <label key={ov.key} className="flex items-center gap-2.5 py-1 cursor-pointer text-ink">
+                  <input
+                    type="checkbox"
+                    checked={ov.checked}
+                    onChange={async (e) => {
+                      await updateGateState({ [ov.key]: e.target.checked });
+                      showToast(
+                        e.target.checked ? 'Đã bật mở khóa thủ công!' : 'Đã trả về cơ chế khóa tự động theo tiến độ.',
+                        'blush'
+                      );
+                    }}
+                    className="accent-[#4E7E63] w-4 h-4"
+                  />
+                  <span>{ov.label}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </div>
