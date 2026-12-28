@@ -26,6 +26,8 @@ export const VocabPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     settings,
+    uiLang,
+    t,
     todayStr,
     todayRecord,
     shiftContext,
@@ -63,7 +65,6 @@ export const VocabPage: React.FC = () => {
 
   const book2Locked = !book1Completed && !settings.book2UnlockedManually;
 
-  // Build study queue respecting Book 2 lock, LevelGate requiredStage, and K3 = 0 new cards at EVERY stage
   const queue = useMemo(() => {
     const filtered = allCards.filter((c) => {
       if (c.suspended) return false;
@@ -86,7 +87,7 @@ export const VocabPage: React.FC = () => {
             .slice(0, remainingNewQuota);
 
     return [...dueReviews, ...newCards];
-  }, [allCards, selectedBook, selectedUnit, todayStr, book2Locked, remainingNewQuota]);
+  }, [allCards, selectedBook, selectedUnit, todayStr, book2Locked, remainingNewQuota, levelGate.highestUnlockedStage]);
 
   const currentCard = queue[0];
 
@@ -118,7 +119,6 @@ export const VocabPage: React.FC = () => {
       await db.vocabCards.update(currentCard.id, { ...result });
       await recordVocabActivity(wasNew);
 
-      // Mark SRS daily step completed once user finishes queue or does >= 10 reviews
       if (queue.length <= 1 || (todayRecord?.reviewedVocabToday ?? 0) + 1 >= 10) {
         const srsStep = shiftContext.steps.find((s) => s.id.includes('srs'));
         if (srsStep) {
@@ -128,22 +128,30 @@ export const VocabPage: React.FC = () => {
 
       resetCardUI();
     },
-    [currentCard, todayStr, recordVocabActivity, queue.length, todayRecord?.reviewedVocabToday, shiftContext.steps, markStepCompleted, resetCardUI]
+    [
+      currentCard,
+      todayStr,
+      recordVocabActivity,
+      queue.length,
+      todayRecord?.reviewedVocabToday,
+      shiftContext.steps,
+      markStepCompleted,
+      resetCardUI
+    ]
   );
 
   const handleSuspend = useCallback(async () => {
     if (!currentCard) return;
     await db.vocabCards.update(currentCard.id, { suspended: true });
-    showToast(`Đã ẩn (Suspend) từ "${currentCard.word}"`, 'blush');
+    showToast(t(`Đã ẩn (Suspend) từ "${currentCard.word}"`, `Suspended "${currentCard.word}"`), 'blush');
     resetCardUI();
-  }, [currentCard, showToast, resetCardUI]);
+  }, [currentCard, showToast, resetCardUI, t]);
 
   const handleUnsuspend = async (card: VocabCard) => {
     await db.vocabCards.update(card.id, { suspended: false });
-    showToast(`Đã khôi phục từ "${card.word}"`, 'sage');
+    showToast(t(`Đã khôi phục từ "${card.word}"`, `Restored "${card.word}"`), 'sage');
   };
 
-  // PC keyboard shortcuts: @ = Suspend, Space = Flip, 1-4 = Rate
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -177,13 +185,8 @@ export const VocabPage: React.FC = () => {
     if (!currentCard) return;
     const expected = (currentCard.clozeAnswer || currentCard.word).trim().toLowerCase();
     const actual = typedInput.trim().toLowerCase();
-    if (actual === expected) {
-      setTypeFeedback('correct');
-      setRevealed(true);
-    } else {
-      setTypeFeedback('wrong');
-      setRevealed(true);
-    }
+    setTypeFeedback(actual === expected ? 'correct' : 'wrong');
+    setRevealed(true);
   };
 
   const ttsLang = settings.activeTrack === 'zh-hsk' ? 'zh-CN' : 'en-US';
@@ -194,27 +197,21 @@ export const VocabPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs text-muted">
-            {settings.activeTrack === 'en-ielts' ? '4000 Essential English Words · Thuật toán SM-2' : 'Từ vựng Tiếng Trung HSK · Thuật toán SM-2'}
+            {settings.activeTrack === 'en-ielts'
+              ? t('4000 Essential English Words · Thuật toán SM-2', '4000 Essential English Words · SM-2 Spaced Repetition')
+              : t('Từ vựng Tiếng Trung HSK · Thuật toán SM-2', 'Chinese HSK Vocabulary · SM-2 Spaced Repetition')}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Từ vựng SRS</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Từ vựng SRS', 'SRS Vocabulary')}</h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowList((v) => !v)}
-            className="btn-secondary text-xs py-2"
-          >
+          <button type="button" onClick={() => setShowList((v) => !v)} className="btn-secondary text-xs py-2">
             <BookMarked className="w-3.5 h-3.5" />
-            {showList ? 'Quay lại học thẻ' : `Danh sách (${stats.total})`}
+            {showList ? t('Quay lại học thẻ', 'Back to study') : t(`Danh sách (${stats.total})`, `Word list (${stats.total})`)}
           </button>
-          <button
-            type="button"
-            onClick={() => navigate('/library')}
-            className="btn-secondary text-xs py-2"
-          >
+          <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-2">
             <Upload className="w-3.5 h-3.5" />
-            Nạp Anki/CSV
+            {t('Nạp Anki/CSV', 'Import Anki/CSV')}
           </button>
         </div>
       </div>
@@ -224,7 +221,10 @@ export const VocabPage: React.FC = () => {
         <div className="rounded-xl bg-coral-soft border border-coral-border px-4 py-3 text-xs sm:text-sm text-coral flex items-start gap-2.5">
           <MoonStar className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            Đang ở <strong>Ca đêm K3</strong>: từ mới hôm nay tự động khóa về <strong>0 ở mọi giai đoạn</strong>. Bạn chỉ cần ôn các thẻ đến hạn để giữ trí nhớ và duy trì Streak.
+            {t(
+              'Đang ở Ca đêm K3: từ mới hôm nay tự động khóa về 0 ở mọi giai đoạn. Bạn chỉ cần ôn các thẻ đến hạn để giữ trí nhớ và duy trì Streak.',
+              'Night Shift K3 active: new words are locked to 0 at every stage. Review due cards only to maintain memory and keep your Streak.'
+            )}
           </span>
         </div>
       )}
@@ -268,7 +268,7 @@ export const VocabPage: React.FC = () => {
               }`}
             >
               <RotateCw className="w-3.5 h-3.5" />
-              Lật thẻ
+              {t('Lật thẻ', 'Flip card')}
             </button>
             <button
               type="button"
@@ -281,12 +281,12 @@ export const VocabPage: React.FC = () => {
               }`}
             >
               <Keyboard className="w-3.5 h-3.5" />
-              Gõ chính tả
+              {t('Gõ chính tả', 'Type spelling')}
             </button>
           </div>
         </div>
 
-        {/* Unit pills + daily quota */}
+        {/* Unit pills + quota */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -296,12 +296,10 @@ export const VocabPage: React.FC = () => {
                 resetCardUI();
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                selectedUnit === 'all'
-                  ? 'bg-sage-soft border-sage-border text-sage'
-                  : 'bg-subtle border-line text-muted'
+                selectedUnit === 'all' ? 'bg-sage-soft border-sage-border text-sage' : 'bg-subtle border-line text-muted'
               }`}
             >
-              Tất cả ({stats.total})
+              {t('Tất cả', 'All')} ({stats.total})
             </button>
             {availableUnits.map((u) => (
               <button
@@ -312,9 +310,7 @@ export const VocabPage: React.FC = () => {
                   resetCardUI();
                 }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                  selectedUnit === u
-                    ? 'bg-sage-soft border-sage-border text-sage'
-                    : 'bg-subtle border-line text-muted'
+                  selectedUnit === u ? 'bg-sage-soft border-sage-border text-sage' : 'bg-subtle border-line text-muted'
                 }`}
               >
                 Unit {u}
@@ -323,11 +319,11 @@ export const VocabPage: React.FC = () => {
           </div>
 
           <div className="text-xs text-muted">
-            Đến hạn: <strong className="text-coral">{stats.due}</strong> · Mới hôm nay:{' '}
+            {t('Đến hạn', 'Due')}: <strong className="text-coral">{stats.due}</strong> · {t('Mới hôm nay', 'New today')}:{' '}
             <strong className="text-sage">
               {newUsedToday}/{isK3 ? 0 : settings.dailyNewLimit}
             </strong>{' '}
-            · Đã học: <strong className="text-ink">{stats.learned}</strong>
+            · {t('Đã học', 'Learned')}: <strong className="text-ink">{stats.learned}</strong>
           </div>
         </div>
       </section>
@@ -336,13 +332,21 @@ export const VocabPage: React.FC = () => {
       {selectedBook === 2 && book2Locked && !showList && (
         <section className="card p-6 text-center space-y-3 border-blush-border bg-blush-soft/35">
           <Lock className="w-7 h-7 text-blush mx-auto" />
-          <h2 className="text-base font-semibold text-ink">Book 2 tạm khóa từ mới cho đến khi hoàn thành Book 1</h2>
+          <h2 className="text-base font-semibold text-ink">
+            {t(
+              'Book 2 tạm khóa từ mới cho đến khi hoàn thành Book 1',
+              'Book 2 new cards stay locked until Book 1 is completed'
+            )}
+          </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
-            Hiện bạn đã học {book1Cards.filter((c) => !c.isNew && !c.suspended).length}/{book1Cards.filter((c) => !c.suspended).length} từ đang nạp trong Book 1. Hoàn thành gọn Book 1 giúp tránh quá tải thẻ đến hạn.
+            {t(
+              `Hiện bạn đã học ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} từ đang nạp trong Book 1. Hoàn thành gọn Book 1 giúp tránh quá tải thẻ đến hạn.`,
+              `You have learned ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} active Book 1 words. Finishing Book 1 first prevents review overload.`
+            )}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             <button type="button" onClick={() => setSelectedBook(1)} className="btn-primary text-xs">
-              Quay lại Book 1
+              {t('Quay lại Book 1', 'Back to Book 1')}
             </button>
             <button
               type="button"
@@ -350,20 +354,22 @@ export const VocabPage: React.FC = () => {
               className="btn-secondary text-xs"
             >
               <Unlock className="w-3.5 h-3.5" />
-              Mở khóa Book 2 thủ công
+              {t('Mở khóa Book 2 thủ công', 'Unlock Book 2 manually')}
             </button>
           </div>
         </section>
       )}
 
-      {/* Study Card Area OR Card List */}
+      {/* Word List OR Study Card */}
       {showList ? (
         <section className="card overflow-hidden">
           <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-subtle/60">
             <span className="text-xs font-semibold text-ink">
-              Danh sách từ Book {selectedBook} ({allCards.filter((c) => c.book === selectedBook).length} từ)
+              Book {selectedBook} ({allCards.filter((c) => c.book === selectedBook).length} {t('từ', 'words')})
             </span>
-            <span className="text-xs text-muted">Ẩn (Suspended): {stats.suspended}</span>
+            <span className="text-xs text-muted">
+              {t('Ẩn (Suspended)', 'Suspended')}: {stats.suspended}
+            </span>
           </div>
           <div className="divide-y divide-line max-h-[520px] overflow-y-auto">
             {allCards
@@ -381,9 +387,12 @@ export const VocabPage: React.FC = () => {
                         U{card.unit} · {card.pos}
                       </span>
                       {!card.isNew && !card.suspended && (
-                        <span className="text-[11px] text-sage">Ôn tiếp: {card.dueDate}</span>
+                        <span className="text-[11px] text-sage">
+                          {t('Ôn tiếp', 'Next')}: {card.dueDate}
+                        </span>
                       )}
                     </div>
+                    {/* Vietnamese meaning always preserved */}
                     <p className="text-xs text-muted mt-0.5 truncate">{card.meaningVi}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -391,7 +400,7 @@ export const VocabPage: React.FC = () => {
                       type="button"
                       onClick={() => speakText(card.word, { lang: ttsLang })}
                       className="p-1.5 rounded-lg bg-subtle text-muted hover:text-sage"
-                      aria-label={`Phát âm ${card.word}`}
+                      aria-label={`Listen to ${card.word}`}
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                     </button>
@@ -401,7 +410,7 @@ export const VocabPage: React.FC = () => {
                         onClick={() => handleUnsuspend(card)}
                         className="text-xs px-2.5 py-1 rounded-lg bg-sage-soft text-sage font-medium"
                       >
-                        Khôi phục
+                        {t('Khôi phục', 'Restore')}
                       </button>
                     ) : (
                       <button
@@ -409,7 +418,7 @@ export const VocabPage: React.FC = () => {
                         onClick={() => db.vocabCards.update(card.id, { suspended: true })}
                         className="text-xs px-2.5 py-1 rounded-lg bg-subtle text-muted hover:text-coral"
                       >
-                        Ẩn
+                        {t('Ẩn', 'Suspend')}
                       </button>
                     )}
                   </div>
@@ -417,7 +426,10 @@ export const VocabPage: React.FC = () => {
               ))}
             {allCards.filter((c) => c.book === selectedBook).length === 0 && (
               <div className="p-6 text-center text-sm text-muted">
-                Chưa có từ trong Book {selectedBook}. Vào <strong>Kho nội dung</strong> để nạp file CSV/TSV xuất từ Anki.
+                {t(
+                  `Chưa có từ trong Book ${selectedBook}. Vào Kho nội dung để nạp file CSV/TSV xuất từ Anki.`,
+                  `No words in Book ${selectedBook} yet. Open Library to import Anki CSV/TSV files.`
+                )}
               </div>
             )}
           </div>
@@ -429,15 +441,24 @@ export const VocabPage: React.FC = () => {
           </div>
           <h2 className="text-lg font-bold text-ink">
             {stats.total === 0
-              ? `Chưa có thẻ nào trong Book ${selectedBook}`
-              : 'Đã xong toàn bộ thẻ cần học hôm nay'}
+              ? t(`Chưa có thẻ nào trong Book ${selectedBook}`, `No cards in Book ${selectedBook} yet`)
+              : t('Đã xong toàn bộ thẻ cần học hôm nay', 'All cards for today are done')}
           </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
             {stats.total === 0
-              ? 'Mở mục Kho nội dung để nạp nhanh hàng trăm từ từ file Anki (.txt/.csv) chỉ trong vài giây.'
+              ? t(
+                  'Mở mục Kho nội dung để nạp nhanh hàng trăm từ từ file Anki (.txt/.csv) chỉ trong vài giây.',
+                  'Open Library to import hundreds of cards from Anki (.txt/.csv) in seconds.'
+                )
               : isK3
-                ? 'Không còn thẻ đến hạn trong ca đêm K3. Chuyển sang bước nghe nhẹ hoặc nghỉ ngơi giữ sức.'
-                : `Bạn đã xử lý xong các thẻ đến hạn và hạn mức ${settings.dailyNewLimit} từ mới hôm nay.`}
+                ? t(
+                    'Không còn thẻ đến hạn trong ca đêm K3. Chuyển sang bước nghe nhẹ hoặc nghỉ ngơi giữ sức.',
+                    'No more due cards on night shift K3. Switch to light listening or rest.'
+                  )
+                : t(
+                    `Bạn đã xử lý xong các thẻ đến hạn và hạn mức ${settings.dailyNewLimit} từ mới hôm nay.`,
+                    `You finished all due reviews and your daily limit of ${settings.dailyNewLimit} new words.`
+                  )}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             {!isK3 && stats.fresh > 0 && remainingNewQuota === 0 && (
@@ -446,11 +467,11 @@ export const VocabPage: React.FC = () => {
                 onClick={() => updateSettings({ dailyNewLimit: settings.dailyNewLimit + 5 })}
                 className="btn-secondary text-xs"
               >
-                Mở thêm +5 từ mới hôm nay
+                {t('Mở thêm +5 từ mới hôm nay', 'Add +5 new words today')}
               </button>
             )}
             <button type="button" onClick={() => navigate('/library')} className="btn-primary text-xs">
-              Nạp thêm Unit từ Anki / CSV
+              {t('Nạp thêm Unit từ Anki / CSV', 'Import more units (Anki / CSV)')}
             </button>
           </div>
         </section>
@@ -466,10 +487,10 @@ export const VocabPage: React.FC = () => {
                     : 'bg-coral-soft text-coral border-coral-border'
                 }`}
               >
-                {currentCard.isNew ? 'Từ mới' : 'Đến hạn ôn'}
+                {currentCard.isNew ? t('Từ mới', 'New') : t('Đến hạn ôn', 'Due review')}
               </span>
               <span className="text-muted">
-                Book {currentCard.book} · Unit {currentCard.unit} · Còn {queue.length} thẻ
+                Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('thẻ còn', 'left')}
               </span>
             </div>
 
@@ -477,10 +498,10 @@ export const VocabPage: React.FC = () => {
               type="button"
               onClick={handleSuspend}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-subtle border border-line text-muted hover:text-coral hover:border-coral-border transition-colors"
-              title="Ẩn từ đã biết (phím tắt @ trên PC)"
+              title={t('Ẩn từ đã biết (phím tắt @ trên PC)', 'Suspend known word (@ shortcut on PC)')}
             >
               <EyeOff className="w-3.5 h-3.5" />
-              <span>Ẩn đã biết</span>
+              <span>{t('Ẩn đã biết', 'Suspend')}</span>
               <span className="hidden sm:inline font-mono text-[11px] opacity-75">(@)</span>
             </button>
           </div>
@@ -494,7 +515,7 @@ export const VocabPage: React.FC = () => {
                   type="button"
                   onClick={() => speakText(currentCard.word, { lang: ttsLang })}
                   className="p-2.5 rounded-xl bg-sage-soft border border-sage-border text-sage hover:opacity-90"
-                  aria-label="Nghe phát âm từ"
+                  aria-label="Listen to word"
                 >
                   <Volume2 className="w-5 h-5" />
                 </button>
@@ -506,7 +527,7 @@ export const VocabPage: React.FC = () => {
               </div>
               {currentCard.scriptExtra?.tone && (
                 <div className="text-xs text-blush">
-                  Bộ thủ: {currentCard.scriptExtra.radical} · {currentCard.scriptExtra.tone}
+                  {currentCard.scriptExtra.radical} · {currentCard.scriptExtra.tone}
                 </div>
               )}
               <p className="text-sm text-muted max-w-lg mx-auto bg-subtle rounded-xl px-4 py-2.5 border border-line">
@@ -516,12 +537,13 @@ export const VocabPage: React.FC = () => {
           ) : (
             <div className="py-2 space-y-4">
               <div className="text-center space-y-2">
-                <span className="text-xs text-muted">Nghe & gõ đúng từ vào chỗ trống</span>
-                <p className="text-base sm:text-lg font-medium text-ink leading-relaxed">
-                  {currentCard.clozeSentence}
-                </p>
+                <span className="text-xs text-muted">
+                  {t('Nghe & gõ đúng từ vào chỗ trống', 'Listen & type the missing word')}
+                </span>
+                <p className="text-base sm:text-lg font-medium text-ink leading-relaxed">{currentCard.clozeSentence}</p>
+                {/* Vietnamese meaning preserved for clear translation */}
                 <p className="text-sm text-sage font-medium">
-                  Nghĩa: {currentCard.meaningVi} ({currentCard.pos})
+                  {t('Nghĩa', 'Meaning (VI)')}: {currentCard.meaningVi} ({currentCard.pos})
                 </p>
                 <button
                   type="button"
@@ -529,7 +551,7 @@ export const VocabPage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sage-soft border border-sage-border text-sage text-xs font-medium"
                 >
                   <Volume2 className="w-4 h-4" />
-                  Nghe gợi ý phát âm
+                  {t('Nghe gợi ý phát âm', 'Play audio hint')}
                 </button>
               </div>
 
@@ -537,14 +559,14 @@ export const VocabPage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field font-mono"
-                  placeholder="Gõ từ tiếng Anh..."
+                  placeholder={t('Gõ từ tiếng Anh...', 'Type the English word...')}
                   value={typedInput}
                   onChange={(e) => setTypedInput(e.target.value)}
                   autoComplete="off"
                   spellCheck={false}
                 />
                 <button type="submit" className="btn-primary shrink-0">
-                  Kiểm tra
+                  {t('Kiểm tra', 'Check')}
                 </button>
               </form>
 
@@ -564,7 +586,7 @@ export const VocabPage: React.FC = () => {
             </div>
           )}
 
-          {/* Reveal button or Answer + SM-2 buttons */}
+          {/* Reveal button or Answer + SM-2 */}
           {!revealed ? (
             <button
               type="button"
@@ -574,17 +596,21 @@ export const VocabPage: React.FC = () => {
               }}
               className="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-sm hover:opacity-95"
             >
-              Hiện nghĩa & ví dụ <span className="hidden sm:inline opacity-75 font-normal">(Phím Space)</span>
+              {t('Hiện nghĩa & ví dụ', 'Show meaning & example')}{' '}
+              <span className="hidden sm:inline opacity-75 font-normal">({t('Phím Space', 'Space')})</span>
             </button>
           ) : (
             <div className="space-y-4 pt-3 border-t border-line">
               <div className="rounded-2xl bg-sage-soft/55 border border-sage-border p-4 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1.5">
+                    {/* Always keep Vietnamese translation visible */}
                     <div className="text-base font-bold text-ink">{currentCard.meaningVi}</div>
                     {currentCard.contextSentence ? (
                       <div className="rounded-xl bg-surface/80 border border-sage-border/70 px-3 py-2 text-sm text-ink leading-relaxed">
-                        <span className="text-[11px] font-semibold text-sage block mb-0.5">Câu ngữ cảnh gốc:</span>
+                        <span className="text-[11px] font-semibold text-sage block mb-0.5">
+                          {t('Câu ngữ cảnh gốc:', 'Original context sentence:')}
+                        </span>
                         {currentCard.contextSentence.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
                           part.startsWith('**') && part.endsWith('**') ? (
                             <strong key={idx} className="text-sage font-bold">
@@ -602,14 +628,13 @@ export const VocabPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() =>
-                      speakText(
-                        (currentCard.contextSentence || currentCard.example).replace(/\*\*/g, ''),
-                        { lang: ttsLang }
-                      )
+                      speakText((currentCard.contextSentence || currentCard.example).replace(/\*\*/g, ''), {
+                        lang: ttsLang
+                      })
                     }
                     className="p-2 rounded-lg bg-surface border border-sage-border text-sage shrink-0"
-                    title="Nghe câu ví dụ"
-                    aria-label="Nghe câu ví dụ"
+                    title={t('Nghe câu ví dụ', 'Listen to example')}
+                    aria-label="Listen to example"
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
@@ -620,10 +645,10 @@ export const VocabPage: React.FC = () => {
               <div className="grid grid-cols-4 gap-2">
                 {(
                   [
-                    { key: 'again', label: 'Again', sub: 'Quên', cls: 'bg-coral-soft border-coral-border text-coral', shortcut: '1' },
-                    { key: 'hard', label: 'Hard', sub: 'Khó', cls: 'bg-blush-soft border-blush-border text-blush', shortcut: '2' },
-                    { key: 'good', label: 'Good', sub: 'Nhớ', cls: 'bg-sage-soft border-sage-border text-sage', shortcut: '3' },
-                    { key: 'easy', label: 'Easy', sub: 'Dễ', cls: 'bg-surface border-line text-ink hover:border-sage', shortcut: '4' }
+                    { key: 'again', label: 'Again', cls: 'bg-coral-soft border-coral-border text-coral', shortcut: '1' },
+                    { key: 'hard', label: 'Hard', cls: 'bg-blush-soft border-blush-border text-blush', shortcut: '2' },
+                    { key: 'good', label: 'Good', cls: 'bg-sage-soft border-sage-border text-sage', shortcut: '3' },
+                    { key: 'easy', label: 'Easy', cls: 'bg-surface border-line text-ink hover:border-sage', shortcut: '4' }
                   ] as const
                 ).map((btn) => (
                   <button
@@ -636,7 +661,7 @@ export const VocabPage: React.FC = () => {
                       {btn.label} <span className="hidden sm:inline font-mono text-[10px] opacity-65">({btn.shortcut})</span>
                     </div>
                     <div className="text-[11px] opacity-85 mt-0.5 truncate">
-                      {previewIntervalLabel(currentCard, btn.key)}
+                      {previewIntervalLabel(currentCard, btn.key, uiLang)}
                     </div>
                   </button>
                 ))}
@@ -646,7 +671,10 @@ export const VocabPage: React.FC = () => {
         </section>
       ) : null}
 
-      <QuickLinksStrip context="vocab" title="AnkiWeb, sách 4000 Words & NotebookLM" />
+      <QuickLinksStrip
+        context="vocab"
+        title={t('AnkiWeb, sách 4000 Words & NotebookLM', 'AnkiWeb, 4000 Words PDFs & NotebookLM')}
+      />
     </div>
   );
 };

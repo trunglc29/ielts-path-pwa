@@ -11,7 +11,7 @@ import { ProgressPage } from './pages/ProgressPage';
 import { LibraryPage } from './pages/LibraryPage';
 
 const AppShell: React.FC = () => {
-  const { ready } = useApp();
+  const { ready, t } = useApp();
 
   if (!ready) {
     return (
@@ -19,10 +19,10 @@ const AppShell: React.FC = () => {
         <div className="text-center space-y-2">
           <img
             src="./icons/icon-192.png"
-            alt="Lộ Trình 7.5"
+            alt="FluentPath"
             className="w-12 h-12 rounded-2xl object-cover mx-auto border border-sage-border"
           />
-          <p className="text-sm text-muted">Đang mở dữ liệu học offline...</p>
+          <p className="text-sm text-muted">{t('Đang mở dữ liệu học offline...', 'Loading offline study data...')}</p>
         </div>
       </div>
     );

@@ -7,33 +7,6 @@ import { useApp } from '../context/AppContext';
 import type { ErrorLogItem, ErrorTab, ErrorTag } from '../types/models';
 import { speakText } from '../utils/tts';
 
-const TABS: Array<{ id: ErrorTab; label: string; wrongPlaceholder: string; rightPlaceholder: string }> = [
-  {
-    id: 'mistake',
-    label: 'Mistakes',
-    wrongPlaceholder: 'Câu/cụm bạn hay viết sai (VD: It waste time)',
-    rightPlaceholder: 'Cách sửa đúng (VD: It wastes time)'
-  },
-  {
-    id: 'dictation',
-    label: 'Dictation Misses',
-    wrongPlaceholder: 'Từ gõ sai chính tả (VD: enviroment)',
-    rightPlaceholder: 'Chính tả đúng (VD: environment)'
-  },
-  {
-    id: 'chunk',
-    label: 'Useful Chunks',
-    wrongPlaceholder: 'Ý tiếng Việt / cách diễn đạt cũ (VD: vượt xe)',
-    rightPlaceholder: 'Cụm 2–4 từ tự nhiên (VD: overtake a car)'
-  },
-  {
-    id: 'sentence',
-    label: 'Personal Sentences',
-    wrongPlaceholder: 'Ngữ cảnh / Unit áp dụng (VD: Unit 1–2)',
-    rightPlaceholder: 'Câu hoàn chỉnh của bạn'
-  }
-];
-
 const ERROR_TAGS: ErrorTag[] = [
   'a/an/the',
   'Tense/Verb',
@@ -45,7 +18,7 @@ const ERROR_TAGS: ErrorTag[] = [
 
 export const ErrorLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, setWarmupOpen, showToast } = useApp();
+  const { settings, t, setWarmupOpen, showToast } = useApp();
 
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).reverse().sortBy('createdAt'),
@@ -60,7 +33,33 @@ export const ErrorLogPage: React.FC = () => {
   const [tag, setTag] = useState<ErrorTag>('a/an/the');
   const [noteVi, setNoteVi] = useState('');
 
-  // Auto-open Flash Warmup if routed with ?warmup=1
+  const tabs: Array<{ id: ErrorTab; label: string; wrongPlaceholder: string; rightPlaceholder: string }> = [
+    {
+      id: 'mistake',
+      label: 'Mistakes',
+      wrongPlaceholder: t('Câu/cụm bạn hay viết sai (VD: It waste time)', 'Wrong sentence/phrase (e.g. It waste time)'),
+      rightPlaceholder: t('Cách sửa đúng (VD: It wastes time)', 'Correct form (e.g. It wastes time)')
+    },
+    {
+      id: 'dictation',
+      label: 'Dictation Misses',
+      wrongPlaceholder: t('Từ gõ sai chính tả (VD: enviroment)', 'Misspelled word (e.g. enviroment)'),
+      rightPlaceholder: t('Chính tả đúng (VD: environment)', 'Correct spelling (e.g. environment)')
+    },
+    {
+      id: 'chunk',
+      label: 'Useful Chunks',
+      wrongPlaceholder: t('Ý tiếng Việt / cách diễn đạt cũ (VD: vượt xe)', 'Vietnamese idea / old phrasing (e.g. vượt xe)'),
+      rightPlaceholder: t('Cụm 2–4 từ tự nhiên (VD: overtake a car)', 'Natural 2–4 word chunk (e.g. overtake a car)')
+    },
+    {
+      id: 'sentence',
+      label: 'Personal Sentences',
+      wrongPlaceholder: t('Ngữ cảnh / Unit áp dụng (VD: Unit 1–2)', 'Context / Grammar unit (e.g. Unit 1–2)'),
+      rightPlaceholder: t('Câu hoàn chỉnh của bạn', 'Your complete sentence')
+    }
+  ];
+
   useEffect(() => {
     if (searchParams.get('warmup') === '1') {
       setWarmupOpen(true);
@@ -69,7 +68,7 @@ export const ErrorLogPage: React.FC = () => {
     }
   }, [searchParams, setSearchParams, setWarmupOpen]);
 
-  const currentTabMeta = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+  const currentTabMeta = tabs.find((tb) => tb.id === activeTab) ?? tabs[0];
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -107,12 +106,12 @@ export const ErrorLogPage: React.FC = () => {
     setWrongText('');
     setRightText('');
     setNoteVi('');
-    showToast('Đã lưu vào Sổ lỗi sai (sẵn sàng cho Warmup 2p)', 'blush');
+    showToast(t('Đã lưu vào Sổ lỗi sai (sẵn sàng cho Warmup 2p)', 'Saved to Error Log (ready for 2-min Warmup)'), 'blush');
   };
 
   const handleDelete = async (id: string) => {
     await db.errorLogs.delete(id);
-    showToast('Đã xóa mục khỏi Sổ lỗi sai', 'sage');
+    showToast(t('Đã xóa mục khỏi Sổ lỗi sai', 'Removed from Error Log'), 'sage');
   };
 
   return (
@@ -120,8 +119,13 @@ export const ErrorLogPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted">Active Error Log · Ghi lỗi dưới 10 giây, ôn nhanh 2 phút mỗi ngày</p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Sổ lỗi sai</h1>
+          <p className="text-xs text-muted">
+            {t(
+              'Active Error Log · Ghi lỗi dưới 10 giây, ôn nhanh 2 phút mỗi ngày',
+              'Active Error Log · Capture in under 10s, warm up 2 minutes daily'
+            )}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Sổ lỗi sai', 'Error Log')}</h1>
         </div>
 
         <button
@@ -130,27 +134,27 @@ export const ErrorLogPage: React.FC = () => {
           className="btn-primary bg-blush text-white text-xs py-2.5"
         >
           <Sparkles className="w-4 h-4" />
-          Ôn nhanh 2 phút ({items.length} thẻ)
+          {t(`Ôn nhanh 2 phút (${items.length} thẻ)`, `2-Min Flash Warmup (${items.length})`)}
         </button>
       </div>
 
       {/* 4 Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {TABS.map((t) => {
-          const active = activeTab === t.id;
+        {tabs.map((tb) => {
+          const active = activeTab === tb.id;
           return (
             <button
-              key={t.id}
+              key={tb.id}
               type="button"
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => setActiveTab(tb.id)}
               className={`rounded-xl px-3 py-2.5 text-xs font-semibold border transition-colors text-left ${
-                active
-                  ? 'bg-blush-soft border-blush text-blush'
-                  : 'bg-surface border-line text-muted hover:text-ink'
+                active ? 'bg-blush-soft border-blush text-blush' : 'bg-surface border-line text-muted hover:text-ink'
               }`}
             >
-              <div className="truncate">{t.label}</div>
-              <div className="text-[11px] opacity-80 mt-0.5">{tabCounts[t.id]} mục</div>
+              <div className="truncate">{tb.label}</div>
+              <div className="text-[11px] opacity-80 mt-0.5">
+                {tabCounts[tb.id]} {t('mục', 'items')}
+              </div>
             </button>
           );
         })}
@@ -181,18 +185,18 @@ export const ErrorLogPage: React.FC = () => {
             className="input-field"
             value={tag}
             onChange={(e) => setTag(e.target.value as ErrorTag)}
-            aria-label="Chọn nhãn lỗi"
+            aria-label="Select error tag"
           >
             {ERROR_TAGS.map((tg) => (
               <option key={tg} value={tg}>
-                Nhãn: {tg}
+                {t('Nhãn', 'Tag')}: {tg}
               </option>
             ))}
           </select>
           <input
             type="text"
             className="input-field sm:col-span-2"
-            placeholder="Ghi chú ngắn tiếng Việt (không bắt buộc)"
+            placeholder={t('Ghi chú ngắn tiếng Việt (không bắt buộc)', 'Short Vietnamese explanation / note (optional)')}
             value={noteVi}
             onChange={(e) => setNoteVi(e.target.value)}
           />
@@ -201,7 +205,7 @@ export const ErrorLogPage: React.FC = () => {
         <div className="flex justify-end">
           <button type="submit" className="btn-primary text-xs py-2">
             <Plus className="w-4 h-4" />
-            Thêm vào {currentTabMeta.label}
+            {t(`Thêm vào ${currentTabMeta.label}`, `Add to ${currentTabMeta.label}`)}
           </button>
         </div>
       </form>
@@ -215,7 +219,7 @@ export const ErrorLogPage: React.FC = () => {
             tagFilter === 'all' ? 'bg-sage-soft border-sage-border text-sage' : 'bg-surface border-line text-muted'
           }`}
         >
-          Tất cả nhãn
+          {t('Tất cả nhãn', 'All tags')}
         </button>
         {ERROR_TAGS.map((tg) => (
           <button
@@ -240,13 +244,19 @@ export const ErrorLogPage: React.FC = () => {
                 <span className="px-2 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border font-medium">
                   {item.tag}
                 </span>
-                <span className="text-muted">Đã ôn {item.reviewCount} lần</span>
+                <span className="text-muted">
+                  {t(`Đã ôn ${item.reviewCount} lần`, `Reviewed ${item.reviewCount}×`)}
+                </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {item.wrongText && (
                   <>
-                    <span className={item.tab === 'mistake' || item.tab === 'dictation' ? 'line-through text-coral' : 'text-muted'}>
+                    <span
+                      className={
+                        item.tab === 'mistake' || item.tab === 'dictation' ? 'line-through text-coral' : 'text-muted'
+                      }
+                    >
                       {item.wrongText}
                     </span>
                     <span className="text-muted">→</span>
@@ -255,6 +265,7 @@ export const ErrorLogPage: React.FC = () => {
                 <span className="font-semibold text-sage">{item.rightText}</span>
               </div>
 
+              {/* Keep Vietnamese study note intact */}
               {item.noteVi && <p className="text-xs text-muted leading-relaxed">{item.noteVi}</p>}
             </div>
 
@@ -263,7 +274,7 @@ export const ErrorLogPage: React.FC = () => {
                 type="button"
                 onClick={() => speakText(item.rightText)}
                 className="p-2 rounded-lg text-muted hover:text-sage hover:bg-subtle"
-                aria-label="Nghe phát âm"
+                aria-label="Listen"
               >
                 <Volume2 className="w-4 h-4" />
               </button>
@@ -271,7 +282,7 @@ export const ErrorLogPage: React.FC = () => {
                 type="button"
                 onClick={() => handleDelete(item.id)}
                 className="p-2 rounded-lg text-muted hover:text-coral hover:bg-subtle"
-                aria-label="Xóa mục"
+                aria-label="Delete"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -281,7 +292,10 @@ export const ErrorLogPage: React.FC = () => {
 
         {filteredItems.length === 0 && (
           <div className="card p-6 text-center text-sm text-muted">
-            Chưa có mục nào trong thẻ <strong>{currentTabMeta.label}</strong> với bộ lọc hiện tại.
+            {t(
+              `Chưa có mục nào trong thẻ ${currentTabMeta.label} với bộ lọc hiện tại.`,
+              `No items in ${currentTabMeta.label} for this filter.`
+            )}
           </div>
         )}
       </div>

@@ -18,8 +18,9 @@ import {
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
+import { formatStudyDate } from '../i18n/translations';
 import type { ShiftCode } from '../types/models';
-import { SHIFT_META, formatVietnameseDate } from '../utils/shiftEngine';
+import { SHIFT_META } from '../utils/shiftEngine';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
 
@@ -33,6 +34,8 @@ export const TodayPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     settings,
+    uiLang,
+    t,
     todayStr,
     todayRecord,
     shiftContext,
@@ -95,7 +98,7 @@ export const TodayPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <p className="text-xs text-muted">{formatVietnameseDate(todayStr)}</p>
+            <p className="text-xs text-muted">{formatStudyDate(todayStr, uiLang)}</p>
             <button
               type="button"
               onClick={() => navigate('/progress')}
@@ -105,18 +108,18 @@ export const TodayPage: React.FC = () => {
                 ? 'Stage 1 · A2 → B1'
                 : levelGate.highestUnlockedStage === 2
                   ? 'Stage 2 · B1 → 6.0'
-                  : 'Stage 3 · 6.0 → 7.5'}
+                  : 'Stage 3 · 6.0 → 7.5+'}
             </button>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Hôm nay</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Hôm nay', 'Today')}</h1>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-medium text-ink">
             <Flame className="w-3.5 h-3.5 text-blush" />
-            Streak {streak} ngày
+            {t(`Streak ${streak} ngày`, `${streak}-day streak`)}
           </span>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-medium text-muted">
-            {completedStepsCount}/{totalSteps} chặng
+            {completedStepsCount}/{totalSteps} {t('chặng', 'steps')}
           </span>
         </div>
       </div>
@@ -125,26 +128,33 @@ export const TodayPage: React.FC = () => {
       {needsBackupReminder && (
         <div className="rounded-xl bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3">
           <p className="text-xs sm:text-sm text-ink">
-            Đã hơn 7 ngày từ lần sao lưu gần nhất. Hãy xuất file <span className="font-mono">.json</span> để đồng bộ an toàn giữa PC và Android.
+            {t(
+              'Đã hơn 7 ngày từ lần sao lưu gần nhất. Hãy xuất file .json để đồng bộ an toàn giữa PC và Android.',
+              'Over 7 days since your last backup. Export a .json file to sync safely between PC and Android.'
+            )}
           </p>
           <button
             onClick={() => navigate('/library')}
             className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-blush-border text-xs font-medium text-blush"
           >
             <Download className="w-3.5 h-3.5" />
-            Sao lưu
+            {t('Sao lưu', 'Backup')}
           </button>
         </div>
       )}
 
-      {/* Smart 1-tap Shift Selector: Today & Tomorrow */}
+      {/* Smart 1-tap Shift Selector */}
       <section className="card p-4 space-y-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Today shift */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink">Ca hôm nay</span>
-              <span className="text-[11px] text-muted">{SHIFT_META[shiftContext.effectiveShift].hours}</span>
+              <span className="text-xs font-semibold text-ink">{t('Ca hôm nay', "Today's shift")}</span>
+              <span className="text-[11px] text-muted">
+                {uiLang === 'en'
+                  ? SHIFT_META[shiftContext.effectiveShift].hoursEn
+                  : SHIFT_META[shiftContext.effectiveShift].hours}
+              </span>
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {SHIFT_OPTIONS.map((code) => {
@@ -163,7 +173,7 @@ export const TodayPage: React.FC = () => {
                         : 'bg-subtle border-line text-muted hover:text-ink'
                     }`}
                   >
-                    {SHIFT_META[code].shortLabel}
+                    {uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}
                   </button>
                 );
               })}
@@ -173,8 +183,14 @@ export const TodayPage: React.FC = () => {
           {/* Tomorrow shift */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink">Ca ngày mai (tự đẩy qua ngày)</span>
-              <span className="text-[11px] text-muted">{SHIFT_META[settings.tomorrowShift].hours}</span>
+              <span className="text-xs font-semibold text-ink">
+                {t('Ca ngày mai (tự đẩy qua ngày)', "Tomorrow's shift (auto-rollover)")}
+              </span>
+              <span className="text-[11px] text-muted">
+                {uiLang === 'en'
+                  ? SHIFT_META[settings.tomorrowShift].hoursEn
+                  : SHIFT_META[settings.tomorrowShift].hours}
+              </span>
             </div>
             <div className="grid grid-cols-4 gap-1.5">
               {SHIFT_OPTIONS.map((code) => {
@@ -192,7 +208,7 @@ export const TodayPage: React.FC = () => {
                         : 'bg-subtle border-line text-muted hover:text-ink'
                     }`}
                   >
-                    {SHIFT_META[code].shortLabel}
+                    {uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}
                   </button>
                 );
               })}
@@ -200,7 +216,7 @@ export const TodayPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tomorrow 1-line preparation banner */}
+        {/* Tomorrow prep banner */}
         <div
           className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border ${
             shiftContext.tomorrowBanner.tone === 'coral'
@@ -222,7 +238,7 @@ export const TodayPage: React.FC = () => {
         )}
       </section>
 
-      {/* Primary Hero Card: "Học tiếp bài hôm nay" */}
+      {/* Primary Hero Card */}
       <section
         className={`card p-5 space-y-4 ${
           isK3 ? 'border-coral-border' : currentDayType === 'B' ? 'border-blush-border' : 'border-sage-border'
@@ -241,27 +257,34 @@ export const TodayPage: React.FC = () => {
                 }`}
               >
                 {isK3
-                  ? 'Ca đêm K3 · Bảo dưỡng 15–20p'
-                  : `Ngày ${currentDayType} · ${shiftContext.totalMinutes} phút`}
+                  ? t('Ca đêm K3 · Bảo dưỡng 15–20p', 'Night Shift K3 · 15–20m Maintenance')
+                  : t(
+                      `Ngày ${currentDayType} · ${shiftContext.totalMinutes} phút`,
+                      `Day ${currentDayType} · ${shiftContext.totalMinutes} min`
+                    )}
               </span>
-              <span className="text-xs text-muted">Khung gợi ý: {shiftContext.recommendedWindow}</span>
+              <span className="text-xs text-muted">
+                {t('Khung gợi ý', 'Best window')}: {shiftContext.recommendedWindow}
+              </span>
             </div>
 
             <h2 className="text-lg sm:text-xl font-bold text-ink pt-0.5">
               {isAllDone
-                ? 'Hôm nay bạn đã hoàn thành toàn bộ chặng học'
+                ? t('Hôm nay bạn đã hoàn thành toàn bộ chặng học', "You've completed all study steps today")
                 : nextStep
-                  ? `Bài tiếp theo: ${nextStep.title}`
-                  : 'Sẵn sàng vào phiên học hôm nay'}
+                  ? `${t('Bài tiếp theo', 'Up next')}: ${nextStep.title}`
+                  : t('Sẵn sàng vào phiên học hôm nay', "Ready for today's study session")}
             </h2>
             <p className="text-sm text-muted max-w-[60ch]">
               {isAllDone
-                ? 'Nghỉ ngơi thật tốt để giữ sức cho ca ngày mai. Nếu muốn, bạn vẫn có thể ôn thêm Sổ lỗi sai.'
+                ? t(
+                    'Nghỉ ngơi thật tốt để giữ sức cho ca ngày mai. Nếu muốn, bạn vẫn có thể ôn thêm Sổ lỗi sai.',
+                    'Rest well for tomorrow’s shift. You can still do a quick 2-minute Error Log review if you like.'
+                  )
                 : nextStep?.subtitle}
             </p>
           </div>
 
-          {/* Day A / B toggle or OFF deep 60m switch */}
           {!isK3 && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex rounded-xl bg-subtle p-0.5 border border-line">
@@ -278,7 +301,7 @@ export const TodayPage: React.FC = () => {
                         : 'text-muted hover:text-ink'
                     }`}
                   >
-                    Ngày {dt}
+                    {t(`Ngày ${dt}`, `Day ${dt}`)}
                   </button>
                 ))}
               </div>
@@ -294,14 +317,17 @@ export const TodayPage: React.FC = () => {
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Học sâu 60p: {todayRecord?.deepMode ? 'Bật' : 'Tắt'}
+                  {t(
+                    `Học sâu 60p: ${todayRecord?.deepMode ? 'Bật' : 'Tắt'}`,
+                    `Deep 60m: ${todayRecord?.deepMode ? 'On' : 'Off'}`
+                  )}
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {/* Single primary CTA + Quick Warmup */}
+        {/* Single Primary CTA + Quick Warmup */}
         <div className="flex flex-wrap items-center gap-2.5 pt-1">
           {nextStep && (
             <button
@@ -309,32 +335,36 @@ export const TodayPage: React.FC = () => {
               onClick={() => launchStep(nextStep)}
               className="btn-primary py-3 px-5 text-sm flex-1 sm:flex-none"
             >
-              <span>{isAllDone ? 'Ôn lại chặng đầu' : 'Học tiếp bài hôm nay'}</span>
+              <span>
+                {isAllDone
+                  ? t('Ôn lại chặng đầu', 'Review from step 1')
+                  : t('Học tiếp bài hôm nay', "Continue today's lesson")}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           )}
           <button
             type="button"
             onClick={() => {
-              startTimer(2, 'Ôn nhanh Sổ lỗi sai');
+              startTimer(2, t('Ôn nhanh Sổ lỗi sai', '2-Min Error Warmup'));
               setWarmupOpen(true);
             }}
             className="btn-secondary py-3 px-4 text-sm border-blush-border text-blush bg-blush-soft/60 hover:bg-blush-soft"
           >
-            Ôn lỗi 2p ({errorCount})
+            {t(`Ôn lỗi 2p (${errorCount})`, `2m Warmup (${errorCount})`)}
           </button>
         </div>
 
-        {/* Quick situational indicators */}
+        {/* Situational indicators */}
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center sm:text-left">
           <button
             type="button"
             onClick={() => navigate('/vocab')}
             className="rounded-xl bg-subtle px-3 py-2 hover:bg-sage-soft/50 transition-colors"
           >
-            <div className="text-xs text-muted">Thẻ đến hạn</div>
+            <div className="text-xs text-muted">{t('Thẻ đến hạn', 'Due cards')}</div>
             <div className={`text-sm font-bold mt-0.5 ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
-              {dueVocabCount} thẻ {isK3 ? '· 0 mới' : ''}
+              {dueVocabCount} {t('thẻ', 'due')} {isK3 ? t('· 0 mới', '· 0 new') : ''}
             </div>
           </button>
           <button
@@ -342,9 +372,13 @@ export const TodayPage: React.FC = () => {
             onClick={() => navigate('/grammar')}
             className="rounded-xl bg-subtle px-3 py-2 hover:bg-coral-soft/50 transition-colors"
           >
-            <div className="text-xs text-muted">Unit cần ưu tiên</div>
+            <div className="text-xs text-muted">{t('Unit cần ưu tiên', 'Weak units')}</div>
             <div className={`text-sm font-bold mt-0.5 ${weakGrammarCount > 0 ? 'text-coral' : 'text-sage'}`}>
-              {weakGrammarCount > 0 ? `${weakGrammarCount} mục đỏ` : settings.diagnosticCompleted ? 'Ổn định' : 'Chưa test'}
+              {weakGrammarCount > 0
+                ? t(`${weakGrammarCount} mục đỏ`, `${weakGrammarCount} flagged`)
+                : settings.diagnosticCompleted
+                  ? t('Ổn định', 'On track')
+                  : t('Chưa test', 'Not tested')}
             </div>
           </button>
           <button
@@ -352,8 +386,10 @@ export const TodayPage: React.FC = () => {
             onClick={() => navigate('/errors')}
             className="rounded-xl bg-subtle px-3 py-2 hover:bg-blush-soft/50 transition-colors"
           >
-            <div className="text-xs text-muted">Sổ lỗi sai</div>
-            <div className="text-sm font-bold text-blush mt-0.5">{errorCount} mục</div>
+            <div className="text-xs text-muted">{t('Sổ lỗi sai', 'Error Log')}</div>
+            <div className="text-sm font-bold text-blush mt-0.5">
+              {errorCount} {t('mục', 'items')}
+            </div>
           </button>
         </div>
       </section>
@@ -362,9 +398,14 @@ export const TodayPage: React.FC = () => {
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">
-            Trình tự học hôm nay ({shiftContext.totalMinutes} phút)
+            {t(
+              `Trình tự học hôm nay (${shiftContext.totalMinutes} phút)`,
+              `Today's study sequence (${shiftContext.totalMinutes} min)`
+            )}
           </h2>
-          <span className="text-xs text-muted">Chạm dấu tròn để tick xong dưới 10 giây</span>
+          <span className="text-xs text-muted">
+            {t('Chạm dấu tròn để tick xong dưới 10 giây', 'Tap circle to check off in under 10s')}
+          </span>
         </div>
 
         <div className="space-y-2.5">
@@ -375,18 +416,14 @@ export const TodayPage: React.FC = () => {
               <div
                 key={step.id}
                 className={`card p-3.5 sm:p-4 flex items-start gap-3 transition-colors ${
-                  done
-                    ? 'bg-sage-soft/45 border-sage-border'
-                    : isNext
-                      ? 'border-sage'
-                      : 'border-line'
+                  done ? 'bg-sage-soft/45 border-sage-border' : isNext ? 'border-sage' : 'border-line'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => toggleStepCompleted(step.id, step.minutes)}
                   className="mt-0.5 shrink-0 text-sage hover:opacity-80"
-                  aria-label={done ? `Bỏ đánh dấu ${step.title}` : `Đánh dấu xong ${step.title}`}
+                  aria-label={done ? `Uncheck ${step.title}` : `Check ${step.title}`}
                 >
                   {done ? (
                     <CheckCircle2 className="w-6 h-6 text-sage" />
@@ -398,7 +435,8 @@ export const TodayPage: React.FC = () => {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-subtle text-muted">
-                      {step.order}. {step.minutes}p
+                      {step.order}. {step.minutes}
+                      {t('p', 'm')}
                     </span>
                     <h3 className={`text-sm sm:text-[15px] font-semibold ${done ? 'line-through text-muted' : 'text-ink'}`}>
                       {step.title}
@@ -446,18 +484,19 @@ export const TodayPage: React.FC = () => {
               onClick={() => adjustTimerMinutes(m)}
               className="px-2.5 py-1.5 rounded-lg bg-subtle border border-line text-xs font-mono text-muted hover:text-ink"
             >
-              {m}p
+              {m}
+              {t('p', 'm')}
             </button>
           ))}
           <button type="button" onClick={toggleTimer} className="btn-primary py-1.5 px-3 text-xs">
             {timer.running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {timer.running ? 'Dừng' : 'Chạy'}
+            {timer.running ? t('Dừng', 'Pause') : t('Chạy', 'Start')}
           </button>
           <button
             type="button"
             onClick={resetTimer}
             className="btn-secondary py-1.5 px-2.5 text-xs"
-            aria-label="Đặt lại đồng hồ"
+            aria-label="Reset timer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -465,7 +504,10 @@ export const TodayPage: React.FC = () => {
       </section>
 
       {/* Contextual Quick-Launch External Links */}
-      <QuickLinksStrip context="today" title="Mở nhanh bài nghe / tin tức ngoài app" />
+      <QuickLinksStrip
+        context="today"
+        title={t('Mở nhanh bài nghe / tin tức ngoài app', 'Quick-launch listening & news sites')}
+      />
     </div>
   );
 };

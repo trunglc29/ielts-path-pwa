@@ -13,6 +13,7 @@ import type {
   ShiftCode,
   ShiftDayRecord,
   TrackId,
+  UiLang,
   VocabCard
 } from '../types/models';
 import {
@@ -51,6 +52,10 @@ interface AppContextValue {
   updateGateState: (patch: Partial<LevelGateState>) => Promise<void>;
   saveReviewCycle: (log: ReviewCycleLog) => Promise<void>;
   // Settings & Shift actions
+  uiLang: UiLang;
+  t: (vi: string, en: string) => string;
+  toggleUiLang: () => void;
+  setUiLang: (lang: UiLang) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   toggleTheme: () => void;
   setTodayShift: (shift: ShiftCode) => Promise<void>;
@@ -196,6 +201,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [allShiftDays, yesterdayStr]
   );
 
+  const uiLang: UiLang = settings.uiLang ?? 'vi';
+
+  const t = useCallback((vi: string, en: string) => (uiLang === 'en' ? en : vi), [uiLang]);
+
   const shiftContext = useMemo(
     () =>
       resolveShiftContext({
@@ -203,7 +212,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         yesterdayShift: yesterdayRecord?.shift,
         tomorrowShift: settings.tomorrowShift,
         dayType: todayRecord?.dayType ?? settings.todayDayType,
-        deepMode: todayRecord?.deepMode ?? false
+        deepMode: todayRecord?.deepMode ?? false,
+        lang: uiLang
       }),
     [
       todayRecord?.shift,
@@ -212,7 +222,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       yesterdayRecord?.shift,
       settings.todayShift,
       settings.tomorrowShift,
-      settings.todayDayType
+      settings.todayDayType,
+      uiLang
     ]
   );
 
@@ -243,6 +254,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleTheme = useCallback(() => {
     updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' });
   }, [settings.theme, updateSettings]);
+
+  const setUiLang = useCallback(
+    (lang: UiLang) => {
+      updateSettings({ uiLang: lang });
+      document.documentElement.lang = lang;
+    },
+    [updateSettings]
+  );
+
+  const toggleUiLang = useCallback(() => {
+    const next: UiLang = uiLang === 'en' ? 'vi' : 'en';
+    setUiLang(next);
+    showToast(
+      next === 'en'
+        ? 'UI switched to English (Vietnamese meanings & explanations stay visible)'
+        : 'Đã chuyển giao diện sang Tiếng Việt',
+      'sage'
+    );
+  }, [uiLang, setUiLang, showToast]);
 
   const setTodayShift = useCallback(
     async (shift: ShiftCode) => {
@@ -403,6 +433,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         levelGate,
         updateGateState,
         saveReviewCycle,
+        uiLang,
+        t,
+        toggleUiLang,
+        setUiLang,
         updateSettings,
         toggleTheme,
         setTodayShift,

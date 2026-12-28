@@ -1,6 +1,6 @@
-# Lộ Trình 7.5 — Personal English Learning PWA (A2 → B1 → IELTS 7.5)
+# FluentPath — Personal English Learning PWA (A2 → B1 → IELTS)
 
-Ứng dụng web học Tiếng Anh cá nhân tối giản (Low-dopamine / Deep Focus), hỗ trợ **lịch đi ca K1 / K2 / K3 / Nghỉ**, từ vựng SRS (SM-2), ngữ pháp tương tác, luyện 4 kỹ năng, sổ lỗi sai 2 phút và học **offline** trên cả **PC** lẫn **Android**.
+Ứng dụng web học Tiếng Anh cá nhân tối giản (Low-dopamine / Deep Focus), hỗ trợ **lịch đi ca K1 / K2 / K3 / Nghỉ**, **khóa theo cấp độ (Level-Gated Unlocking)**, đổi **giao diện hoàn toàn sang Tiếng Anh (`EN / VI`)** trong khi vẫn giữ tiếng Việt cho nghĩa từ & giải thích, từ vựng SRS (SM-2), ngữ pháp tương tác, luyện 4 kỹ năng, sổ lỗi sai 2 phút và học **offline** trên cả **PC** lẫn **Android**.
 
 ---
 

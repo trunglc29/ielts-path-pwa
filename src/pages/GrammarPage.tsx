@@ -20,6 +20,7 @@ import type { GrammarUnit } from '../types/models';
 export const GrammarPage: React.FC = () => {
   const {
     settings,
+    t,
     levelGate,
     updateSettings,
     markStepCompleted,
@@ -230,7 +231,10 @@ export const GrammarPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs text-muted">
-            English Grammar in Use · {levelGate.stage2Unlocked ? 'Giai đoạn 1 + Nội dung mở rộng' : '4 nhóm trọng tâm Giai đoạn 1'}
+            English Grammar in Use ·{' '}
+            {levelGate.stage2Unlocked
+              ? t('Giai đoạn 1 + Nội dung mở rộng', 'Stage 1 + Unlocked Extensions')
+              : t('4 nhóm trọng tâm Giai đoạn 1', '4 Core Priority Groups (Stage 1)')}
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Grammar Studio</h1>
         </div>
@@ -247,10 +251,10 @@ export const GrammarPage: React.FC = () => {
         >
           <ClipboardCheck className="w-4 h-4" />
           {diagOpen
-            ? 'Đóng bài test chẩn đoán'
+            ? t('Đóng bài test chẩn đoán', 'Close diagnostic test')
             : settings.diagnosticCompleted
-              ? `Làm lại test chẩn đoán (${settings.diagnosticScore ?? 0}%)`
-              : 'Test chẩn đoán đầu vào (12 câu)'}
+              ? t(`Làm lại test chẩn đoán (${settings.diagnosticScore ?? 0}%)`, `Retake diagnostic (${settings.diagnosticScore ?? 0}%)`)
+              : t('Test chẩn đoán đầu vào (12 câu)', 'Entry diagnostic test (12 Qs)')}
         </button>
       </div>
 
@@ -405,7 +409,7 @@ export const GrammarPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-subtle border border-line text-xs font-medium text-muted hover:text-ink"
               >
                 {showViExplain ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                Giải thích tiếng Việt: {showViExplain ? 'Bật' : 'Tắt'}
+                {t(`Giải thích tiếng Việt: ${showViExplain ? 'Bật' : 'Tắt'}`, `Vietnamese notes: ${showViExplain ? 'On' : 'Off'}`)}
               </button>
             </div>
 
@@ -439,7 +443,9 @@ export const GrammarPage: React.FC = () => {
           {/* Interactive Exercises */}
           <div className="space-y-3 pt-4 border-t border-line">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-ink">Bài tập thực hành ({displayedExercises.length} câu)</h3>
+              <h3 className="text-sm font-bold text-ink">
+                {t(`Bài tập thực hành (${displayedExercises.length} câu)`, `Practice exercises (${displayedExercises.length} Qs)`)}
+              </h3>
               <div className="inline-flex rounded-xl bg-subtle p-1 border border-line">
                 <button
                   type="button"
@@ -451,7 +457,7 @@ export const GrammarPage: React.FC = () => {
                     practiceMode === 'odd50' ? 'bg-sage text-white' : 'text-muted'
                   }`}
                 >
-                  Làm nhanh 50% câu lẻ
+                  {t('Làm nhanh 50% câu lẻ', 'Quick 50% odd')}
                 </button>
                 <button
                   type="button"
@@ -463,7 +469,7 @@ export const GrammarPage: React.FC = () => {
                     practiceMode === 'full100' ? 'bg-sage text-white' : 'text-muted'
                   }`}
                 >
-                  100% ({activeUnit.exercises.length} câu)
+                  100% ({activeUnit.exercises.length})
                 </button>
               </div>
             </div>
@@ -563,11 +569,11 @@ export const GrammarPage: React.FC = () => {
                   }}
                   className="btn-secondary text-xs"
                 >
-                  Làm lại
+                  {t('Làm lại', 'Retry')}
                 </button>
               )}
               <button type="button" onClick={handleCheckExercises} className="btn-primary text-xs">
-                Chấm điểm ngay (Bước 2: Chữa)
+                {t('Chấm điểm ngay (Bước 2: Chữa)', 'Check answers (Step 2: Review)')}
               </button>
             </div>
           </div>
@@ -577,10 +583,16 @@ export const GrammarPage: React.FC = () => {
             <div>
               <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
                 <Plus className="w-4 h-4 text-blush" />
-                Tự viết 2 câu về bản thân áp dụng {activeUnit.unitRange}
+                {t(
+                  `Tự viết 2 câu về bản thân áp dụng ${activeUnit.unitRange}`,
+                  `Write 2 personal sentences using ${activeUnit.unitRange}`
+                )}
               </h3>
               <p className="text-xs text-muted mt-0.5">
-                Câu tự viết sẽ được lưu vào ngân hàng câu của Unit này và tự động đưa vào Sổ lỗi sai để ôn lại.
+                {t(
+                  'Câu tự viết sẽ được lưu vào ngân hàng câu của Unit này và tự động đưa vào Sổ lỗi sai để ôn lại.',
+                  'Saved sentences go to this unit’s sentence bank and your Error Log for 2-min warmups.'
+                )}
               </p>
             </div>
 
@@ -588,14 +600,14 @@ export const GrammarPage: React.FC = () => {
               <input
                 type="text"
                 className="input-field"
-                placeholder="Câu 1 về công việc, lịch ca hoặc thói quen của bạn..."
+                placeholder={t('Câu 1 về công việc, lịch ca hoặc thói quen của bạn...', 'Sentence 1 about your work, shift, or daily habit...')}
                 value={sentence1}
                 onChange={(e) => setSentence1(e.target.value)}
               />
               <input
                 type="text"
                 className="input-field"
-                placeholder="Câu 2 áp dụng cùng cấu trúc vừa học..."
+                placeholder={t('Câu 2 áp dụng cùng cấu trúc vừa học...', 'Sentence 2 applying the same structure...')}
                 value={sentence2}
                 onChange={(e) => setSentence2(e.target.value)}
               />
@@ -608,7 +620,7 @@ export const GrammarPage: React.FC = () => {
                 disabled={!sentence1.trim() && !sentence2.trim()}
               >
                 <Send className="w-3.5 h-3.5" />
-                Lưu vào ngân hàng câu
+                {t('Lưu vào ngân hàng câu', 'Save to sentence bank')}
               </button>
             </div>
 

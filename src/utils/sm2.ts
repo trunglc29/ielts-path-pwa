@@ -1,4 +1,4 @@
-import type { VocabCard } from '../types/models';
+import type { UiLang, VocabCard } from '../types/models';
 import { addDays, getLocalDateString } from './shiftEngine';
 
 export type Sm2Rating = 'again' | 'hard' | 'good' | 'easy';
@@ -66,12 +66,14 @@ export function calculateSm2(
 
 export function previewIntervalLabel(
   card: Pick<VocabCard, 'easeFactor' | 'interval' | 'repetitions' | 'lapses' | 'isNew'>,
-  rating: Sm2Rating
+  rating: Sm2Rating,
+  lang: UiLang = 'vi'
 ): string {
-  if (rating === 'again') return 'Ôn lại ngay · 1 ngày';
+  const en = lang === 'en';
+  if (rating === 'again') return en ? 'Retry · 1d' : 'Ôn lại ngay · 1 ngày';
   const res = calculateSm2(card, rating);
-  if (res.interval === 1) return '1 ngày';
-  if (res.interval < 30) return `${res.interval} ngày`;
+  if (res.interval === 1) return en ? '1 day' : '1 ngày';
+  if (res.interval < 30) return en ? `${res.interval} days` : `${res.interval} ngày`;
   const months = (res.interval / 30).toFixed(1).replace(/\.0$/, '');
-  return `${months} tháng`;
+  return en ? `${months} mo` : `${months} tháng`;
 }

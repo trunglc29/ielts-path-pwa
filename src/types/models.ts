@@ -6,6 +6,8 @@ export type DayType = 'A' | 'B';
 
 export type ThemeMode = 'light' | 'dark';
 
+export type UiLang = 'en' | 'vi';
+
 export type StageId = 1 | 2 | 3;
 
 export type ErrorTag =
@@ -285,6 +287,7 @@ export interface AcademicPhrase {
 
 export interface AppSettings {
   theme: ThemeMode;
+  uiLang: UiLang;
   activeTrack: TrackId;
   zhUnlocked: boolean;
   dailyNewLimit: number; // default 15 (K3 ALWAYS forces 0 at every stage)
@@ -304,7 +307,7 @@ export interface AppSettings {
 export interface BackupPayload {
   version: number;
   exportedAt: string;
-  app: 'ielts-path-pwa';
+  app: 'ielts-path-pwa' | 'fluentpath-pwa';
   settings: AppSettings;
   vocabCards: VocabCard[];
   grammarUnits: GrammarUnit[];

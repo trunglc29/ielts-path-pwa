@@ -1,4 +1,4 @@
-name: Deploy Lộ Trình 7.5 PWA to GitHub Pages
+name: Deploy FluentPath PWA to GitHub Pages
 
 on:
   push:

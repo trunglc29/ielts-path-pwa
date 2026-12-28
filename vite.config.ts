@@ -10,16 +10,17 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'Lộ Trình 7.5 — Tự học Tiếng Anh A2 đến IELTS 7.5',
-        short_name: 'Lộ Trình 7.5',
-        description: 'Ứng dụng tự học Tiếng Anh cá nhân tối giản, hỗ trợ lịch đi ca K1/K2/K3, từ vựng SRS, ngữ pháp, luyện 4 kỹ năng và học offline.',
+        name: 'FluentPath — Personal English Learning',
+        short_name: 'FluentPath',
+        description:
+          'Personal low-dopamine English learning PWA (A2 to IELTS Mastery) with shift-aware study schedules, SM-2 SRS, interactive grammar, 4-skill studio, and offline mode.',
         theme_color: '#4E7E63',
         background_color: '#FAF9F6',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: './',
         scope: './',
-        lang: 'vi',
+        lang: 'en',
         icons: [
           {
             src: './icons/icon-192.png',

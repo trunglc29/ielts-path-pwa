@@ -10,11 +10,8 @@ interface QuickLinksStripProps {
   title?: string;
 }
 
-export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
-  context,
-  title = 'Đường dẫn học ngoài liên quan'
-}) => {
-  const { showToast } = useApp();
+export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({ context, title }) => {
+  const { t, showToast } = useApp();
   const links = useLiveQuery(
     async () => {
       const all = await db.externalLinks.toArray();
@@ -45,7 +42,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
       url: /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}`
     });
     setEditingId(null);
-    showToast('Đã cập nhật đường dẫn', 'sage');
+    showToast(t('Đã cập nhật đường dẫn', 'Link updated'), 'sage');
   };
 
   const addNewLink = async (e: React.FormEvent) => {
@@ -57,7 +54,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
     const item: ExternalLinkItem = {
       id: `link-custom-${Date.now()}`,
       title: cleanTitle,
-      subtitle: 'Link cá nhân (Drive / PDF / Web)',
+      subtitle: t('Link cá nhân (Drive / PDF / Web)', 'Personal link (Drive / PDF / Web)'),
       url: /^https?:\/\//i.test(cleanUrl) ? cleanUrl : `https://${cleanUrl}`,
       category: 'custom',
       contexts: [context]
@@ -66,13 +63,15 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
     setEditTitle('');
     setEditUrl('');
     setAdding(false);
-    showToast('Đã thêm đường dẫn cá nhân', 'sage');
+    showToast(t('Đã thêm đường dẫn cá nhân', 'Personal link added'), 'sage');
   };
 
   return (
     <section className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-muted">{title}</h3>
+        <h3 className="text-xs font-semibold text-muted">
+          {title ?? t('Đường dẫn học ngoài liên quan', 'Related external study links')}
+        </h3>
         <button
           type="button"
           onClick={() => {
@@ -84,7 +83,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
           className="inline-flex items-center gap-1 text-xs text-sage hover:underline"
         >
           <Plus className="w-3.5 h-3.5" />
-          Thêm link Drive / PDF
+          {t('Thêm link Drive / PDF', 'Add Drive / PDF link')}
         </button>
       </div>
 
@@ -93,7 +92,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
           <input
             type="text"
             className="input-field"
-            placeholder="Tên link (VD: PDF English Grammar in Use)"
+            placeholder={t('Tên link (VD: PDF English Grammar in Use)', 'Link title (e.g. English Grammar in Use PDF)')}
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             required
@@ -101,17 +100,17 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
           <input
             type="text"
             className="input-field"
-            placeholder="URL (VD: https://drive.google.com/...)"
+            placeholder="URL (https://drive.google.com/...)"
             value={editUrl}
             onChange={(e) => setEditUrl(e.target.value)}
             required
           />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setAdding(false)} className="btn-secondary text-xs py-1.5">
-              Hủy
+              {t('Hủy', 'Cancel')}
             </button>
             <button type="submit" className="btn-primary text-xs py-1.5">
-              Lưu link
+              {t('Lưu link', 'Save link')}
             </button>
           </div>
         </form>
@@ -140,7 +139,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
                     type="button"
                     onClick={() => setEditingId(null)}
                     className="p-1.5 rounded-lg border border-line text-muted"
-                    aria-label="Hủy sửa"
+                    aria-label="Cancel edit"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -148,7 +147,7 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
                     type="button"
                     onClick={() => saveEdit(link)}
                     className="p-1.5 rounded-lg bg-sage text-white"
-                    aria-label="Lưu sửa"
+                    aria-label="Save edit"
                   >
                     <Check className="w-3.5 h-3.5" />
                   </button>
@@ -178,8 +177,8 @@ export const QuickLinksStrip: React.FC<QuickLinksStripProps> = ({
                 type="button"
                 onClick={() => startEdit(link)}
                 className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle shrink-0"
-                title="Sửa URL"
-                aria-label={`Sửa link ${link.title}`}
+                title={t('Sửa URL', 'Edit URL')}
+                aria-label={`Edit ${link.title}`}
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>

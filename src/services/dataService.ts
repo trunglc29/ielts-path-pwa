@@ -27,6 +27,7 @@ const SETTINGS_KEY = 'ielts_path_settings_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
+  uiLang: 'vi',
   activeTrack: 'en-ielts',
   zhUnlocked: false,
   dailyNewLimit: 15,
@@ -195,7 +196,7 @@ export const dataService = {
     return {
       version: 2,
       exportedAt,
-      app: 'ielts-path-pwa',
+      app: 'fluentpath-pwa',
       settings: { ...settings, lastBackupAt: exportedAt },
       vocabCards,
       grammarUnits,
@@ -215,8 +216,8 @@ export const dataService = {
   },
 
   async importBackup(payload: BackupPayload, mode: 'merge' | 'replace'): Promise<{ importedCount: number }> {
-    if (!payload || payload.app !== 'ielts-path-pwa') {
-      throw new Error('Tệp sao lưu không đúng định dạng của Lộ Trình 7.5.');
+    if (!payload || (payload.app !== 'ielts-path-pwa' && payload.app !== 'fluentpath-pwa')) {
+      throw new Error('Tệp sao lưu không đúng định dạng của FluentPath / Invalid FluentPath backup file.');
     }
 
     let importedCount = 0;

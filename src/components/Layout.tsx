@@ -16,20 +16,8 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { APP_NAME } from '../i18n/translations';
 import { WarmupModal } from './WarmupModal';
-
-const PRIMARY_NAV = [
-  { to: '/', label: 'Hôm nay', short: 'Hôm nay', icon: CalendarCheck, end: true },
-  { to: '/vocab', label: 'Từ vựng SRS', short: 'Từ vựng', icon: Layers },
-  { to: '/grammar', label: 'Ngữ pháp', short: 'Ngữ pháp', icon: BookOpen },
-  { to: '/practice', label: 'Luyện 4 kỹ năng', short: '4 kỹ năng', icon: Headphones },
-  { to: '/errors', label: 'Sổ lỗi sai', short: 'Sổ lỗi', icon: AlertCircle }
-];
-
-const SECONDARY_NAV = [
-  { to: '/progress', label: 'Lộ trình & Tiến độ', icon: TrendingUp },
-  { to: '/library', label: 'Kho nội dung & Sao lưu', icon: Database }
-];
 
 function formatClock(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -40,6 +28,9 @@ function formatClock(totalSeconds: number): string {
 export const Layout: React.FC = () => {
   const {
     settings,
+    uiLang,
+    t,
+    toggleUiLang,
     toggleTheme,
     shiftContext,
     streak,
@@ -52,12 +43,27 @@ export const Layout: React.FC = () => {
   } = useApp();
   const location = useLocation();
 
+  const primaryNav = [
+    { to: '/', label: t('Hôm nay', 'Today'), short: t('Hôm nay', 'Today'), icon: CalendarCheck, end: true },
+    { to: '/vocab', label: t('Từ vựng SRS', 'SRS Vocab'), short: t('Từ vựng', 'Vocab'), icon: Layers },
+    { to: '/grammar', label: t('Ngữ pháp', 'Grammar'), short: t('Ngữ pháp', 'Grammar'), icon: BookOpen },
+    { to: '/practice', label: t('Luyện 4 kỹ năng', '4-Skill Practice'), short: t('4 kỹ năng', '4 Skills'), icon: Headphones },
+    { to: '/errors', label: t('Sổ lỗi sai', 'Error Log'), short: t('Sổ lỗi', 'Errors'), icon: AlertCircle }
+  ];
+
+  const secondaryNav = [
+    { to: '/progress', label: t('Lộ trình & Tiến độ', 'Roadmap & Progress'), icon: TrendingUp },
+    { to: '/library', label: t('Kho nội dung & Sao lưu', 'Library & Backup'), icon: Database }
+  ];
+
   const currentPageTitle =
-    [...PRIMARY_NAV, ...SECONDARY_NAV].find((item) =>
+    [...primaryNav, ...secondaryNav].find((item) =>
       item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
-    )?.label ?? 'Lộ Trình 7.5';
+    )?.label ?? APP_NAME;
 
   const isK3 = shiftContext.effectiveShift === 'K3';
+  const shiftShort =
+    shiftContext.effectiveShift === 'OFF' ? t('Nghỉ', 'Off') : shiftContext.effectiveShift;
 
   return (
     <div className="min-h-dvh bg-paper text-ink flex flex-col lg:flex-row">
@@ -65,33 +71,50 @@ export const Layout: React.FC = () => {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-surface border-r border-line px-4 py-5 justify-between">
         <div className="space-y-6">
           {/* Brand */}
-          <div className="flex items-center justify-between px-2">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between px-1.5 gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src="./icons/icon-192.png"
-                alt="Lộ Trình 7.5"
+                alt={APP_NAME}
                 className="w-9 h-9 rounded-xl object-cover border border-sage-border shrink-0"
               />
-              <div>
-                <div className="font-semibold text-[15px] leading-tight text-ink">Lộ Trình 7.5</div>
-                <div className="text-xs text-muted">
-                  {settings.activeTrack === 'en-ielts' ? 'A2 → B1 → IELTS 7.5' : 'Tiếng Trung HSK 1→4'}
+              <div className="min-w-0">
+                <div className="font-semibold text-[15px] leading-tight text-ink truncate">{APP_NAME}</div>
+                <div className="text-xs text-muted truncate">
+                  {settings.activeTrack === 'en-ielts'
+                    ? t('A2 → B1 → IELTS', 'A2 → B1 → IELTS')
+                    : t('Tiếng Trung HSK 1→4', 'Chinese HSK 1→4')}
                 </div>
               </div>
             </div>
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors"
-              title={settings.theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối (ca đêm K3)'}
-              aria-label="Đổi giao diện sáng tối"
-            >
-              {settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={toggleUiLang}
+                className="px-2 py-1 rounded-lg bg-subtle border border-line text-[11px] font-mono font-semibold text-ink hover:border-sage transition-colors"
+                title={t('Đổi ngôn ngữ giao diện sang Tiếng Anh', 'Switch UI language to Vietnamese')}
+                aria-label="Toggle UI language"
+              >
+                {uiLang === 'en' ? 'EN' : 'VI'}
+              </button>
+              <button
+                onClick={toggleTheme}
+                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors"
+                title={
+                  settings.theme === 'dark'
+                    ? t('Chuyển sang giao diện sáng', 'Switch to Light Mode')
+                    : t('Chuyển sang giao diện tối (ca đêm K3)', 'Switch to Dark Mode (K3 night shift)')
+                }
+                aria-label="Toggle theme"
+              >
+                {settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {/* Primary Nav */}
-          <nav className="space-y-1" aria-label="Điều hướng chính">
-            {PRIMARY_NAV.map((item) => {
+          <nav className="space-y-1" aria-label="Primary navigation">
+            {primaryNav.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -114,7 +137,7 @@ export const Layout: React.FC = () => {
           </nav>
 
           <div className="border-t border-line pt-4 space-y-1">
-            {SECONDARY_NAV.map((item) => {
+            {secondaryNav.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -149,13 +172,13 @@ export const Layout: React.FC = () => {
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-surface border border-line text-xs font-medium text-ink hover:border-sage"
               >
                 {timer.running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                {timer.running ? 'Tạm dừng' : 'Bắt đầu'}
+                {timer.running ? t('Tạm dừng', 'Pause') : t('Bắt đầu', 'Start')}
               </button>
               <button
                 onClick={resetTimer}
                 className="p-1.5 rounded-lg bg-surface border border-line text-muted hover:text-ink"
-                title="Đặt lại đồng hồ"
-                aria-label="Đặt lại đồng hồ"
+                title={t('Đặt lại đồng hồ', 'Reset timer')}
+                aria-label="Reset timer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -168,51 +191,59 @@ export const Layout: React.FC = () => {
                 isK3 ? 'bg-coral-soft text-coral border border-coral-border' : 'bg-sage-soft text-sage border border-sage-border'
               }`}
             >
-              Ca {shiftContext.effectiveShift === 'OFF' ? 'Nghỉ' : shiftContext.effectiveShift}
+              {t(`Ca ${shiftShort}`, `Shift ${shiftShort}`)}
             </span>
             <span className="inline-flex items-center gap-1 text-muted font-medium">
               <Flame className="w-3.5 h-3.5 text-blush" />
-              {streak} ngày
+              {streak} {t('ngày', 'days')}
             </span>
           </div>
         </div>
       </aside>
 
       {/* Mobile Top Header (375px - 1023px) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-line px-4 h-14 flex items-center justify-between">
+      <header className="lg:hidden sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-line px-3.5 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
             src="./icons/icon-192.png"
-            alt="Lộ Trình 7.5"
+            alt={APP_NAME}
             className="w-7 h-7 rounded-lg object-cover border border-sage-border shrink-0"
           />
           <span className="font-semibold text-[15px] truncate">{currentPageTitle}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Compact running timer pill on mobile */}
+        <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={toggleTimer}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-mono ${
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-mono ${
               timer.running
                 ? 'bg-sage-soft border-sage-border text-sage'
                 : 'bg-surface border-line text-muted'
             }`}
-            title="Chạm để chạy/tạm dừng Focus Timer"
+            title={t('Chạm để chạy/tạm dừng Focus Timer', 'Tap to start/pause Focus Timer')}
           >
             {timer.running ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             {formatClock(timer.remainingSeconds)}
           </button>
 
+          <button
+            onClick={toggleUiLang}
+            className="px-2 py-1.5 rounded-lg bg-surface border border-line text-[11px] font-mono font-semibold text-ink"
+            aria-label="Toggle UI language"
+            title={t('Đổi ngôn ngữ giao diện', 'Switch UI language')}
+          >
+            {uiLang === 'en' ? 'EN' : 'VI'}
+          </button>
+
           <NavLink
             to="/progress"
             className={({ isActive }) =>
-              `p-2 rounded-lg border transition-colors ${
+              `p-1.5 rounded-lg border transition-colors ${
                 isActive ? 'bg-blush-soft border-blush-border text-blush' : 'bg-surface border-line text-muted'
               }`
             }
-            aria-label="Lộ trình và Tiến độ"
-            title="Lộ trình & Tiến độ"
+            aria-label={t('Lộ trình và Tiến độ', 'Roadmap and Progress')}
+            title={t('Lộ trình & Tiến độ', 'Roadmap & Progress')}
           >
             <TrendingUp className="w-4 h-4" />
           </NavLink>
@@ -220,20 +251,20 @@ export const Layout: React.FC = () => {
           <NavLink
             to="/library"
             className={({ isActive }) =>
-              `p-2 rounded-lg border transition-colors ${
+              `p-1.5 rounded-lg border transition-colors ${
                 isActive ? 'bg-blush-soft border-blush-border text-blush' : 'bg-surface border-line text-muted'
               }`
             }
-            aria-label="Kho nội dung và Sao lưu"
-            title="Kho nội dung & Sao lưu"
+            aria-label={t('Kho nội dung và Sao lưu', 'Library and Backup')}
+            title={t('Kho nội dung & Sao lưu', 'Library & Backup')}
           >
             <Database className="w-4 h-4" />
           </NavLink>
 
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-lg bg-surface border border-line text-muted"
-            aria-label="Đổi giao diện sáng tối"
+            className="p-1.5 rounded-lg bg-surface border border-line text-muted"
+            aria-label="Toggle theme"
           >
             {settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -247,13 +278,13 @@ export const Layout: React.FC = () => {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar (1-hand thumb friendly) */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/98 backdrop-blur-md border-t border-line pb-safe"
-        aria-label="Thanh điều hướng di động"
+        aria-label="Mobile navigation"
       >
         <div className="grid grid-cols-5 max-w-md mx-auto">
-          {PRIMARY_NAV.map((item) => {
+          {primaryNav.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -290,18 +321,18 @@ export const Layout: React.FC = () => {
       {/* Calm Toasts */}
       {toasts.length > 0 && (
         <div className="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none">
-          {toasts.map((t) => (
+          {toasts.map((toast) => (
             <div
-              key={t.id}
+              key={toast.id}
               className={`pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium border shadow-sm ${
-                t.tone === 'coral'
+                toast.tone === 'coral'
                   ? 'bg-coral-soft border-coral-border text-coral'
-                  : t.tone === 'blush'
+                  : toast.tone === 'blush'
                     ? 'bg-blush-soft border-blush-border text-blush'
                     : 'bg-sage-soft border-sage-border text-sage'
               }`}
             >
-              {t.text}
+              {toast.text}
             </div>
           ))}
         </div>

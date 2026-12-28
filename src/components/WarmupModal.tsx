@@ -7,14 +7,13 @@ import { speakText } from '../utils/tts';
 import type { ErrorLogItem } from '../types/models';
 
 export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { settings, markStepCompleted, shiftContext, showToast } = useApp();
+  const { settings, t, markStepCompleted, shiftContext, showToast } = useApp();
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
     [] as ErrorLogItem[]
   );
 
-  // Pick up to 8 least-reviewed items
   const deck = useMemo(() => {
     return [...items]
       .sort((a, b) => (a.reviewCount || 0) - (b.reviewCount || 0))
@@ -38,7 +37,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       if (warmupStep) {
         await markStepCompleted(warmupStep.id, warmupStep.minutes);
       }
-      showToast('Hoàn thành Ôn nhanh 2 phút!', 'blush');
+      showToast(t('Hoàn thành Ôn nhanh 2 phút!', '2-min Flash Warmup completed!'), 'blush');
       onClose();
       return;
     }
@@ -52,16 +51,18 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <div className="flex items-center justify-between">
           <div>
             <span className="inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border mb-1">
-              Ôn nhanh 2 phút · Sổ lỗi sai
+              {t('Ôn nhanh 2 phút · Sổ lỗi sai', '2-Min Flash Warmup · Error Log')}
             </span>
             <h2 className="text-lg font-semibold text-ink">
-              {deck.length > 0 ? `Thẻ ${index + 1} / ${deck.length}` : 'Chưa có mục lỗi sai'}
+              {deck.length > 0
+                ? t(`Thẻ ${index + 1} / ${deck.length}`, `Card ${index + 1} / ${deck.length}`)
+                : t('Chưa có mục lỗi sai', 'No error log items yet')}
             </h2>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-lg text-muted hover:text-ink hover:bg-subtle"
-            aria-label="Đóng"
+            aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
@@ -69,21 +70,28 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         {!current ? (
           <div className="py-6 text-center space-y-3">
-            <p className="text-sm text-muted">Sổ lỗi sai đang trống. Hãy thêm vài lỗi hoặc cụm từ hay dùng để ôn mỗi ngày.</p>
+            <p className="text-sm text-muted">
+              {t(
+                'Sổ lỗi sai đang trống. Hãy thêm vài lỗi hoặc cụm từ hay dùng để ôn mỗi ngày.',
+                'Your Error Log is empty. Add a few recurring mistakes or useful chunks to warm up daily.'
+              )}
+            </p>
             <button onClick={onClose} className="btn-primary">
-              Đóng lại
+              {t('Đóng lại', 'Close')}
             </button>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="rounded-2xl bg-subtle border border-line p-4 space-y-2">
               <div className="flex items-center justify-between text-xs text-muted">
-                <span>Nhãn: {current.tag}</span>
-                <span>Đã ôn {current.reviewCount} lần</span>
+                <span>
+                  {t('Nhãn', 'Tag')}: {current.tag}
+                </span>
+                <span>{t(`Đã ôn ${current.reviewCount} lần`, `Reviewed ${current.reviewCount}×`)}</span>
               </div>
               <p className="text-base font-medium text-coral">
                 {current.tab === 'mistake' || current.tab === 'dictation'
-                  ? `Lỗi hay gặp: ${current.wrongText}`
+                  ? `${t('Lỗi hay gặp', 'Common mistake')}: ${current.wrongText}`
                   : current.wrongText}
               </p>
             </div>
@@ -94,7 +102,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 className="w-full py-3.5 rounded-xl bg-blush-soft border border-blush-border text-blush font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90"
               >
                 <Eye className="w-4 h-4" />
-                Hiện cách sửa đúng
+                {t('Hiện cách sửa đúng', 'Show correct form')}
               </button>
             ) : (
               <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2">
@@ -103,27 +111,26 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   <button
                     onClick={() => speakText(current.rightText)}
                     className="p-1.5 rounded-lg bg-surface border border-sage-border text-sage shrink-0"
-                    title="Nghe phát âm"
-                    aria-label="Nghe phát âm"
+                    title={t('Nghe phát âm', 'Listen')}
+                    aria-label="Listen"
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
                 </div>
+                {/* Always keep Vietnamese explanation/note visible for clear comprehension */}
                 {current.noteVi && <p className="text-sm text-ink/85 leading-relaxed">{current.noteVi}</p>}
               </div>
             )}
 
             <div className="flex items-center justify-between pt-1">
               <button onClick={onClose} className="btn-ghost text-xs">
-                Để sau
+                {t('Để sau', 'Later')}
               </button>
-              <button
-                onClick={handleNext}
-                className="btn-primary"
-                disabled={!revealed}
-              >
+              <button onClick={handleNext} className="btn-primary" disabled={!revealed}>
                 <Check className="w-4 h-4" />
-                {index + 1 >= deck.length ? 'Hoàn thành Warmup' : 'Đã nhớ · Thẻ tiếp theo'}
+                {index + 1 >= deck.length
+                  ? t('Hoàn thành Warmup', 'Finish Warmup')
+                  : t('Đã nhớ · Thẻ tiếp theo', 'Got it · Next card')}
               </button>
             </div>
           </div>

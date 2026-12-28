@@ -183,7 +183,8 @@ const SAMPLE_JSON_TEMPLATES = {
 };
 
 export const LibraryPage: React.FC = () => {
-  const { settings, gateState, levelGate, updateGateState, updateSettings, setActiveTrack, showToast } = useApp();
+  const { settings, uiLang, t, setUiLang, gateState, levelGate, updateGateState, updateSettings, setActiveTrack, showToast } =
+    useApp();
 
   const materials = useLiveQuery(() => db.materialSources.toArray(), [], [] as MaterialSource[]);
 
@@ -467,7 +468,7 @@ export const LibraryPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lo-trinh-75-backup-${getLocalDateString()}.json`;
+    a.download = `fluentpath-backup-${getLocalDateString()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     updateSettings({ lastBackupAt: payload.exportedAt });
@@ -494,8 +495,15 @@ export const LibraryPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs text-muted">Lan can 80/20, nạp từ vựng Anki/CSV, mở rộng bài theo cấp độ và sao lưu PC ↔ Android</p>
-        <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Kho nội dung & Sao lưu</h1>
+        <p className="text-xs text-muted">
+          {t(
+            'Lan can 80/20, nạp từ vựng Anki/CSV, mở rộng bài theo cấp độ và sao lưu PC ↔ Android',
+            '80/20 guardrail, Anki/CSV & JSON importers, PC ↔ Android backup, and preferences'
+          )}
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">
+          {t('Kho nội dung & Sao lưu', 'Library & Backup')}
+        </h1>
       </div>
 
       {/* 1. Lan can 80/20 (Lean Material Guardrail) */}
@@ -504,10 +512,13 @@ export const LibraryPage: React.FC = () => {
           <div>
             <h2 className="text-base font-bold text-ink flex items-center gap-2">
               <BookMarked className="w-4 h-4 text-sage" />
-              Lan can 80/20 — Kiểm soát nguồn học đang mở
+              {t('Lan can 80/20 — Kiểm soát nguồn học đang mở', '80/20 Lean Material Guardrail')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              Ở Stage 1, chỉ giữ tối đa <strong>4 nguồn chính (Active)</strong> song song để tránh học lan man; các sách khác đặt gọn trên Kệ chờ (Shelf / Locked).
+              {t(
+                'Ở Stage 1, chỉ giữ tối đa 4 nguồn chính (Active) song song để tránh học lan man; các sách khác đặt gọn trên Kệ chờ (Shelf / Locked).',
+                'At Stage 1, keep at most 4 Active study sources in parallel to avoid overwhelm; keep extra books parked on the Shelf.'
+              )}
             </p>
           </div>
           <span
@@ -894,16 +905,53 @@ export const LibraryPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. Study Settings, Track Switcher (zh-hsk), and Hidden LevelGate Manual Override */}
+      {/* 5. Study Settings, Interface Language, Track Switcher (zh-hsk), and Hidden LevelGate Manual Override */}
       <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          Cài đặt học tập, ngôn ngữ & Mở khóa sớm
+          {t('Cài đặt giao diện, ngôn ngữ & Mở khóa sớm', 'Interface Language, Track Switcher & Overrides')}
+        </div>
+
+        {/* Full UI Language Selector (keeps Vietnamese translations & explanations intact) */}
+        <div className="rounded-xl bg-sage-soft/45 border border-sage-border p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-semibold text-ink">
+              {t('Ngôn ngữ giao diện (UI Language)', 'Interface Language (UI)')}
+            </div>
+            <p className="text-[11px] text-muted mt-0.5">
+              {t(
+                'Chuyển toàn bộ nút/menu sang Tiếng Anh mà vẫn giữ nguyên tiếng Việt cho nghĩa từ, dịch câu và giải thích kết quả.',
+                'Switch all menus and controls to English while keeping Vietnamese word meanings, translations, and explanations.'
+              )}
+            </p>
+          </div>
+          <div className="inline-flex rounded-xl bg-surface p-1 border border-line text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setUiLang('vi')}
+              className={`px-3 py-1 rounded-lg font-semibold ${
+                uiLang === 'vi' ? 'bg-sage text-white' : 'text-muted hover:text-ink'
+              }`}
+            >
+              Tiếng Việt
+            </button>
+            <button
+              type="button"
+              onClick={() => setUiLang('en')}
+              className={`px-3 py-1 rounded-lg font-semibold ${
+                uiLang === 'en' ? 'bg-sage text-white' : 'text-muted hover:text-ink'
+              }`}
+            >
+              English
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="rounded-xl bg-subtle border border-line p-3.5 space-y-1.5">
-            <span className="text-xs font-semibold text-ink">Hạn mức từ mới SRS mỗi ngày (K1/K2/Nghỉ)</span>
+            <span className="text-xs font-semibold text-ink">
+              {t('Hạn mức từ mới SRS mỗi ngày (K1/K2/Nghỉ)', 'Daily new SRS cards (K1/K2/Off)')}
+            </span>
             <select
               className="input-field py-2 text-xs"
               value={settings.dailyNewLimit}
@@ -911,7 +959,7 @@ export const LibraryPage: React.FC = () => {
             >
               {[10, 15, 20, 25].map((n) => (
                 <option key={n} value={n}>
-                  {n} từ mới / ngày (Ca K3 vẫn khóa = 0 ở mọi stage)
+                  {t(`${n} từ mới / ngày (Ca K3 vẫn khóa = 0 ở mọi stage)`, `${n} new words / day (K3 always locked to 0)`)}
                 </option>
               ))}
             </select>
@@ -919,7 +967,9 @@ export const LibraryPage: React.FC = () => {
 
           <div className="rounded-xl bg-subtle border border-line p-3.5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink">Lộ trình ngôn ngữ (Track Switcher)</span>
+              <span className="text-xs font-semibold text-ink">
+                {t('Lộ trình ngôn ngữ (Track Switcher)', 'Study Track Switcher')}
+              </span>
               <span className="text-[11px] font-mono text-muted">{settings.activeTrack}</span>
             </div>
 
@@ -933,7 +983,7 @@ export const LibraryPage: React.FC = () => {
                     : 'bg-surface border-line text-muted'
                 }`}
               >
-                Tiếng Anh (A2 → 7.5)
+                {t('Tiếng Anh (A2 → IELTS)', 'English (A2 → IELTS)')}
               </button>
 
               {settings.zhUnlocked ? (

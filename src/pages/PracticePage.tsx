@@ -53,6 +53,7 @@ interface SpeechRecLike {
 }
 
 export const PracticePage: React.FC = () => {
+  const { t } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as SkillTab) || 'dictation';
   const [activeTab, setActiveTab] = useState<SkillTab>(
@@ -75,8 +76,15 @@ export const PracticePage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs text-muted">Luyện tập theo vòng lặp Làm → Chữa → Học → Lặp lại ngay trên app</p>
-        <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Luyện 4 kỹ năng</h1>
+        <p className="text-xs text-muted">
+          {t(
+            'Luyện tập theo vòng lặp Làm → Chữa → Học → Lặp lại ngay trên app',
+            'Focused 4-step practice loop (Do → Review → Learn → Repeat)'
+          )}
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">
+          {t('Luyện 4 kỹ năng', '4-Skill Practice')}
+        </h1>
       </div>
 
       {/* 4 Skill Sub-tabs */}
@@ -123,7 +131,7 @@ const AiPromptActionBar: React.FC<{
   userText: string;
   stretchText?: string;
 }> = ({ skill, promptTopic, userText, stretchText }) => {
-  const { levelGate, showToast } = useApp();
+  const { t, levelGate, showToast } = useApp();
   const notebookLink = useLiveQuery(
     () => db.externalLinks.get('link-nlm-grammar'),
     [],
@@ -133,10 +141,10 @@ const AiPromptActionBar: React.FC<{
   const activeStage = levelGate.highestUnlockedStage;
   const stageBadge =
     activeStage === 1
-      ? 'Prompt A2 → B1 (sửa lỗi cơ bản, không ép C1–C2)'
+      ? t('Prompt A2 → B1 (sửa lỗi cơ bản, không ép C1–C2)', 'Stage 1 Prompt (A2 → B1 basic accuracy, no forced C1–C2)')
       : activeStage === 2
-        ? 'Prompt B1 → 6.0 (4 tiêu chí IELTS TR/CC/LR/GRA)'
-        : 'Prompt 6.0 → 7.5 (kiểm tra tự nhiên Safe → Stretch)';
+        ? t('Prompt B1 → 6.0 (4 tiêu chí IELTS TR/CC/LR/GRA)', 'Stage 2 Prompt (B1 → 6.0 · 4 IELTS criteria)')
+        : t('Prompt 6.0 → 7.5+ (kiểm tra tự nhiên Safe → Stretch)', 'Stage 3 Prompt (Safe → Stretch naturalness check)');
 
   const handleCopyPrompt = async () => {
     const promptText = buildAiFeedbackPrompt({
@@ -148,9 +156,12 @@ const AiPromptActionBar: React.FC<{
     });
     try {
       await navigator.clipboard.writeText(promptText);
-      showToast('Đã copy Prompt sửa bài! Dán sang NotebookLM hoặc Gemini ngay.', 'blush');
+      showToast(
+        t('Đã copy Prompt sửa bài! Dán sang NotebookLM hoặc Gemini ngay.', 'AI feedback prompt copied! Paste into NotebookLM or Gemini.'),
+        'blush'
+      );
     } catch {
-      showToast('Trình duyệt chặn copy tự động — hãy chọn và copy thủ công.', 'coral');
+      showToast(t('Trình duyệt chặn copy tự động — hãy copy thủ công.', 'Clipboard blocked — please copy manually.'), 'coral');
     }
   };
 
@@ -160,7 +171,7 @@ const AiPromptActionBar: React.FC<{
         <div>
           <div className="text-xs font-semibold text-blush flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            Trình tạo Prompt chấm chữa AI 1 chạm
+            {t('Trình tạo Prompt chấm chữa AI 1 chạm', '1-Tap AI Feedback Prompt Builder')}
           </div>
           <p className="text-[11px] text-muted mt-0.5">{stageBadge}</p>
         </div>
@@ -172,7 +183,7 @@ const AiPromptActionBar: React.FC<{
           className="btn-primary bg-blush text-white text-xs py-2 px-3"
         >
           <Copy className="w-3.5 h-3.5" />
-          Copy Prompt nhờ AI sửa bài
+          {t('Copy Prompt nhờ AI sửa bài', 'Copy AI feedback prompt')}
         </button>
       </div>
 
@@ -183,7 +194,7 @@ const AiPromptActionBar: React.FC<{
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-line text-ink hover:border-sage"
         >
-          <span>Mở NotebookLM ([IELTS 6.5] 02 - Grammar & Methods)</span>
+          <span>{t('Mở NotebookLM', 'Open NotebookLM')} ([IELTS 6.5] 02 - Grammar & Methods)</span>
           <ExternalLink className="w-3 h-3 text-muted" />
         </a>
         <a
@@ -192,7 +203,7 @@ const AiPromptActionBar: React.FC<{
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-line text-ink hover:border-sage"
         >
-          <span>Mở Gemini</span>
+          <span>{t('Mở Gemini', 'Open Gemini')}</span>
           <ExternalLink className="w-3 h-3 text-muted" />
         </a>
       </div>
@@ -203,7 +214,7 @@ const AiPromptActionBar: React.FC<{
 /* ---------------- 1. DICTATION STUDIO ---------------- */
 
 const DictationStudio: React.FC = () => {
-  const { settings, levelGate, markStepCompleted, saveReviewCycle, shiftContext, setWarmupOpen, showToast } = useApp();
+  const { settings, t, levelGate, markStepCompleted, saveReviewCycle, shiftContext, setWarmupOpen, showToast } = useApp();
   const allLessons = useLiveQuery(
     () => db.dictationLessons.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -426,7 +437,7 @@ const DictationStudio: React.FC = () => {
           className="btn-secondary text-xs py-1.5"
         >
           <Upload className="w-3.5 h-3.5" />
-          Tải MP3 + Transcript
+          {t('Tải MP3 + Transcript', 'Upload MP3 + Transcript')}
         </button>
       </div>
 
@@ -494,13 +505,13 @@ const DictationStudio: React.FC = () => {
               <p className="text-xs text-muted">{activeLesson.topic}</p>
             </div>
             <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-subtle text-muted">
-              Câu {sentenceIdx + 1} / {activeLesson.sentences.length}
+              {t('Câu', 'Sentence')} {sentenceIdx + 1} / {activeLesson.sentences.length}
             </span>
           </div>
 
           {customAudioUrl ? (
             <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
-              <div className="text-xs text-muted">Audio cá nhân đã tải lên</div>
+              <div className="text-xs text-muted">{t('Audio cá nhân đã tải lên', 'Uploaded local audio')}</div>
               <audio controls src={customAudioUrl} className="w-full h-9" />
             </div>
           ) : (
@@ -511,11 +522,11 @@ const DictationStudio: React.FC = () => {
                 className="btn-primary text-xs py-2"
               >
                 <Volume2 className="w-4 h-4" />
-                Nghe câu {sentenceIdx + 1}
+                {t(`Nghe câu ${sentenceIdx + 1}`, `Play sentence ${sentenceIdx + 1}`)}
               </button>
 
               <div className="inline-flex items-center gap-1">
-                <span className="text-xs text-muted mr-1">Tốc độ:</span>
+                <span className="text-xs text-muted mr-1">{t('Tốc độ:', 'Speed:')}</span>
                 {[0.75, 1.0, 1.15].map((r) => (
                   <button
                     key={r}
@@ -539,7 +550,7 @@ const DictationStudio: React.FC = () => {
             <textarea
               rows={3}
               className="input-field font-sans text-sm leading-relaxed"
-              placeholder="Gõ lại chính xác câu bạn nghe được..."
+              placeholder={t('Gõ lại chính xác câu bạn nghe được...', 'Type exactly what you hear...')}
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
@@ -561,7 +572,7 @@ const DictationStudio: React.FC = () => {
                   }}
                   className="btn-secondary text-xs py-2"
                 >
-                  Câu trước
+                  {t('Câu trước', 'Prev')}
                 </button>
                 <button
                   type="button"
@@ -574,12 +585,12 @@ const DictationStudio: React.FC = () => {
                   }}
                   className="btn-secondary text-xs py-2"
                 >
-                  Câu tiếp
+                  {t('Câu tiếp', 'Next')}
                 </button>
               </div>
 
               <button type="submit" className="btn-primary text-xs py-2">
-                Đối chiếu chính tả (Bước 2: Chữa)
+                {t('Đối chiếu chính tả (Bước 2: Chữa)', 'Check spelling (Step 2: Review)')}
               </button>
             </div>
           </form>
@@ -674,7 +685,7 @@ const DictationStudio: React.FC = () => {
 /* ---------------- 2. SHADOWING & SPEAKING STUDIO ---------------- */
 
 const SpeakingStudio: React.FC = () => {
-  const { settings, levelGate, markStepCompleted, shiftContext, showToast } = useApp();
+  const { settings, t, levelGate, markStepCompleted, shiftContext, showToast } = useApp();
   const prompts = useLiveQuery(
     () => db.speakingPrompts.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -846,26 +857,31 @@ const SpeakingStudio: React.FC = () => {
 
           {/* Voice Recorder + Editable Transcript */}
           <div className="rounded-2xl border border-line p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-sm font-semibold text-ink">Tự ghi âm nói 3–4 câu ngắn</div>
-                <p className="text-xs text-muted">
-                  Nghe lại ngay trên app; tự điền transcript hoặc gõ lại câu bạn vừa nói để nhờ AI sửa.
-                </p>
-              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-semibold text-ink">
+                    {t('Tự ghi âm nói 3–4 câu ngắn', 'Record 3–4 short spoken sentences')}
+                  </div>
+                  <p className="text-xs text-muted">
+                    {t(
+                      'Nghe lại ngay trên app; tự điền transcript hoặc gõ lại câu bạn vừa nói để nhờ AI sửa.',
+                      'Play back instantly in-app; auto-transcribe or type what you said for AI feedback.'
+                    )}
+                  </p>
+                </div>
 
-              {!recording ? (
-                <button type="button" onClick={startRecording} className="btn-primary bg-blush text-white text-xs">
-                  <Mic className="w-4 h-4" />
-                  Bắt đầu ghi âm
-                </button>
-              ) : (
-                <button type="button" onClick={stopRecording} className="btn-primary bg-coral text-white text-xs">
-                  <Square className="w-3.5 h-3.5" />
-                  Dừng ghi âm
-                </button>
-              )}
-            </div>
+                {!recording ? (
+                  <button type="button" onClick={startRecording} className="btn-primary bg-blush text-white text-xs">
+                    <Mic className="w-4 h-4" />
+                    {t('Bắt đầu ghi âm', 'Start recording')}
+                  </button>
+                ) : (
+                  <button type="button" onClick={stopRecording} className="btn-primary bg-coral text-white text-xs">
+                    <Square className="w-3.5 h-3.5" />
+                    {t('Dừng ghi âm', 'Stop recording')}
+                  </button>
+                )}
+              </div>
 
             {recError && (
               <div className="rounded-xl bg-coral-soft border border-coral-border px-3 py-2 text-xs text-coral">
@@ -938,7 +954,7 @@ const SpeakingStudio: React.FC = () => {
 /* ---------------- 3. READING STUDIO ---------------- */
 
 const ReadingStudio: React.FC = () => {
-  const { settings, levelGate, markStepCompleted, saveReviewCycle, shiftContext, setWarmupOpen, showToast } = useApp();
+  const { settings, t, levelGate, markStepCompleted, saveReviewCycle, shiftContext, setWarmupOpen, showToast } = useApp();
   const allPassages = useLiveQuery(
     () => db.readingPassages.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -1098,7 +1114,9 @@ const ReadingStudio: React.FC = () => {
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border font-medium">
                 {activePassage.level} · {activePassage.topic}
               </span>
-              <span className="text-[11px] text-muted">Chạm từ bất kỳ để lưu kèm cả câu ngữ cảnh gốc vào SRS</span>
+              <span className="text-[11px] text-muted">
+                {t('Chạm từ bất kỳ để lưu kèm cả câu ngữ cảnh gốc vào SRS', 'Tap any word to save with full context sentence to SRS')}
+              </span>
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-ink pt-1">{activePassage.title}</h2>
           </div>
@@ -1238,7 +1256,7 @@ const ReadingStudio: React.FC = () => {
             <div className="flex justify-end">
               <button type="button" onClick={handleGradeReading} className="btn-primary text-xs">
                 <Check className="w-3.5 h-3.5" />
-                Kiểm tra đáp án (Bước 2: Chữa)
+                {t('Kiểm tra đáp án (Bước 2: Chữa)', 'Check answers (Step 2: Review)')}
               </button>
             </div>
           </div>
@@ -1253,7 +1271,7 @@ const ReadingStudio: React.FC = () => {
 /* ---------------- 4. WRITING STUDIO ---------------- */
 
 const WritingStudio: React.FC = () => {
-  const { settings, levelGate, showToast } = useApp();
+  const { settings, t, levelGate, showToast } = useApp();
   const entries = useLiveQuery(
     () => db.writingEntries.where('trackId').equals(settings.activeTrack).reverse().sortBy('createdAt'),
     [settings.activeTrack],
@@ -1320,8 +1338,12 @@ const WritingStudio: React.FC = () => {
       <form onSubmit={handleSave} className="card p-5 space-y-4">
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-sage">Đề bài ({currentPrompt.targetWords})</span>
-            <span className="font-mono text-ink font-semibold">{wordCount} từ</span>
+            <span className="font-semibold text-sage">
+              {t('Đề bài', 'Prompt')} ({currentPrompt.targetWords})
+            </span>
+            <span className="font-mono text-ink font-semibold">
+              {wordCount} {t('từ', 'words')}
+            </span>
           </div>
           <p className="text-sm text-ink">{currentPrompt.prompt}</p>
         </div>
@@ -1362,14 +1384,16 @@ const WritingStudio: React.FC = () => {
 
         {/* Stage 1/2 Self-edit checklist */}
         <div className="rounded-xl bg-subtle border border-line p-3.5 space-y-2">
-          <div className="text-xs font-semibold text-ink">Checklist tự soi lỗi trước khi lưu</div>
+          <div className="text-xs font-semibold text-ink">
+            {t('Checklist tự soi lỗi trước khi lưu', 'Self-edit checklist before saving')}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {(
               [
-                { key: 'articles', label: 'Đã soi mạo từ a / an / the' },
-                { key: 'verbTense', label: 'Đã kiểm tra chia động từ & -s/-ed' },
-                { key: 'capitalI', label: 'Đã viết hoa đại từ "I" và đầu câu' },
-                { key: 'punctuation', label: 'Đã kiểm tra dấu chấm, dấu phẩy' }
+                { key: 'articles', label: t('Đã soi mạo từ a / an / the', 'Checked articles (a / an / the)') },
+                { key: 'verbTense', label: t('Đã kiểm tra chia động từ & -s/-ed', 'Checked verb tenses & -s/-ed') },
+                { key: 'capitalI', label: t('Đã viết hoa đại từ "I" và đầu câu', 'Capitalized "I" and sentence starts') },
+                { key: 'punctuation', label: t('Đã kiểm tra dấu chấm, dấu phẩy', 'Checked periods & commas') }
               ] as const
             ).map((item) => (
               <label key={item.key} className="flex items-center gap-2 text-xs text-ink cursor-pointer">
@@ -1426,7 +1450,7 @@ const WritingStudio: React.FC = () => {
         <div className="flex justify-end">
           <button type="submit" className="btn-primary text-xs" disabled={!content.trim()}>
             <CheckCircle2 className="w-4 h-4" />
-            Lưu bài viết
+            {t('Lưu bài viết', 'Save entry')}
           </button>
         </div>
       </form>

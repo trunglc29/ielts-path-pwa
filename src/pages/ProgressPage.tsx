@@ -64,6 +64,8 @@ export const ProgressPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     settings,
+    uiLang,
+    t,
     streak,
     todayStr,
     gateState,
@@ -369,12 +371,19 @@ export const ProgressPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted">Cơ chế khóa theo cấp độ (Level-Gated): chỉ mở nấc tiếp theo khi sẵn sàng</p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Lộ trình & Tiến độ</h1>
+          <p className="text-xs text-muted">
+            {t(
+              'Cơ chế khóa theo cấp độ (Level-Gated): chỉ mở nấc tiếp theo khi sẵn sàng',
+              'Level-Gated Roadmap: unlock advanced tools only when you reach the milestone'
+            )}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">
+            {t('Lộ trình & Tiến độ', 'Roadmap & Progress')}
+          </h1>
         </div>
         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush-soft border border-blush-border text-xs font-semibold text-blush">
           <Flame className="w-4 h-4" />
-          Streak hiện tại: {streak} ngày
+          {t(`Streak hiện tại: ${streak} ngày`, `Current streak: ${streak} days`)}
         </span>
       </div>
 
@@ -399,14 +408,14 @@ export const ProgressPage: React.FC = () => {
             {
               key: 'stage3' as const,
               title: 'Stage 3',
-              sub: '6.0 → 7.5',
+              sub: '6.0 → 7.5+',
               unlocked: levelGate.stage3Unlocked,
               pct: levelGate.stage3ProgressPct
             },
             {
               key: 'stretch8' as const,
-              title: '8.0 Stretch',
-              sub: 'Mở khi ≥7.0',
+              title: '8.0+ Stretch',
+              sub: t('Mở khi ≥7.0', 'Unlocks ≥7.0'),
               unlocked: levelGate.stretch8Unlocked,
               pct: levelGate.stretch8ProgressPct
             }
@@ -442,10 +451,12 @@ export const ProgressPage: React.FC = () => {
                   <div className="h-1.5 rounded-full bg-surface overflow-hidden border border-line">
                     <div className="h-full bg-blush rounded-full" style={{ width: `${Math.max(5, st.pct)}%` }} />
                   </div>
-                  <div className="text-[10px] font-mono text-blush">Đang khóa · {st.pct}%</div>
+                  <div className="text-[10px] font-mono text-blush">
+                    {t('Đang khóa', 'Locked')} · {st.pct}%
+                  </div>
                 </div>
               ) : (
-                <div className="text-[10px] font-semibold text-sage">Đang mở</div>
+                <div className="text-[10px] font-semibold text-sage">{t('Đang mở', 'Active')}</div>
               )}
             </button>
           );
@@ -949,7 +960,9 @@ export const ProgressPage: React.FC = () => {
 
       {/* 7-Day Shift & Study History */}
       <section className="card p-5 space-y-3">
-        <h2 className="text-sm font-bold text-ink">Lịch sử đi ca & học tập 7 ngày gần nhất</h2>
+        <h2 className="text-sm font-bold text-ink">
+          {t('Lịch sử đi ca & học tập 7 ngày gần nhất', 'Last 7 days · Shift & study history')}
+        </h2>
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {last7Days.map((d) => (
             <div
@@ -964,10 +977,10 @@ export const ProgressPage: React.FC = () => {
                   d.shift === 'K3' ? 'text-coral' : d.completed ? 'text-sage' : 'text-ink'
                 }`}
               >
-                {d.shift ? SHIFT_META[d.shift].shortLabel : '—'}
+                {d.shift ? (uiLang === 'en' ? SHIFT_META[d.shift].shortLabelEn : SHIFT_META[d.shift].shortLabel) : '—'}
               </div>
               <div className="text-[10px] text-muted mt-0.5">
-                {d.minutes > 0 ? `${d.minutes}p` : d.completed ? 'Xong' : '0p'}
+                {d.minutes > 0 ? `${d.minutes}${t('p', 'm')}` : d.completed ? t('Xong', 'Done') : `0${t('p', 'm')}`}
               </div>
             </div>
           ))}
@@ -977,8 +990,10 @@ export const ProgressPage: React.FC = () => {
       {/* Top Error Tags Bar Chart */}
       <section className="card p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink">Biểu đồ Top lỗi sai theo nhãn</h2>
-          <span className="text-xs text-muted">Tổng {errorLogs.length} mục</span>
+          <h2 className="text-sm font-bold text-ink">{t('Biểu đồ Top lỗi sai theo nhãn', 'Top Error Tags Breakdown')}</h2>
+          <span className="text-xs text-muted">
+            {t('Tổng', 'Total')} {errorLogs.length} {t('mục', 'items')}
+          </span>
         </div>
         <div className="space-y-2.5">
           {errorTagStats.counts.map((row) => (
@@ -998,12 +1013,17 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Diagnostic Log & Band 7.5 Mock Score Tracker */}
+      {/* Diagnostic Log & IELTS Band Tracker */}
       <section className="card p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-ink">Diagnostic Log & Điểm tự test 4 kỹ năng (A2 → IELTS 7.5)</h2>
+          <h2 className="text-sm font-bold text-ink">
+            {t('Diagnostic Log & Điểm tự test 4 kỹ năng (A2 → IELTS)', 'Diagnostic Log & 4-Skill Band Tracker (A2 → IELTS)')}
+          </h2>
           <p className="text-xs text-muted mt-0.5">
-            Ghi kết quả tự test trên YouPass / Study4 / Cambridge. Đạt Overall ≥ 4.5 (hoặc Study4/YouPass ≥ 50%) sẽ tự mở khóa Stage 2; đạt ≥ 6.0 (+ 5 lượt review Stage 2) sẽ tự mở Stage 3.
+            {t(
+              'Ghi kết quả tự test trên YouPass / Study4 / Cambridge. Đạt Overall ≥ 4.5 (hoặc Study4/YouPass ≥ 50%) sẽ tự mở khóa Stage 2; đạt ≥ 6.0 (+ 5 lượt review Stage 2) sẽ tự mở Stage 3.',
+              'Log self-test scores from YouPass / Study4 / Cambridge. Overall ≥ 4.5 (or Study4/YouPass ≥ 50%) unlocks Stage 2; ≥ 6.0 (+ 5 Stage 2 reviews) unlocks Stage 3.'
+            )}
           </p>
         </div>
 
