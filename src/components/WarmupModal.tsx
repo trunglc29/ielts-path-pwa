@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Volume2, X, Eye } from 'lucide-react';
+import { Check, Eye, Sparkles, Volume2, X } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
+import { CozyDoneSticker } from './CozyArt';
 import { speakText } from '../utils/tts';
 import type { ErrorLogItem } from '../types/models';
 
@@ -37,7 +38,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       if (warmupStep) {
         await markStepCompleted(warmupStep.id, warmupStep.minutes);
       }
-      showToast(t('Hoàn thành Ôn nhanh 2 phút!', '2-min Flash Warmup completed!'), 'blush');
+      showToast(t('Xong 1 chặng rồi! Khởi động mượt mà.', 'Warmup complete! Nice steady start.'), 'blush');
       onClose();
       return;
     }
@@ -46,22 +47,27 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="card w-full max-w-lg p-5 sm:p-6 space-y-5 shadow-lg">
+    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[3px] flex items-center justify-center p-4">
+      <div className="card w-full max-w-lg p-5 sm:p-6 space-y-5 shadow-cozy-float border-blush-border">
         <div className="flex items-center justify-between">
-          <div>
-            <span className="inline-block text-xs font-medium px-2.5 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border mb-1">
-              {t('Ôn nhanh 2 phút · Sổ lỗi sai', '2-Min Flash Warmup · Error Log')}
+          <div className="flex items-center gap-2.5">
+            <span className="w-10 h-10 rounded-full bg-blush-soft border border-blush-border text-blush flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" strokeWidth={2} />
             </span>
-            <h2 className="text-lg font-semibold text-ink">
-              {deck.length > 0
-                ? t(`Thẻ ${index + 1} / ${deck.length}`, `Card ${index + 1} / ${deck.length}`)
-                : t('Chưa có mục lỗi sai', 'No error log items yet')}
-            </h2>
+            <div>
+              <span className="inline-block text-[11px] font-display font-bold text-blush">
+                {t('Khởi động 2 phút nhé', '2-Min Cozy Warmup')}
+              </span>
+              <h2 className="text-lg font-extrabold text-ink leading-tight">
+                {deck.length > 0
+                  ? t(`Thẻ ${index + 1} / ${deck.length}`, `Card ${index + 1} / ${deck.length}`)
+                  : t('Sổ lỗi đang trống', 'Error Log is empty')}
+              </h2>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-muted hover:text-ink hover:bg-subtle"
+            className="p-2 rounded-xl text-muted hover:text-ink hover:bg-subtle"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -69,11 +75,12 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </div>
 
         {!current ? (
-          <div className="py-6 text-center space-y-3">
-            <p className="text-sm text-muted">
+          <div className="py-5 text-center space-y-3">
+            <CozyDoneSticker className="w-16 h-16 mx-auto" />
+            <p className="text-sm text-muted max-w-xs mx-auto">
               {t(
-                'Sổ lỗi sai đang trống. Hãy thêm vài lỗi hoặc cụm từ hay dùng để ôn mỗi ngày.',
-                'Your Error Log is empty. Add a few recurring mistakes or useful chunks to warm up daily.'
+                'Lưu lỗi để nhớ lâu hơn — thêm vài lỗi hay gặp vào Sổ lỗi sai rồi quay lại khởi động nhé.',
+                'Capture recurring mistakes in your Error Log to warm up here daily.'
               )}
             </p>
             <button onClick={onClose} className="btn-primary">
@@ -84,14 +91,14 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <div className="space-y-4">
             <div className="rounded-2xl bg-subtle border border-line p-4 space-y-2">
               <div className="flex items-center justify-between text-xs text-muted">
-                <span>
-                  {t('Nhãn', 'Tag')}: {current.tag}
+                <span className="px-2.5 py-0.5 rounded-full bg-coral-soft text-coral font-display font-bold">
+                  {current.tag}
                 </span>
                 <span>{t(`Đã ôn ${current.reviewCount} lần`, `Reviewed ${current.reviewCount}×`)}</span>
               </div>
-              <p className="text-base font-medium text-coral">
+              <p className="text-base font-semibold text-coral pt-1">
                 {current.tab === 'mistake' || current.tab === 'dictation'
-                  ? `${t('Lỗi hay gặp', 'Common mistake')}: ${current.wrongText}`
+                  ? `${t('Hay nhầm', 'Watch out')}: ${current.wrongText}`
                   : current.wrongText}
               </p>
             </div>
@@ -99,25 +106,24 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             {!revealed ? (
               <button
                 onClick={() => setRevealed(true)}
-                className="w-full py-3.5 rounded-xl bg-blush-soft border border-blush-border text-blush font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90"
+                className="w-full py-3.5 rounded-2xl bg-blush-soft border border-blush-border border-b-2 text-blush font-display font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:translate-y-[1px] transition-all"
               >
-                <Eye className="w-4 h-4" />
-                {t('Hiện cách sửa đúng', 'Show correct form')}
+                <Eye className="w-4 h-4" strokeWidth={2} />
+                {t('Lật xem cách sửa đúng', 'Flip for correct form')}
               </button>
             ) : (
-              <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2">
+              <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2 animate-cozy-pop">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-base font-semibold text-sage">{current.rightText}</p>
+                  <p className="text-base font-bold text-sage">{current.rightText}</p>
                   <button
                     onClick={() => speakText(current.rightText)}
-                    className="p-1.5 rounded-lg bg-surface border border-sage-border text-sage shrink-0"
+                    className="p-2 rounded-full bg-surface border border-sage-border text-sage shrink-0 active:scale-95"
                     title={t('Nghe phát âm', 'Listen')}
                     aria-label="Listen"
                   >
-                    <Volume2 className="w-4 h-4" />
+                    <Volume2 className="w-4 h-4" strokeWidth={2} />
                   </button>
                 </div>
-                {/* Always keep Vietnamese explanation/note visible for clear comprehension */}
                 {current.noteVi && <p className="text-sm text-ink/85 leading-relaxed">{current.noteVi}</p>}
               </div>
             )}
@@ -127,10 +133,10 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {t('Để sau', 'Later')}
               </button>
               <button onClick={handleNext} className="btn-primary" disabled={!revealed}>
-                <Check className="w-4 h-4" />
+                <Check className="w-4 h-4" strokeWidth={2.2} />
                 {index + 1 >= deck.length
-                  ? t('Hoàn thành Warmup', 'Finish Warmup')
-                  : t('Đã nhớ · Thẻ tiếp theo', 'Got it · Next card')}
+                  ? t('Xong Warmup rồi!', 'Finish Warmup')
+                  : t('Nhớ rồi · Thẻ tiếp', 'Got it · Next')}
               </button>
             </div>
           </div>

@@ -1,34 +1,29 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  AlertCircle,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Circle,
-  Clock,
+  Download,
   Flame,
+  Layers,
   MoonStar,
-  Pause,
-  Play,
-  RotateCcw,
   ShieldAlert,
-  Sparkles,
-  Download
+  Sparkles
 } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
+import { CircularFocusTimer } from '../components/CircularFocusTimer';
+import { CelebrationSparks, ShiftBadgeIcon, SproutProgressArt } from '../components/CozyArt';
 import { formatStudyDate } from '../i18n/translations';
 import type { ShiftCode } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
-
-function formatClock(totalSeconds: number): string {
-  const m = Math.floor(totalSeconds / 60);
-  const s = totalSeconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
 
 export const TodayPage: React.FC = () => {
   const navigate = useNavigate();
@@ -47,12 +42,9 @@ export const TodayPage: React.FC = () => {
     setTodayDayType,
     toggleDeepMode,
     toggleStepCompleted,
-    timer,
     startTimer,
-    toggleTimer,
-    resetTimer,
-    adjustTimerMinutes,
-    setWarmupOpen
+    setWarmupOpen,
+    showToast
   } = useApp();
 
   const dueVocabCount = useLiveQuery(async () => {
@@ -78,10 +70,38 @@ export const TodayPage: React.FC = () => {
   const completedIds = todayRecord?.completedStepIds ?? [];
   const completedStepsCount = shiftContext.steps.filter((s) => completedIds.includes(s.id)).length;
   const totalSteps = shiftContext.steps.length;
+  const progressPct = totalSteps > 0 ? Math.round((completedStepsCount / totalSteps) * 100) : 0;
   const nextStep = shiftContext.steps.find((s) => !completedIds.includes(s.id)) ?? shiftContext.steps[0];
   const isAllDone = totalSteps > 0 && completedStepsCount === totalSteps;
   const isK3 = shiftContext.effectiveShift === 'K3';
   const currentDayType = todayRecord?.dayType ?? settings.todayDayType;
+
+  // Trigger subtle <600ms pastel sparks ONLY when transitioning to full-day completion
+  const prevDoneRef = useRef(isAllDone);
+  const [celebrating, setCelebrating] = useState(false);
+  const [poppedStepId, setPoppedStepId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isAllDone && !prevDoneRef.current) {
+      setCelebrating(true);
+      const id = window.setTimeout(() => setCelebrating(false), 620);
+      prevDoneRef.current = true;
+      return () => window.clearTimeout(id);
+    }
+    prevDoneRef.current = isAllDone;
+  }, [isAllDone]);
+
+  const handleToggleStep = async (stepId: string, minutes: number) => {
+    const wasDone = completedIds.includes(stepId);
+    if (!wasDone) {
+      setPoppedStepId(stepId);
+      window.setTimeout(() => setPoppedStepId(null), 320);
+      if (completedStepsCount + 1 < totalSteps) {
+        showToast(t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'), 'sage');
+      }
+    }
+    await toggleStepCompleted(stepId, minutes);
+  };
 
   const launchStep = (step: (typeof shiftContext.steps)[number]) => {
     startTimer(step.minutes, step.title);
@@ -92,17 +112,26 @@ export const TodayPage: React.FC = () => {
     navigate(step.route);
   };
 
+  const sproutCaption =
+    progressPct >= 100
+      ? t('Hôm nay giữ chuỗi an toàn', 'Streak safely protected')
+      : progressPct >= 50
+        ? t('Cây mầm đang vươn lá rồi!', 'Your study sprout is growing!')
+        : progressPct > 0
+          ? t('Hạt giống vừa nảy mầm nhẹ', 'Just sprouted — keep going!')
+          : t('Gieo hạt cho hôm nay nhé', 'Plant today’s study seed');
+
   return (
     <div className="space-y-5">
-      {/* Header row */}
+      {/* Header row with butter-gold streak pill */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs text-muted">{formatStudyDate(todayStr, uiLang)}</p>
             <button
               type="button"
               onClick={() => navigate('/progress')}
-              className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border hover:opacity-90"
+              className="text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border hover:opacity-90"
             >
               {levelGate.highestUnlockedStage === 1
                 ? 'Stage 1 · A2 → B1'
@@ -111,31 +140,31 @@ export const TodayPage: React.FC = () => {
                   : 'Stage 3 · 6.0 → 7.5+'}
             </button>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Hôm nay', 'Today')}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">
+            {isK3 ? t('Ca đêm nhẹ nhàng', 'Calm Night Shift') : t('Hôm nay', 'Today')}
+          </h1>
         </div>
+
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-medium text-ink">
-            <Flame className="w-3.5 h-3.5 text-blush" />
-            {t(`Streak ${streak} ngày`, `${streak}-day streak`)}
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-medium text-muted">
-            {completedStepsCount}/{totalSteps} {t('chặng', 'steps')}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-bold text-butter-deep dark:text-butter">
+            <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
+            {t(`Chuỗi ${streak} ngày`, `${streak}-day streak`)}
           </span>
         </div>
       </div>
 
       {/* 7-day backup nudge */}
       {needsBackupReminder && (
-        <div className="rounded-xl bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3">
+        <div className="rounded-3xl bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3 shadow-cozy">
           <p className="text-xs sm:text-sm text-ink">
             {t(
-              'Đã hơn 7 ngày từ lần sao lưu gần nhất. Hãy xuất file .json để đồng bộ an toàn giữa PC và Android.',
-              'Over 7 days since your last backup. Export a .json file to sync safely between PC and Android.'
+              'Đã hơn 7 ngày rồi — lưu 1 bản .json nhỏ để giữ an toàn dữ liệu giữa PC và Android nhé.',
+              'Over 7 days since your last backup — export a quick .json copy to keep PC & Android safe.'
             )}
           </p>
           <button
             onClick={() => navigate('/library')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-blush-border text-xs font-medium text-blush"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-blush-border text-xs font-display font-bold text-blush"
           >
             <Download className="w-3.5 h-3.5" />
             {t('Sao lưu', 'Backup')}
@@ -143,13 +172,13 @@ export const TodayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Smart 1-tap Shift Selector */}
-      <section className="card p-4 space-y-3.5">
+      {/* Smart 1-tap Shift Selector with cute Sun / Sunset / Moon / Tea badges */}
+      <section className="card p-4 sm:p-5 space-y-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Today shift */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink">{t('Ca hôm nay', "Today's shift")}</span>
+              <span className="text-xs font-display font-bold text-ink">{t('Ca hôm nay', "Today's shift")}</span>
               <span className="text-[11px] text-muted">
                 {uiLang === 'en'
                   ? SHIFT_META[shiftContext.effectiveShift].hoursEn
@@ -159,21 +188,25 @@ export const TodayPage: React.FC = () => {
             <div className="grid grid-cols-4 gap-1.5">
               {SHIFT_OPTIONS.map((code) => {
                 const active = (todayRecord?.shift ?? settings.todayShift) === code;
-                const isNight = code === 'K3';
+                const activeCls =
+                  code === 'K3'
+                    ? 'bg-coral-soft border-coral text-coral border-b-2'
+                    : code === 'K1'
+                      ? 'bg-butter-soft border-butter text-butter-deep dark:text-butter border-b-2'
+                      : code === 'K2'
+                        ? 'bg-blush-soft border-blush text-blush border-b-2'
+                        : 'bg-sage-soft border-sage text-sage border-b-2';
                 return (
                   <button
                     key={code}
                     type="button"
                     onClick={() => setTodayShift(code)}
-                    className={`py-2 rounded-xl text-xs font-semibold border transition-colors min-h-[38px] ${
-                      active
-                        ? isNight
-                          ? 'bg-coral-soft border-coral text-coral'
-                          : 'bg-sage text-white border-sage'
-                        : 'bg-subtle border-line text-muted hover:text-ink'
+                    className={`py-2 px-1 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 min-h-[42px] inline-flex items-center justify-center gap-1 ${
+                      active ? activeCls : 'bg-subtle border-line text-muted hover:text-ink'
                     }`}
                   >
-                    {uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}
+                    <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
+                    <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
                   </button>
                 );
               })}
@@ -181,10 +214,10 @@ export const TodayPage: React.FC = () => {
           </div>
 
           {/* Tomorrow shift */}
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink">
-                {t('Ca ngày mai (tự đẩy qua ngày)', "Tomorrow's shift (auto-rollover)")}
+              <span className="text-xs font-display font-bold text-ink">
+                {t('Ca ngày mai', "Tomorrow's shift")}
               </span>
               <span className="text-[11px] text-muted">
                 {uiLang === 'en'
@@ -200,7 +233,7 @@ export const TodayPage: React.FC = () => {
                     key={code}
                     type="button"
                     onClick={() => setTomorrowShift(code)}
-                    className={`py-2 rounded-xl text-xs font-semibold border transition-colors min-h-[38px] ${
+                    className={`py-2 px-1 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 min-h-[42px] inline-flex items-center justify-center gap-1 ${
                       active
                         ? code === 'K3'
                           ? 'bg-coral-soft border-coral-border text-coral'
@@ -208,7 +241,8 @@ export const TodayPage: React.FC = () => {
                         : 'bg-subtle border-line text-muted hover:text-ink'
                     }`}
                   >
-                    {uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}
+                    <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
+                    <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
                   </button>
                 );
               })}
@@ -216,9 +250,9 @@ export const TodayPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tomorrow prep banner */}
+        {/* Tomorrow 1-line preparation banner */}
         <div
-          className={`rounded-xl px-3.5 py-2.5 text-xs leading-relaxed border ${
+          className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
             shiftContext.tomorrowBanner.tone === 'coral'
               ? 'bg-coral-soft border-coral-border text-coral'
               : shiftContext.tomorrowBanner.tone === 'blush'
@@ -231,24 +265,28 @@ export const TodayPage: React.FC = () => {
 
         {/* K3 / Post-K3 recovery note */}
         {shiftContext.recoveryNote && (
-          <div className="rounded-xl px-3.5 py-2.5 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral flex items-start gap-2">
-            {isK3 ? <MoonStar className="w-4 h-4 shrink-0 mt-0.5" /> : <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />}
+          <div className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral flex items-start gap-2">
+            {isK3 ? <MoonStar className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} /> : <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />}
             <span>{shiftContext.recoveryNote}</span>
           </div>
         )}
       </section>
 
-      {/* Primary Hero Card */}
+      {/* Primary Cozy Hero Card with Growing Sprout + Daily Progress Bar + Celebration Sparks */}
       <section
-        className={`card p-5 space-y-4 ${
+        className={`card relative overflow-hidden p-5 space-y-4 ${
           isK3 ? 'border-coral-border' : currentDayType === 'B' ? 'border-blush-border' : 'border-sage-border'
         }`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+        <CelebrationSparks active={celebrating} />
+
+        <div className="flex items-start gap-4">
+          <SproutProgressArt percent={progressPct} className="w-16 h-16 shrink-0" />
+
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-display font-bold border ${
                   isK3
                     ? 'bg-coral-soft text-coral border-coral-border'
                     : currentDayType === 'A'
@@ -256,79 +294,91 @@ export const TodayPage: React.FC = () => {
                       : 'bg-blush-soft text-blush border-blush-border'
                 }`}
               >
+                <ShiftBadgeIcon shift={shiftContext.effectiveShift} className="w-3.5 h-3.5" />
                 {isK3
-                  ? t('Ca đêm K3 · Bảo dưỡng 15–20p', 'Night Shift K3 · 15–20m Maintenance')
+                  ? t('Ca đêm K3 · 15–20p', 'Night K3 · 15–20m')
                   : t(
                       `Ngày ${currentDayType} · ${shiftContext.totalMinutes} phút`,
                       `Day ${currentDayType} · ${shiftContext.totalMinutes} min`
                     )}
               </span>
-              <span className="text-xs text-muted">
-                {t('Khung gợi ý', 'Best window')}: {shiftContext.recommendedWindow}
-              </span>
-            </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-ink pt-0.5">
-              {isAllDone
-                ? t('Hôm nay bạn đã hoàn thành toàn bộ chặng học', "You've completed all study steps today")
-                : nextStep
-                  ? `${t('Bài tiếp theo', 'Up next')}: ${nextStep.title}`
-                  : t('Sẵn sàng vào phiên học hôm nay', "Ready for today's study session")}
-            </h2>
-            <p className="text-sm text-muted max-w-[60ch]">
-              {isAllDone
-                ? t(
-                    'Nghỉ ngơi thật tốt để giữ sức cho ca ngày mai. Nếu muốn, bạn vẫn có thể ôn thêm Sổ lỗi sai.',
-                    'Rest well for tomorrow’s shift. You can still do a quick 2-minute Error Log review if you like.'
-                  )
-                : nextStep?.subtitle}
-            </p>
-          </div>
-
-          {!isK3 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl bg-subtle p-0.5 border border-line">
-                {(['A', 'B'] as const).map((dt) => (
-                  <button
-                    key={dt}
-                    type="button"
-                    onClick={() => setTodayDayType(dt)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                      currentDayType === dt
-                        ? dt === 'A'
-                          ? 'bg-sage text-white'
-                          : 'bg-blush text-white'
-                        : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    {t(`Ngày ${dt}`, `Day ${dt}`)}
-                  </button>
-                ))}
-              </div>
-
-              {shiftContext.effectiveShift === 'OFF' && (
-                <button
-                  type="button"
-                  onClick={toggleDeepMode}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
-                    todayRecord?.deepMode
-                      ? 'bg-sage-soft border-sage text-sage'
-                      : 'bg-surface border-line text-muted hover:text-ink'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t(
-                    `Học sâu 60p: ${todayRecord?.deepMode ? 'Bật' : 'Tắt'}`,
-                    `Deep 60m: ${todayRecord?.deepMode ? 'On' : 'Off'}`
-                  )}
-                </button>
+              {!isK3 && (
+                <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line">
+                  {(['A', 'B'] as const).map((dt) => (
+                    <button
+                      key={dt}
+                      type="button"
+                      onClick={() => setTodayDayType(dt)}
+                      className={`px-3 py-1 rounded-full text-xs font-display font-bold transition-colors ${
+                        currentDayType === dt
+                          ? dt === 'A'
+                            ? 'bg-sage text-white'
+                            : 'bg-blush text-white'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {t(`Ngày ${dt}`, `Day ${dt}`)}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-          )}
+
+            <h2 className="text-lg sm:text-xl font-extrabold text-ink leading-snug">
+              {isAllDone
+                ? t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s session is complete!')
+                : isK3
+                  ? t('Ca đêm nhẹ nhàng thôi, ôn thẻ cũ rồi nghỉ nhé', 'Take it easy on K3 — review due cards, then rest')
+                  : nextStep
+                    ? nextStep.title
+                    : t('Sẵn sàng vào phiên học hôm nay', "Ready for today's study session")}
+            </h2>
+            <p className="text-xs text-muted">
+              {t('Khung gợi ý', 'Best window')}: <span className="font-medium text-ink/85">{shiftContext.recommendedWindow}</span>
+            </p>
+          </div>
         </div>
 
-        {/* Single Primary CTA + Quick Warmup */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        {/* Full rounded progress bar for today's sprout */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-muted">{sproutCaption}</span>
+            <span className="font-display font-extrabold text-sage">
+              {completedStepsCount}/{totalSteps} ({progressPct}%)
+            </span>
+          </div>
+          <div className="progress-track">
+            <div
+              className={isK3 ? 'progress-fill-blush' : 'progress-fill-sage'}
+              style={{ width: `${Math.max(progressPct > 0 ? 8 : 0, progressPct)}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Day Off Deep 60m switch */}
+        {!isK3 && shiftContext.effectiveShift === 'OFF' && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={toggleDeepMode}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold border transition-all active:scale-95 ${
+                todayRecord?.deepMode
+                  ? 'bg-sage-soft border-sage text-sage'
+                  : 'bg-subtle border-line text-muted hover:text-ink'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {t(
+                `Học sâu 60p: ${todayRecord?.deepMode ? 'Đang bật' : 'Tắt'}`,
+                `Deep 60m: ${todayRecord?.deepMode ? 'On' : 'Off'}`
+              )}
+            </button>
+          </div>
+        )}
+
+        {/* Primary CTA + Quick Warmup */}
+        <div className="flex flex-wrap items-center gap-2.5">
           {nextStep && (
             <button
               type="button"
@@ -340,105 +390,123 @@ export const TodayPage: React.FC = () => {
                   ? t('Ôn lại chặng đầu', 'Review from step 1')
                   : t('Học tiếp bài hôm nay', "Continue today's lesson")}
               </span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
             </button>
           )}
           <button
             type="button"
             onClick={() => {
-              startTimer(2, t('Ôn nhanh Sổ lỗi sai', '2-Min Error Warmup'));
+              startTimer(2, t('Khởi động 2 phút nhé', '2-Min Error Warmup'));
               setWarmupOpen(true);
             }}
-            className="btn-secondary py-3 px-4 text-sm border-blush-border text-blush bg-blush-soft/60 hover:bg-blush-soft"
+            className="btn-secondary py-3 px-4 text-sm border-blush-border text-blush bg-blush-soft/75 hover:bg-blush-soft"
           >
-            {t(`Ôn lỗi 2p (${errorCount})`, `2m Warmup (${errorCount})`)}
+            <Sparkles className="w-4 h-4" strokeWidth={2} />
+            {t(`Khởi động 2 phút (${errorCount})`, `2m Warmup (${errorCount})`)}
           </button>
         </div>
 
-        {/* Situational indicators */}
-        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center sm:text-left">
+        {/* 3 Pastel Situational Pills */}
+        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line">
           <button
             type="button"
             onClick={() => navigate('/vocab')}
-            className="rounded-xl bg-subtle px-3 py-2 hover:bg-sage-soft/50 transition-colors"
+            className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-sage-soft/60 transition-colors flex flex-col gap-1"
           >
-            <div className="text-xs text-muted">{t('Thẻ đến hạn', 'Due cards')}</div>
-            <div className={`text-sm font-bold mt-0.5 ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
-              {dueVocabCount} {t('thẻ', 'due')} {isK3 ? t('· 0 mới', '· 0 new') : ''}
+            <span className="w-7 h-7 rounded-full bg-sage-soft text-sage flex items-center justify-center">
+              <Layers className="w-3.5 h-3.5" strokeWidth={2} />
+            </span>
+            <div className="text-[11px] text-muted">{t('Thẻ đến hạn', 'Due cards')}</div>
+            <div className={`text-xs sm:text-sm font-display font-extrabold ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
+              {dueVocabCount} {t('thẻ', 'due')} {isK3 ? '· 0' : ''}
             </div>
           </button>
+
           <button
             type="button"
             onClick={() => navigate('/grammar')}
-            className="rounded-xl bg-subtle px-3 py-2 hover:bg-coral-soft/50 transition-colors"
+            className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-butter-soft/70 transition-colors flex flex-col gap-1"
           >
-            <div className="text-xs text-muted">{t('Unit cần ưu tiên', 'Weak units')}</div>
-            <div className={`text-sm font-bold mt-0.5 ${weakGrammarCount > 0 ? 'text-coral' : 'text-sage'}`}>
+            <span className="w-7 h-7 rounded-full bg-butter-soft text-butter-deep dark:text-butter flex items-center justify-center">
+              <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
+            </span>
+            <div className="text-[11px] text-muted">{t('Ngữ pháp yếu', 'Weak units')}</div>
+            <div className={`text-xs sm:text-sm font-display font-extrabold ${weakGrammarCount > 0 ? 'text-coral' : 'text-sage'}`}>
               {weakGrammarCount > 0
                 ? t(`${weakGrammarCount} mục đỏ`, `${weakGrammarCount} flagged`)
                 : settings.diagnosticCompleted
-                  ? t('Ổn định', 'On track')
-                  : t('Chưa test', 'Not tested')}
+                  ? t('Ổn định', 'Steady')
+                  : t('Chưa test', 'Untested')}
             </div>
           </button>
+
           <button
             type="button"
             onClick={() => navigate('/errors')}
-            className="rounded-xl bg-subtle px-3 py-2 hover:bg-blush-soft/50 transition-colors"
+            className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-coral-soft/60 transition-colors flex flex-col gap-1"
           >
-            <div className="text-xs text-muted">{t('Sổ lỗi sai', 'Error Log')}</div>
-            <div className="text-sm font-bold text-blush mt-0.5">
+            <span className="w-7 h-7 rounded-full bg-coral-soft text-coral flex items-center justify-center">
+              <AlertCircle className="w-3.5 h-3.5" strokeWidth={2} />
+            </span>
+            <div className="text-[11px] text-muted">{t('Sổ lỗi sai', 'Error Log')}</div>
+            <div className="text-xs sm:text-sm font-display font-extrabold text-blush">
               {errorCount} {t('mục', 'items')}
             </div>
           </button>
         </div>
       </section>
 
-      {/* Sequential Daily Study Steps */}
+      {/* Sequential Daily Study Steps with tactile checkboxes */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-sm font-extrabold text-ink">
             {t(
-              `Trình tự học hôm nay (${shiftContext.totalMinutes} phút)`,
-              `Today's study sequence (${shiftContext.totalMinutes} min)`
+              `Kế hoạch hôm nay (${shiftContext.totalMinutes} phút)`,
+              `Today's gentle plan (${shiftContext.totalMinutes} min)`
             )}
           </h2>
-          <span className="text-xs text-muted">
-            {t('Chạm dấu tròn để tick xong dưới 10 giây', 'Tap circle to check off in under 10s')}
-          </span>
+          <span className="text-xs text-muted">{t('Tick nhanh dưới 10 giây', 'Tap to check off')}</span>
         </div>
 
         <div className="space-y-2.5">
           {shiftContext.steps.map((step) => {
             const done = completedIds.includes(step.id);
             const isNext = !isAllDone && nextStep?.id === step.id;
+            const accentPill =
+              step.accent === 'blush'
+                ? 'bg-blush-soft text-blush'
+                : step.accent === 'coral'
+                  ? 'bg-coral-soft text-coral'
+                  : 'bg-sage-soft text-sage';
             return (
               <div
                 key={step.id}
-                className={`card p-3.5 sm:p-4 flex items-start gap-3 transition-colors ${
+                className={`card p-3.5 sm:p-4 flex items-start gap-3 transition-all ${
                   done ? 'bg-sage-soft/45 border-sage-border' : isNext ? 'border-sage' : 'border-line'
                 }`}
               >
                 <button
                   type="button"
-                  onClick={() => toggleStepCompleted(step.id, step.minutes)}
-                  className="mt-0.5 shrink-0 text-sage hover:opacity-80"
+                  onClick={() => handleToggleStep(step.id, step.minutes)}
+                  className={`mt-0.5 shrink-0 transition-transform active:scale-90 ${
+                    poppedStepId === step.id ? 'animate-cozy-pop' : ''
+                  }`}
                   aria-label={done ? `Uncheck ${step.title}` : `Check ${step.title}`}
                 >
                   {done ? (
-                    <CheckCircle2 className="w-6 h-6 text-sage" />
+                    <CheckCircle2 className="w-6 h-6 text-sage" strokeWidth={2.2} />
                   ) : (
-                    <Circle className="w-6 h-6 text-line hover:text-sage" />
+                    <Circle className="w-6 h-6 text-line hover:text-sage" strokeWidth={2} />
                   )}
                 </button>
 
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-subtle text-muted">
+                    <span className={`font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full ${accentPill}`}>
                       {step.order}. {step.minutes}
                       {t('p', 'm')}
                     </span>
-                    <h3 className={`text-sm sm:text-[15px] font-semibold ${done ? 'line-through text-muted' : 'text-ink'}`}>
+                    <h3 className={`text-sm sm:text-[15px] font-bold ${done ? 'line-through text-muted' : 'text-ink'}`}>
                       {step.title}
                     </h3>
                   </div>
@@ -448,9 +516,9 @@ export const TodayPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => launchStep(step)}
-                  className={`shrink-0 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                  className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 ${
                     isNext
-                      ? 'bg-sage text-white border-sage'
+                      ? 'bg-sage text-white border-sage border-b-2 border-b-sage-deep'
                       : 'bg-surface border-line text-ink hover:border-sage'
                   }`}
                 >
@@ -462,46 +530,8 @@ export const TodayPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Quiet Focus Timer Control */}
-      <section className="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-sage-soft border border-sage-border text-sage flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xs text-muted">{timer.label}</div>
-            <div className="font-mono text-xl font-bold text-ink tracking-tight">
-              {formatClock(timer.remainingSeconds)}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[2, 10, 13, 15, 20].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => adjustTimerMinutes(m)}
-              className="px-2.5 py-1.5 rounded-lg bg-subtle border border-line text-xs font-mono text-muted hover:text-ink"
-            >
-              {m}
-              {t('p', 'm')}
-            </button>
-          ))}
-          <button type="button" onClick={toggleTimer} className="btn-primary py-1.5 px-3 text-xs">
-            {timer.running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {timer.running ? t('Dừng', 'Pause') : t('Chạy', 'Start')}
-          </button>
-          <button
-            type="button"
-            onClick={resetTimer}
-            className="btn-secondary py-1.5 px-2.5 text-xs"
-            aria-label="Reset timer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </section>
+      {/* Circular Progress Ring Focus Timer */}
+      <CircularFocusTimer />
 
       {/* Contextual Quick-Launch External Links */}
       <QuickLinksStrip

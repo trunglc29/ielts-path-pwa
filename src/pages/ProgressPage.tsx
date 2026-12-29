@@ -381,9 +381,9 @@ export const ProgressPage: React.FC = () => {
             {t('Lộ trình & Tiến độ', 'Roadmap & Progress')}
           </h1>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blush-soft border border-blush-border text-xs font-semibold text-blush">
-          <Flame className="w-4 h-4" />
-          {t(`Streak hiện tại: ${streak} ngày`, `Current streak: ${streak} days`)}
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-bold text-butter-deep dark:text-butter">
+          <Flame className="w-4 h-4" strokeWidth={2.2} />
+          {t(`Chuỗi ${streak} ngày`, `Current streak: ${streak} days`)}
         </span>
       </div>
 
@@ -447,16 +447,16 @@ export const ProgressPage: React.FC = () => {
               </div>
               <div className="text-[11px] text-muted truncate">{st.sub}</div>
               {!st.unlocked ? (
-                <div className="space-y-0.5">
-                  <div className="h-1.5 rounded-full bg-surface overflow-hidden border border-line">
-                    <div className="h-full bg-blush rounded-full" style={{ width: `${Math.max(5, st.pct)}%` }} />
+                <div className="space-y-1">
+                  <div className="h-2.5 rounded-full bg-surface overflow-hidden border border-line">
+                    <div className="progress-fill-blush" style={{ width: `${Math.max(8, st.pct)}%` }} />
                   </div>
-                  <div className="text-[10px] font-mono text-blush">
+                  <div className="text-[10px] font-display font-bold text-blush">
                     {t('Đang khóa', 'Locked')} · {st.pct}%
                   </div>
                 </div>
               ) : (
-                <div className="text-[10px] font-semibold text-sage">{t('Đang mở', 'Active')}</div>
+                <div className="text-[10px] font-display font-bold text-sage">{t('Đang mở', 'Active')}</div>
               )}
             </button>
           );
@@ -476,31 +476,31 @@ export const ProgressPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
+            <div className="rounded-2xl bg-subtle p-3.5 border border-line space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="font-medium text-ink">4000 Words (Book 1)</span>
-                <span className="font-mono text-sage">
+                <span className="font-display font-bold text-ink">4000 Words (Book 1)</span>
+                <span className="font-display font-extrabold text-sage">
                   {stage1Metrics.vocabLearned}/{stage1Metrics.vocabTotal}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
+              <div className="progress-track">
                 <div
-                  className="h-full bg-sage rounded-full"
+                  className="progress-fill-sage"
                   style={{ width: `${levelGate.stage2Requirements.vocabBook1Pct}%` }}
                 />
               </div>
             </div>
 
-            <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
+            <div className="rounded-2xl bg-subtle p-3.5 border border-line space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="font-medium text-ink">Grammar lõi (4 nhóm)</span>
-                <span className="font-mono text-sage">
+                <span className="font-display font-bold text-ink">Grammar lõi (4 nhóm)</span>
+                <span className="font-display font-extrabold text-sage">
                   {levelGate.stage2Requirements.grammarGroupsDone}/{levelGate.stage2Requirements.grammarGroupsTotal}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
+              <div className="progress-track">
                 <div
-                  className="h-full bg-sage rounded-full"
+                  className="progress-fill-sage"
                   style={{
                     width: `${Math.round(
                       (levelGate.stage2Requirements.grammarGroupsDone / levelGate.stage2Requirements.grammarGroupsTotal) *
@@ -511,16 +511,16 @@ export const ProgressPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-xl bg-subtle p-3 border border-line space-y-1.5">
+            <div className="rounded-2xl bg-subtle p-3.5 border border-line space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="font-medium text-ink">Chuỗi ngày học</span>
-                <span className="font-mono text-blush">
-                  {levelGate.stage2Requirements.studyDaysCount}/21 ngày
+                <span className="font-display font-bold text-ink">{t('Chuỗi ngày học', 'Study days')}</span>
+                <span className="font-display font-extrabold text-butter-deep dark:text-butter">
+                  {levelGate.stage2Requirements.studyDaysCount}/21
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-surface overflow-hidden border border-line">
+              <div className="progress-track">
                 <div
-                  className="h-full bg-blush rounded-full"
+                  className="progress-fill-butter"
                   style={{ width: `${Math.min(100, Math.round((levelGate.stage2Requirements.studyDaysCount / 21) * 100))}%` }}
                 />
               </div>

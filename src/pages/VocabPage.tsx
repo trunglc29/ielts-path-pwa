@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   BookMarked,
-  Check,
   EyeOff,
   Keyboard,
   Lock,
@@ -16,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
+import { CozyDoneSticker, RibbonLockSticker } from '../components/CozyArt';
 import type { VocabCard } from '../types/models';
 import { calculateSm2, previewIntervalLabel, type Sm2Rating } from '../utils/sm2';
 import { speakText } from '../utils/tts';
@@ -198,19 +198,19 @@ export const VocabPage: React.FC = () => {
         <div>
           <p className="text-xs text-muted">
             {settings.activeTrack === 'en-ielts'
-              ? t('4000 Essential English Words · Thuật toán SM-2', '4000 Essential English Words · SM-2 Spaced Repetition')
+              ? t('4000 Essential English Words · Lặp lại ngắt quãng SM-2', '4000 Essential English Words · SM-2 Spaced Repetition')
               : t('Từ vựng Tiếng Trung HSK · Thuật toán SM-2', 'Chinese HSK Vocabulary · SM-2 Spaced Repetition')}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Từ vựng SRS', 'SRS Vocabulary')}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">{t('Từ vựng SRS', 'SRS Vocabulary')}</h1>
         </div>
 
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setShowList((v) => !v)} className="btn-secondary text-xs py-2">
-            <BookMarked className="w-3.5 h-3.5" />
+            <BookMarked className="w-3.5 h-3.5" strokeWidth={2} />
             {showList ? t('Quay lại học thẻ', 'Back to study') : t(`Danh sách (${stats.total})`, `Word list (${stats.total})`)}
           </button>
           <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-2">
-            <Upload className="w-3.5 h-3.5" />
+            <Upload className="w-3.5 h-3.5" strokeWidth={2} />
             {t('Nạp Anki/CSV', 'Import Anki/CSV')}
           </button>
         </div>
@@ -218,12 +218,12 @@ export const VocabPage: React.FC = () => {
 
       {/* K3 Night Shift Guard */}
       {isK3 && (
-        <div className="rounded-xl bg-coral-soft border border-coral-border px-4 py-3 text-xs sm:text-sm text-coral flex items-start gap-2.5">
-          <MoonStar className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="rounded-3xl bg-coral-soft border border-coral-border px-4 py-3 text-xs sm:text-sm text-coral flex items-start gap-2.5 shadow-cozy">
+          <MoonStar className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
           <span>
             {t(
-              'Đang ở Ca đêm K3: từ mới hôm nay tự động khóa về 0 ở mọi giai đoạn. Bạn chỉ cần ôn các thẻ đến hạn để giữ trí nhớ và duy trì Streak.',
-              'Night Shift K3 active: new words are locked to 0 at every stage. Review due cards only to maintain memory and keep your Streak.'
+              'Ca đêm nhẹ nhàng thôi — từ mới hôm nay khóa về 0 ở mọi giai đoạn. Chỉ ôn thẻ đến hạn rồi nghỉ nhé.',
+              'Night Shift K3 active — new words are locked to 0 at every stage. Review due cards only, then rest.'
             )}
           </span>
         </div>
@@ -232,7 +232,7 @@ export const VocabPage: React.FC = () => {
       {/* Book Switcher & Unit Filter */}
       <section className="card p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-subtle p-1 border border-line">
+          <div className="inline-flex rounded-full bg-subtle p-1 border border-line">
             {[1, 2].map((b) => {
               const active = selectedBook === b;
               const locked = b === 2 && book2Locked;
@@ -245,30 +245,30 @@ export const VocabPage: React.FC = () => {
                     setSelectedUnit('all');
                     resetCardUI();
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition-colors ${
                     active ? 'bg-sage text-white' : 'text-muted hover:text-ink'
                   }`}
                 >
                   {locked && <Lock className="w-3 h-3" />}
-                  Book {b} (30 Units)
+                  Book {b}
                 </button>
               );
             })}
           </div>
 
-          <div className="inline-flex rounded-xl bg-subtle p-1 border border-line">
+          <div className="inline-flex rounded-full bg-subtle p-1 border border-line">
             <button
               type="button"
               onClick={() => {
                 setStudyMode('flip');
                 resetCardUI();
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                studyMode === 'flip' ? 'bg-surface text-ink border border-line' : 'text-muted'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold ${
+                studyMode === 'flip' ? 'bg-surface text-sage border border-sage-border' : 'text-muted'
               }`}
             >
-              <RotateCw className="w-3.5 h-3.5" />
-              {t('Lật thẻ', 'Flip card')}
+              <RotateCw className="w-3.5 h-3.5" strokeWidth={2} />
+              {t('Lật thẻ 3D', '3D Flip')}
             </button>
             <button
               type="button"
@@ -276,18 +276,18 @@ export const VocabPage: React.FC = () => {
                 setStudyMode('type');
                 resetCardUI();
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                studyMode === 'type' ? 'bg-surface text-ink border border-line' : 'text-muted'
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold ${
+                studyMode === 'type' ? 'bg-surface text-sage border border-sage-border' : 'text-muted'
               }`}
             >
-              <Keyboard className="w-3.5 h-3.5" />
-              {t('Gõ chính tả', 'Type spelling')}
+              <Keyboard className="w-3.5 h-3.5" strokeWidth={2} />
+              {t('Gõ chính tả', 'Spelling')}
             </button>
           </div>
         </div>
 
         {/* Unit pills + quota */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -295,7 +295,7 @@ export const VocabPage: React.FC = () => {
                 setSelectedUnit('all');
                 resetCardUI();
               }}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+              className={`px-3 py-1 rounded-full text-xs font-display font-bold border ${
                 selectedUnit === 'all' ? 'bg-sage-soft border-sage-border text-sage' : 'bg-subtle border-line text-muted'
               }`}
             >
@@ -309,7 +309,7 @@ export const VocabPage: React.FC = () => {
                   setSelectedUnit(u);
                   resetCardUI();
                 }}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+                className={`px-3 py-1 rounded-full text-xs font-display font-bold border ${
                   selectedUnit === u ? 'bg-sage-soft border-sage-border text-sage' : 'bg-subtle border-line text-muted'
                 }`}
               >
@@ -319,7 +319,7 @@ export const VocabPage: React.FC = () => {
           </div>
 
           <div className="text-xs text-muted">
-            {t('Đến hạn', 'Due')}: <strong className="text-coral">{stats.due}</strong> · {t('Mới hôm nay', 'New today')}:{' '}
+            {t('Đến hạn', 'Due')}: <strong className="text-coral">{stats.due}</strong> · {t('Mới', 'New')}:{' '}
             <strong className="text-sage">
               {newUsedToday}/{isK3 ? 0 : settings.dailyNewLimit}
             </strong>{' '}
@@ -328,20 +328,17 @@ export const VocabPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Book 2 Locked State */}
+      {/* Book 2 Locked State with cozy Ribbon sticker */}
       {selectedBook === 2 && book2Locked && !showList && (
         <section className="card p-6 text-center space-y-3 border-blush-border bg-blush-soft/35">
-          <Lock className="w-7 h-7 text-blush mx-auto" />
-          <h2 className="text-base font-semibold text-ink">
-            {t(
-              'Book 2 tạm khóa từ mới cho đến khi hoàn thành Book 1',
-              'Book 2 new cards stay locked until Book 1 is completed'
-            )}
+          <RibbonLockSticker className="w-16 h-16 mx-auto" />
+          <h2 className="text-base font-extrabold text-ink">
+            {t('Book 2 đang buộc nơ chờ bạn xong Book 1', 'Book 2 is ribbon-wrapped until Book 1 finishes')}
           </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
             {t(
-              `Hiện bạn đã học ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} từ đang nạp trong Book 1. Hoàn thành gọn Book 1 giúp tránh quá tải thẻ đến hạn.`,
-              `You have learned ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} active Book 1 words. Finishing Book 1 first prevents review overload.`
+              `Bạn đã học ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} từ đang nạp trong Book 1. Học gọn Book 1 trước giúp thẻ ôn không bị dồn nhé.`,
+              `You have learned ${book1Cards.filter((c) => !c.isNew && !c.suspended).length}/${book1Cards.filter((c) => !c.suspended).length} active Book 1 words. Finishing Book 1 keeps daily reviews light.`
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -360,11 +357,11 @@ export const VocabPage: React.FC = () => {
         </section>
       )}
 
-      {/* Word List OR Study Card */}
+      {/* Word List OR 3D Flashcard Study Area */}
       {showList ? (
         <section className="card overflow-hidden">
           <div className="px-4 py-3 border-b border-line flex items-center justify-between bg-subtle/60">
-            <span className="text-xs font-semibold text-ink">
+            <span className="text-xs font-display font-bold text-ink">
               Book {selectedBook} ({allCards.filter((c) => c.book === selectedBook).length} {t('từ', 'words')})
             </span>
             <span className="text-xs text-muted">
@@ -383,32 +380,31 @@ export const VocabPage: React.FC = () => {
                         {card.word}
                       </span>
                       <span className="font-mono text-xs text-muted">{card.pronunciation}</span>
-                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-subtle text-muted">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-subtle text-muted">
                         U{card.unit} · {card.pos}
                       </span>
                       {!card.isNew && !card.suspended && (
-                        <span className="text-[11px] text-sage">
+                        <span className="text-[11px] text-sage font-medium">
                           {t('Ôn tiếp', 'Next')}: {card.dueDate}
                         </span>
                       )}
                     </div>
-                    {/* Vietnamese meaning always preserved */}
                     <p className="text-xs text-muted mt-0.5 truncate">{card.meaningVi}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => speakText(card.word, { lang: ttsLang })}
-                      className="p-1.5 rounded-lg bg-subtle text-muted hover:text-sage"
+                      className="p-2 rounded-full bg-sage-soft text-sage hover:opacity-85"
                       aria-label={`Listen to ${card.word}`}
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
+                      <Volume2 className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
                     {card.suspended ? (
                       <button
                         type="button"
                         onClick={() => handleUnsuspend(card)}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-sage-soft text-sage font-medium"
+                        className="text-xs px-3 py-1 rounded-full bg-sage-soft text-sage font-display font-bold"
                       >
                         {t('Khôi phục', 'Restore')}
                       </button>
@@ -416,7 +412,7 @@ export const VocabPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => db.vocabCards.update(card.id, { suspended: true })}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-subtle text-muted hover:text-coral"
+                        className="text-xs px-3 py-1 rounded-full bg-subtle text-muted hover:text-coral font-display font-bold"
                       >
                         {t('Ẩn', 'Suspend')}
                       </button>
@@ -424,40 +420,30 @@ export const VocabPage: React.FC = () => {
                   </div>
                 </div>
               ))}
-            {allCards.filter((c) => c.book === selectedBook).length === 0 && (
-              <div className="p-6 text-center text-sm text-muted">
-                {t(
-                  `Chưa có từ trong Book ${selectedBook}. Vào Kho nội dung để nạp file CSV/TSV xuất từ Anki.`,
-                  `No words in Book ${selectedBook} yet. Open Library to import Anki CSV/TSV files.`
-                )}
-              </div>
-            )}
           </div>
         </section>
       ) : !(selectedBook === 2 && book2Locked) && !currentCard ? (
         <section className="card p-7 text-center space-y-3">
-          <div className="w-11 h-11 rounded-2xl bg-sage-soft border border-sage-border text-sage flex items-center justify-center mx-auto">
-            <Check className="w-5 h-5" />
-          </div>
-          <h2 className="text-lg font-bold text-ink">
+          <CozyDoneSticker className="w-16 h-16 mx-auto" />
+          <h2 className="text-lg font-extrabold text-ink">
             {stats.total === 0
               ? t(`Chưa có thẻ nào trong Book ${selectedBook}`, `No cards in Book ${selectedBook} yet`)
-              : t('Đã xong toàn bộ thẻ cần học hôm nay', 'All cards for today are done')}
+              : t('Xong hết thẻ hôm nay rồi!', 'All cards for today are done!')}
           </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
             {stats.total === 0
               ? t(
                   'Mở mục Kho nội dung để nạp nhanh hàng trăm từ từ file Anki (.txt/.csv) chỉ trong vài giây.',
-                  'Open Library to import hundreds of cards from Anki (.txt/.csv) in seconds.'
+                  'Open Library to import cards from Anki (.txt/.csv) in seconds.'
                 )
               : isK3
                 ? t(
-                    'Không còn thẻ đến hạn trong ca đêm K3. Chuyển sang bước nghe nhẹ hoặc nghỉ ngơi giữ sức.',
-                    'No more due cards on night shift K3. Switch to light listening or rest.'
+                    'Không còn thẻ đến hạn trong ca đêm K3. Nghe nhẹ thả lỏng hoặc nghỉ ngơi giữ sức nhé.',
+                    'No more due cards on K3. Relax with light listening or rest well.'
                   )
                 : t(
-                    `Bạn đã xử lý xong các thẻ đến hạn và hạn mức ${settings.dailyNewLimit} từ mới hôm nay.`,
-                    `You finished all due reviews and your daily limit of ${settings.dailyNewLimit} new words.`
+                    `Bạn đã hoàn thành toàn bộ thẻ đến hạn và hạn mức ${settings.dailyNewLimit} từ mới hôm nay.`,
+                    `You finished all due cards and your ${settings.dailyNewLimit}-word daily goal.`
                   )}
           </p>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
@@ -467,7 +453,7 @@ export const VocabPage: React.FC = () => {
                 onClick={() => updateSettings({ dailyNewLimit: settings.dailyNewLimit + 5 })}
                 className="btn-secondary text-xs"
               >
-                {t('Mở thêm +5 từ mới hôm nay', 'Add +5 new words today')}
+                {t('Mở thêm +5 từ mới nhé', 'Add +5 new words')}
               </button>
             )}
             <button type="button" onClick={() => navigate('/library')} className="btn-primary text-xs">
@@ -476,81 +462,218 @@ export const VocabPage: React.FC = () => {
           </div>
         </section>
       ) : !(selectedBook === 2 && book2Locked) && currentCard ? (
-        <section className="card p-5 sm:p-6 space-y-5">
-          {/* Card top meta */}
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2.5 py-0.5 rounded-full font-medium border ${
-                  currentCard.isNew
-                    ? 'bg-blush-soft text-blush border-blush-border'
-                    : 'bg-coral-soft text-coral border-coral-border'
-                }`}
-              >
-                {currentCard.isNew ? t('Từ mới', 'New') : t('Đến hạn ôn', 'Due review')}
-              </span>
-              <span className="text-muted">
-                Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('thẻ còn', 'left')}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSuspend}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-subtle border border-line text-muted hover:text-coral hover:border-coral-border transition-colors"
-              title={t('Ẩn từ đã biết (phím tắt @ trên PC)', 'Suspend known word (@ shortcut on PC)')}
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              <span>{t('Ẩn đã biết', 'Suspend')}</span>
-              <span className="hidden sm:inline font-mono text-[11px] opacity-75">(@)</span>
-            </button>
-          </div>
-
-          {/* Front of card */}
+        <div className="space-y-4">
           {studyMode === 'flip' ? (
-            <div className="py-4 text-center space-y-3">
-              <div className="flex items-center justify-center gap-2.5">
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">{currentCard.word}</h2>
-                <button
-                  type="button"
-                  onClick={() => speakText(currentCard.word, { lang: ttsLang })}
-                  className="p-2.5 rounded-xl bg-sage-soft border border-sage-border text-sage hover:opacity-90"
-                  aria-label="Listen to word"
+            /* TRUE 3D FLIP FLASHCARD */
+            <div className="flip-scene">
+              <div className={`flip-card-inner ${revealed ? 'is-flipped' : ''}`}>
+                {/* FRONT FACE */}
+                <section
+                  onClick={() => {
+                    if (!revealed) {
+                      setRevealed(true);
+                      speakText(currentCard.word, { lang: ttsLang });
+                    }
+                  }}
+                  className={`card flip-face p-5 sm:p-7 space-y-5 cursor-pointer select-none ${
+                    revealed ? 'pointer-events-none' : ''
+                  }`}
                 >
-                  <Volume2 className="w-5 h-5" />
-                </button>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-3 py-0.5 rounded-full font-display font-bold border ${
+                          currentCard.isNew
+                            ? 'bg-blush-soft text-blush border-blush-border'
+                            : 'bg-coral-soft text-coral border-coral-border'
+                        }`}
+                      >
+                        {currentCard.isNew ? t('Từ mới', 'New') : t('Đến hạn ôn', 'Due')}
+                      </span>
+                      <span className="text-muted">
+                        Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('còn', 'left')}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSuspend();
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-subtle border border-line text-muted hover:text-coral hover:border-coral-border transition-colors"
+                      title={t('Ẩn từ đã biết (phím tắt @ trên PC)', 'Suspend known word (@ shortcut)')}
+                    >
+                      <EyeOff className="w-3.5 h-3.5" strokeWidth={2} />
+                      <span>{t('Ẩn đã biết', 'Suspend')}</span>
+                      <span className="hidden sm:inline font-mono text-[10px] opacity-75">(@)</span>
+                    </button>
+                  </div>
+
+                  <div className="py-5 text-center space-y-3">
+                    <div className="flex items-center justify-center gap-3">
+                      <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">{currentCard.word}</h2>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakText(currentCard.word, { lang: ttsLang });
+                        }}
+                        className="p-2.5 rounded-full bg-sage-soft border border-sage-border text-sage hover:opacity-90 active:scale-95"
+                        aria-label="Listen to word"
+                      >
+                        <Volume2 className="w-5 h-5" strokeWidth={2} />
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 text-sm text-muted">
+                      <span className="font-mono">{currentCard.pronunciation}</span>
+                      <span>·</span>
+                      <span className="italic">{currentCard.pos}</span>
+                    </div>
+                    {currentCard.scriptExtra?.tone && (
+                      <div className="text-xs text-blush">
+                        {currentCard.scriptExtra.radical} · {currentCard.scriptExtra.tone}
+                      </div>
+                    )}
+                    <p className="text-sm text-muted max-w-lg mx-auto bg-subtle rounded-2xl px-4 py-3 border border-line">
+                      {currentCard.clozeSentence}
+                    </p>
+                  </div>
+
+                  <div className="btn-primary w-full py-3.5 text-sm">
+                    {t('Chạm lật thẻ xem nghĩa nhé', 'Tap card to flip')}{' '}
+                    <span className="hidden sm:inline opacity-80 font-normal">(Space)</span>
+                  </div>
+                </section>
+
+                {/* BACK FACE */}
+                <section
+                  className={`card flip-face flip-face-back absolute inset-0 p-5 sm:p-6 flex flex-col justify-between gap-4 border-sage-border overflow-y-auto ${
+                    !revealed ? 'pointer-events-none' : ''
+                  }`}
+                >
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl font-extrabold text-ink">{currentCard.word}</span>
+                        <span className="font-mono text-xs text-muted">{currentCard.pronunciation}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakText((currentCard.contextSentence || currentCard.example).replace(/\*\*/g, ''), {
+                            lang: ttsLang
+                          })
+                        }
+                        className="p-2 rounded-full bg-sage-soft border border-sage-border text-sage active:scale-95"
+                        aria-label="Listen to example"
+                      >
+                        <Volume2 className="w-4 h-4" strokeWidth={2} />
+                      </button>
+                    </div>
+
+                    <div className="rounded-2xl bg-sage-soft/65 border border-sage-border p-4 space-y-2">
+                      <div className="text-base sm:text-lg font-bold text-ink">{currentCard.meaningVi}</div>
+                      {currentCard.contextSentence ? (
+                        <div className="rounded-xl bg-surface/85 border border-sage-border/70 px-3 py-2 text-sm text-ink leading-relaxed">
+                          <span className="text-[11px] font-display font-bold text-sage block mb-0.5">
+                            {t('Câu ngữ cảnh gốc:', 'Original context sentence:')}
+                          </span>
+                          {currentCard.contextSentence.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+                            part.startsWith('**') && part.endsWith('**') ? (
+                              <strong key={idx} className="text-sage font-bold">
+                                {part.slice(2, -2)}
+                              </strong>
+                            ) : (
+                              <React.Fragment key={idx}>{part}</React.Fragment>
+                            )
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-ink/85 leading-relaxed">{currentCard.example}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 4 Pastel Pill SM-2 Buttons: Again (Coral), Hard (Butter), Good (Sage), Easy (Blush) */}
+                  <div className="grid grid-cols-4 gap-2">
+                    {(
+                      [
+                        {
+                          key: 'again',
+                          label: 'Again',
+                          cls: 'bg-coral-soft border-coral-border border-b-coral text-coral',
+                          shortcut: '1'
+                        },
+                        {
+                          key: 'hard',
+                          label: 'Hard',
+                          cls: 'bg-butter-soft border-butter-border border-b-butter text-butter-deep dark:text-butter',
+                          shortcut: '2'
+                        },
+                        {
+                          key: 'good',
+                          label: 'Good',
+                          cls: 'bg-sage-soft border-sage-border border-b-sage text-sage',
+                          shortcut: '3'
+                        },
+                        {
+                          key: 'easy',
+                          label: 'Easy',
+                          cls: 'bg-blush-soft border-blush-border border-b-blush text-blush',
+                          shortcut: '4'
+                        }
+                      ] as const
+                    ).map((btn) => (
+                      <button
+                        key={btn.key}
+                        type="button"
+                        onClick={() => handleRate(btn.key)}
+                        className={`rounded-2xl border border-b-2 py-2.5 px-1.5 text-center transition-all hover:opacity-95 active:translate-y-[1px] active:scale-[0.97] ${btn.cls}`}
+                      >
+                        <div className="text-xs sm:text-sm font-display font-extrabold">
+                          {btn.label} <span className="hidden sm:inline font-mono text-[10px] opacity-65">({btn.shortcut})</span>
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] opacity-90 mt-0.5 truncate">
+                          {previewIntervalLabel(currentCard, btn.key, uiLang)}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
-              <div className="flex items-center justify-center gap-2 text-sm text-muted">
-                <span className="font-mono">{currentCard.pronunciation}</span>
-                <span>·</span>
-                <span className="italic">{currentCard.pos}</span>
-              </div>
-              {currentCard.scriptExtra?.tone && (
-                <div className="text-xs text-blush">
-                  {currentCard.scriptExtra.radical} · {currentCard.scriptExtra.tone}
-                </div>
-              )}
-              <p className="text-sm text-muted max-w-lg mx-auto bg-subtle rounded-xl px-4 py-2.5 border border-line">
-                {currentCard.clozeSentence}
-              </p>
             </div>
           ) : (
-            <div className="py-2 space-y-4">
-              <div className="text-center space-y-2">
+            /* SPELLING TYPE MODE */
+            <section className="card p-5 sm:p-6 space-y-5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="px-3 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border font-display font-bold">
+                  Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('còn', 'left')}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSuspend}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-subtle border border-line text-muted hover:text-coral"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  {t('Ẩn đã biết', 'Suspend')}
+                </button>
+              </div>
+
+              <div className="py-2 text-center space-y-2.5">
                 <span className="text-xs text-muted">
-                  {t('Nghe & gõ đúng từ vào chỗ trống', 'Listen & type the missing word')}
+                  {t('Nghe & gõ đúng từ vào chỗ trống nhé', 'Listen & type the missing word')}
                 </span>
                 <p className="text-base sm:text-lg font-medium text-ink leading-relaxed">{currentCard.clozeSentence}</p>
-                {/* Vietnamese meaning preserved for clear translation */}
-                <p className="text-sm text-sage font-medium">
+                <p className="text-sm text-sage font-semibold">
                   {t('Nghĩa', 'Meaning (VI)')}: {currentCard.meaningVi} ({currentCard.pos})
                 </p>
                 <button
                   type="button"
                   onClick={() => speakText(currentCard.word, { lang: ttsLang })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sage-soft border border-sage-border text-sage text-xs font-medium"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sage-soft border border-sage-border text-sage text-xs font-display font-bold"
                 >
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-4 h-4" strokeWidth={2} />
                   {t('Nghe gợi ý phát âm', 'Play audio hint')}
                 </button>
               </div>
@@ -572,7 +695,7 @@ export const VocabPage: React.FC = () => {
 
               {typeFeedback !== 'idle' && (
                 <div
-                  className={`max-w-md mx-auto rounded-xl px-3.5 py-2 text-xs font-medium border text-center ${
+                  className={`max-w-md mx-auto rounded-2xl px-3.5 py-2.5 text-xs font-semibold border text-center ${
                     typeFeedback === 'correct'
                       ? 'bg-sage-soft border-sage-border text-sage'
                       : 'bg-coral-soft border-coral-border text-coral'
@@ -583,92 +706,34 @@ export const VocabPage: React.FC = () => {
                     : `Bạn gõ "${typedInput || '(trống)'}" → Đáp án đúng: "${currentCard.word}"`}
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Reveal button or Answer + SM-2 */}
-          {!revealed ? (
-            <button
-              type="button"
-              onClick={() => {
-                setRevealed(true);
-                speakText(currentCard.word, { lang: ttsLang });
-              }}
-              className="w-full py-3.5 rounded-xl bg-sage text-white font-semibold text-sm hover:opacity-95"
-            >
-              {t('Hiện nghĩa & ví dụ', 'Show meaning & example')}{' '}
-              <span className="hidden sm:inline opacity-75 font-normal">({t('Phím Space', 'Space')})</span>
-            </button>
-          ) : (
-            <div className="space-y-4 pt-3 border-t border-line">
-              <div className="rounded-2xl bg-sage-soft/55 border border-sage-border p-4 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1.5">
-                    {/* Always keep Vietnamese translation visible */}
-                    <div className="text-base font-bold text-ink">{currentCard.meaningVi}</div>
-                    {currentCard.contextSentence ? (
-                      <div className="rounded-xl bg-surface/80 border border-sage-border/70 px-3 py-2 text-sm text-ink leading-relaxed">
-                        <span className="text-[11px] font-semibold text-sage block mb-0.5">
-                          {t('Câu ngữ cảnh gốc:', 'Original context sentence:')}
-                        </span>
-                        {currentCard.contextSentence.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-                          part.startsWith('**') && part.endsWith('**') ? (
-                            <strong key={idx} className="text-sage font-bold">
-                              {part.slice(2, -2)}
-                            </strong>
-                          ) : (
-                            <React.Fragment key={idx}>{part}</React.Fragment>
-                          )
-                        )}
+              {revealed && (
+                <div className="grid grid-cols-4 gap-2 pt-2 border-t border-line">
+                  {(
+                    [
+                      { key: 'again', label: 'Again', cls: 'bg-coral-soft border-coral-border border-b-coral text-coral' },
+                      { key: 'hard', label: 'Hard', cls: 'bg-butter-soft border-butter-border border-b-butter text-butter-deep dark:text-butter' },
+                      { key: 'good', label: 'Good', cls: 'bg-sage-soft border-sage-border border-b-sage text-sage' },
+                      { key: 'easy', label: 'Easy', cls: 'bg-blush-soft border-blush-border border-b-blush text-blush' }
+                    ] as const
+                  ).map((btn) => (
+                    <button
+                      key={btn.key}
+                      type="button"
+                      onClick={() => handleRate(btn.key)}
+                      className={`rounded-2xl border border-b-2 py-2.5 px-1.5 text-center transition-all active:scale-95 ${btn.cls}`}
+                    >
+                      <div className="text-xs sm:text-sm font-display font-extrabold">{btn.label}</div>
+                      <div className="text-[10px] opacity-90 mt-0.5 truncate">
+                        {previewIntervalLabel(currentCard, btn.key, uiLang)}
                       </div>
-                    ) : (
-                      <p className="text-sm text-ink/85 leading-relaxed">{currentCard.example}</p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      speakText((currentCard.contextSentence || currentCard.example).replace(/\*\*/g, ''), {
-                        lang: ttsLang
-                      })
-                    }
-                    className="p-2 rounded-lg bg-surface border border-sage-border text-sage shrink-0"
-                    title={t('Nghe câu ví dụ', 'Listen to example')}
-                    aria-label="Listen to example"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
+                    </button>
+                  ))}
                 </div>
-              </div>
-
-              {/* SM-2 Rating Buttons */}
-              <div className="grid grid-cols-4 gap-2">
-                {(
-                  [
-                    { key: 'again', label: 'Again', cls: 'bg-coral-soft border-coral-border text-coral', shortcut: '1' },
-                    { key: 'hard', label: 'Hard', cls: 'bg-blush-soft border-blush-border text-blush', shortcut: '2' },
-                    { key: 'good', label: 'Good', cls: 'bg-sage-soft border-sage-border text-sage', shortcut: '3' },
-                    { key: 'easy', label: 'Easy', cls: 'bg-surface border-line text-ink hover:border-sage', shortcut: '4' }
-                  ] as const
-                ).map((btn) => (
-                  <button
-                    key={btn.key}
-                    type="button"
-                    onClick={() => handleRate(btn.key)}
-                    className={`rounded-xl border py-2.5 px-2 text-center transition-opacity hover:opacity-90 ${btn.cls}`}
-                  >
-                    <div className="text-xs sm:text-sm font-bold">
-                      {btn.label} <span className="hidden sm:inline font-mono text-[10px] opacity-65">({btn.shortcut})</span>
-                    </div>
-                    <div className="text-[11px] opacity-85 mt-0.5 truncate">
-                      {previewIntervalLabel(currentCard, btn.key, uiLang)}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+              )}
+            </section>
           )}
-        </section>
+        </div>
       ) : null}
 
       <QuickLinksStrip

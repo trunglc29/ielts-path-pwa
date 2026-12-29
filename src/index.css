@@ -3,49 +3,73 @@
 @tailwind utilities;
 
 :root {
-  --bg: 250 249 246;
-  --surface: 255 255 255;
-  --surface-subtle: 243 241 235;
-  --border: 232 230 225;
-  --ink: 40 48 43;
-  --ink-muted: 98 110 102;
+  --bg: 252 248 244; /* #FCF8F4 warm planner cream */
+  --surface: 255 255 255; /* #FFFFFF crisp paper sheet */
+  --surface-subtle: 247 241 235; /* #F7F1EB soft warm inset */
+  --border: 236 229 223; /* #ECE5DF warm hairline */
+  --ink: 42 50 45; /* #2A322D readable deep ink (>= 11:1 on white) */
+  --ink-muted: 96 108 100; /* #606C64 (>= 5.1:1 on white) */
 
-  --sage: 78 126 99;
-  --sage-soft: 235 243 238;
-  --sage-border: 198 221 208;
+  --sage: 78 126 99; /* #4E7E63 */
+  --sage-deep: 60 102 78; /* #3C664E tactile button base */
+  --sage-soft: 233 243 236; /* #E9F3EC */
+  --sage-border: 196 220 205; /* #C4DCCD */
 
-  --blush: 200 124 142;
-  --blush-soft: 252 240 243;
-  --blush-border: 235 202 211;
+  --blush: 206 129 147; /* #CE8193 */
+  --blush-deep: 179 102 121; /* #B36679 */
+  --blush-soft: 253 240 244; /* #FDF0F4 */
+  --blush-border: 238 206 215; /* #EECED7 */
 
-  --coral: 201 104 104;
-  --coral-soft: 253 240 240;
-  --coral-border: 236 201 201;
+  --coral: 206 110 110; /* #CE6E6E */
+  --coral-deep: 178 86 86; /* #B25656 */
+  --coral-soft: 254 240 240; /* #FEF0F0 */
+  --coral-border: 239 205 205; /* #EFCDCD */
+
+  --butter: 212 163 89; /* #D4A359 */
+  --butter-deep: 184 136 65; /* #B88841 */
+  --butter-soft: 253 246 231; /* #FDF6E7 */
+  --butter-border: 239 222 187; /* #EFDEBB */
+
+  --dot-color: rgba(78, 126, 99, 0.055);
+  --shadow-cozy: 0 6px 20px -10px rgba(78, 126, 99, 0.12), 0 2px 6px -2px rgba(78, 126, 99, 0.05);
+  --shadow-float: 0 12px 28px -8px rgba(42, 50, 45, 0.14), 0 2px 8px -2px rgba(78, 126, 99, 0.08);
 }
 
 .dark {
-  --bg: 21 26 23;
-  --surface: 30 37 33;
-  --surface-subtle: 37 46 41;
-  --border: 45 54 49;
-  --ink: 229 236 231;
-  --ink-muted: 152 166 157;
+  --bg: 22 27 24; /* #161B18 warm night forest */
+  --surface: 32 39 35; /* #202723 */
+  --surface-subtle: 38 47 42; /* #262F2A */
+  --border: 46 56 51; /* #2E3833 */
+  --ink: 232 238 234; /* #E8EEEA */
+  --ink-muted: 158 172 163; /* #9EACA3 */
 
-  --sage: 126 176 147;
-  --sage-soft: 30 46 38;
-  --sage-border: 49 74 61;
+  --sage: 130 181 151; /* #82B597 */
+  --sage-deep: 98 148 119;
+  --sage-soft: 31 46 38;
+  --sage-border: 50 75 62;
 
-  --blush: 220 153 169;
-  --blush-soft: 45 32 37;
-  --blush-border: 74 50 59;
+  --blush: 224 156 174; /* #E09CAE */
+  --blush-deep: 194 125 144;
+  --blush-soft: 47 33 39;
+  --blush-border: 77 52 61;
 
-  --coral: 220 134 134;
-  --coral-soft: 46 32 32;
-  --coral-border: 76 49 49;
+  --coral: 223 138 138; /* #DF8A8A */
+  --coral-deep: 194 109 109;
+  --coral-soft: 48 33 33;
+  --coral-border: 79 51 51;
+
+  --butter: 226 186 123; /* #E2BA7B */
+  --butter-deep: 194 152 89;
+  --butter-soft: 46 39 27;
+  --butter-border: 77 65 44;
+
+  --dot-color: rgba(158, 184, 168, 0.045);
+  --shadow-cozy: 0 6px 20px -10px rgba(0, 0, 0, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.22);
+  --shadow-float: 0 14px 30px -8px rgba(0, 0, 0, 0.48), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
 }
 
 html {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
   background-color: rgb(var(--bg));
   color: rgb(var(--ink));
   -webkit-tap-highlight-color: transparent;
@@ -55,11 +79,20 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: rgb(var(--bg));
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
   color: rgb(var(--ink));
   overflow-x: hidden;
 }
 
-/* Safe area padding for Android/iOS bottom nav */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Nunito', 'Be Vietnam Pro', 'Noto Sans SC', system-ui, sans-serif;
+}
+
+/* Safe area padding for Android/iOS floating nav */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
@@ -79,25 +112,115 @@ body {
   border-radius: 999px;
 }
 
+/* 3D Flashcard Flip */
+.flip-scene {
+  perspective: 1100px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Subtle tactile checkbox pop & pastel confetti spark (< 600ms) */
+@keyframes cozyPop {
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes sparkBurst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1);
+  }
+}
+
+.animate-cozy-pop {
+  animation: cozyPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spark-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: sparkBurst 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @layer components {
   .card {
-    @apply bg-surface border border-line rounded-2xl;
+    @apply bg-surface border border-line rounded-3xl shadow-cozy;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-sage text-white font-medium px-4 py-2.5 text-sm transition-opacity active:opacity-85 hover:opacity-95 disabled:opacity-45 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-sage text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-sage-deep transition-all hover:opacity-95 active:translate-y-[1px] active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
+  }
+
+  .btn-blush {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-blush text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-blush-deep transition-all hover:opacity-95 active:translate-y-[1px] active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-surface border border-line text-ink font-medium px-3.5 py-2 text-sm hover:bg-subtle active:opacity-85 transition-colors disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-surface border border-line border-b-2 text-ink font-display font-bold px-3.5 py-2 text-sm hover:bg-subtle active:translate-y-[1px] active:scale-[0.98] transition-all disabled:opacity-45;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle px-2.5 py-1.5 text-sm transition-colors;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl text-muted hover:text-ink hover:bg-subtle px-2.5 py-1.5 text-sm font-medium transition-colors;
   }
 
   .input-field {
-    @apply w-full rounded-xl bg-surface border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-sage transition-colors;
+    @apply w-full rounded-2xl bg-surface border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/15 transition-all;
+  }
+
+  .progress-track {
+    @apply h-3 rounded-full bg-subtle overflow-hidden border border-line/80;
+  }
+
+  .progress-fill-sage {
+    @apply h-full rounded-full transition-all duration-300;
+    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(111 163 133) 100%);
+  }
+
+  .progress-fill-blush {
+    @apply h-full rounded-full transition-all duration-300;
+    background: linear-gradient(90deg, rgb(var(--blush)) 0%, rgb(225 162 178) 100%);
+  }
+
+  .progress-fill-butter {
+    @apply h-full rounded-full transition-all duration-300;
+    background: linear-gradient(90deg, rgb(var(--butter)) 0%, rgb(232 192 126) 100%);
   }
 }
 
@@ -105,5 +228,8 @@ body {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .flip-card-inner.is-flipped {
+    transition: none;
   }
 }

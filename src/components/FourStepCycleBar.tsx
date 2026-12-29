@@ -40,7 +40,7 @@ export const FourStepCycleBar: React.FC<FourStepCycleBarProps> = ({
 
   return (
     <div
-      className={`rounded-xl border p-3 space-y-2 ${
+      className={`rounded-2xl border p-3.5 space-y-2 ${
         isCompleted ? 'bg-sage-soft/55 border-sage-border' : 'bg-subtle/75 border-line'
       }`}
     >
@@ -49,17 +49,17 @@ export const FourStepCycleBar: React.FC<FourStepCycleBarProps> = ({
           {steps.map((s) => (
             <div
               key={s.key}
-              className={`inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border ${
+              className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-display font-bold border ${
                 s.done ? 'bg-sage-soft border-sage-border text-sage' : 'bg-surface border-line text-muted'
               }`}
             >
-              {s.done ? <CheckCircle2 className="w-3 h-3 shrink-0" /> : <Circle className="w-3 h-3 shrink-0 opacity-60" />}
+              {s.done ? <CheckCircle2 className="w-3 h-3 shrink-0" strokeWidth={2.2} /> : <Circle className="w-3 h-3 shrink-0 opacity-60" strokeWidth={2} />}
               <span className="truncate">{s.label}</span>
             </div>
           ))}
         </div>
 
-        {isCompleted && <span className="text-[11px] font-semibold text-sage">{t('Đã chốt bài', 'Completed')}</span>}
+        {isCompleted && <span className="text-[11px] font-display font-extrabold text-sage">{t('Xong 1 chặng rồi!', 'Completed!')}</span>}
       </div>
 
       {stepReview && !stepLearn && (

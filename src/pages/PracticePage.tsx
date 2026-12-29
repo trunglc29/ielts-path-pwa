@@ -628,10 +628,10 @@ const DictationStudio: React.FC = () => {
                         setPickedMeaning('');
                       }
                     }}
-                    className={`px-1.5 py-0.5 rounded-md cursor-pointer transition-opacity hover:opacity-80 ${
+                    className={`px-2 py-0.5 rounded-lg cursor-pointer transition-opacity hover:opacity-80 ${
                       tok.status === 'correct'
-                        ? 'bg-sage-soft text-sage font-medium'
-                        : 'bg-coral-soft text-coral font-semibold underline decoration-coral/60'
+                        ? 'bg-sage-soft text-sage-deep dark:text-sage font-semibold'
+                        : 'bg-coral-soft text-coral-deep dark:text-coral font-semibold underline decoration-coral/70'
                     }`}
                     title="Chạm từ này để lưu kèm cả câu ngữ cảnh vào SRS"
                   >

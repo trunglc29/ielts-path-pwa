@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { APP_NAME } from '../i18n/translations';
+import { ShiftBadgeIcon } from './CozyArt';
 import { WarmupModal } from './WarmupModal';
 
 function formatClock(totalSeconds: number): string {
@@ -44,11 +45,11 @@ export const Layout: React.FC = () => {
   const location = useLocation();
 
   const primaryNav = [
-    { to: '/', label: t('Hôm nay', 'Today'), short: t('Hôm nay', 'Today'), icon: CalendarCheck, end: true },
-    { to: '/vocab', label: t('Từ vựng SRS', 'SRS Vocab'), short: t('Từ vựng', 'Vocab'), icon: Layers },
-    { to: '/grammar', label: t('Ngữ pháp', 'Grammar'), short: t('Ngữ pháp', 'Grammar'), icon: BookOpen },
-    { to: '/practice', label: t('Luyện 4 kỹ năng', '4-Skill Practice'), short: t('4 kỹ năng', '4 Skills'), icon: Headphones },
-    { to: '/errors', label: t('Sổ lỗi sai', 'Error Log'), short: t('Sổ lỗi', 'Errors'), icon: AlertCircle }
+    { to: '/', label: t('Hôm nay', 'Today'), short: t('Hôm nay', 'Today'), icon: CalendarCheck, tone: 'sage' as const, end: true },
+    { to: '/vocab', label: t('Từ vựng SRS', 'SRS Vocab'), short: t('Từ vựng', 'Vocab'), icon: Layers, tone: 'sage' as const },
+    { to: '/grammar', label: t('Ngữ pháp', 'Grammar'), short: t('Ngữ pháp', 'Grammar'), icon: BookOpen, tone: 'butter' as const },
+    { to: '/practice', label: t('Luyện 4 kỹ năng', '4-Skill Practice'), short: t('4 kỹ năng', '4 Skills'), icon: Headphones, tone: 'blush' as const },
+    { to: '/errors', label: t('Sổ lỗi sai', 'Error Log'), short: t('Sổ lỗi', 'Errors'), icon: AlertCircle, tone: 'coral' as const }
   ];
 
   const secondaryNav = [
@@ -66,23 +67,23 @@ export const Layout: React.FC = () => {
     shiftContext.effectiveShift === 'OFF' ? t('Nghỉ', 'Off') : shiftContext.effectiveShift;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink flex flex-col lg:flex-row">
+    <div className="min-h-dvh text-ink flex flex-col lg:flex-row">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-surface border-r border-line px-4 py-5 justify-between">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-surface/95 backdrop-blur-sm border-r border-line px-4 py-5 justify-between">
         <div className="space-y-6">
           {/* Brand */}
-          <div className="flex items-center justify-between px-1.5 gap-2">
+          <div className="flex items-center justify-between px-1 gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src="./icons/icon-192.png"
                 alt={APP_NAME}
-                className="w-9 h-9 rounded-xl object-cover border border-sage-border shrink-0"
+                className="w-10 h-10 rounded-2xl object-cover border border-sage-border shadow-sm shrink-0"
               />
               <div className="min-w-0">
-                <div className="font-semibold text-[15px] leading-tight text-ink truncate">{APP_NAME}</div>
-                <div className="text-xs text-muted truncate">
+                <div className="font-display font-extrabold text-[16px] leading-tight text-ink truncate">{APP_NAME}</div>
+                <div className="text-[11px] text-muted truncate">
                   {settings.activeTrack === 'en-ielts'
-                    ? t('A2 → B1 → IELTS', 'A2 → B1 → IELTS')
+                    ? 'A2 → B1 → IELTS'
                     : t('Tiếng Trung HSK 1→4', 'Chinese HSK 1→4')}
                 </div>
               </div>
@@ -91,7 +92,7 @@ export const Layout: React.FC = () => {
             <div className="flex items-center gap-1 shrink-0">
               <button
                 onClick={toggleUiLang}
-                className="px-2 py-1 rounded-lg bg-subtle border border-line text-[11px] font-mono font-semibold text-ink hover:border-sage transition-colors"
+                className="px-2 py-1 rounded-xl bg-subtle border border-line text-[11px] font-display font-bold text-ink hover:border-sage transition-colors"
                 title={t('Đổi ngôn ngữ giao diện sang Tiếng Anh', 'Switch UI language to Vietnamese')}
                 aria-label="Toggle UI language"
               >
@@ -99,7 +100,7 @@ export const Layout: React.FC = () => {
               </button>
               <button
                 onClick={toggleTheme}
-                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors"
+                className="p-1.5 rounded-xl text-muted hover:text-ink hover:bg-subtle transition-colors"
                 title={
                   settings.theme === 'dark'
                     ? t('Chuyển sang giao diện sáng', 'Switch to Light Mode')
@@ -107,36 +108,46 @@ export const Layout: React.FC = () => {
                 }
                 aria-label="Toggle theme"
               >
-                {settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                {settings.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
               </button>
             </div>
           </div>
 
-          {/* Primary Nav */}
-          <nav className="space-y-1" aria-label="Primary navigation">
+          {/* Primary Nav with soft pastel circular icon chips */}
+          <nav className="space-y-1.5" aria-label="Primary navigation">
             {primaryNav.map((item) => {
               const Icon = item.icon;
+              const chipCls =
+                item.tone === 'coral'
+                  ? 'bg-coral-soft text-coral'
+                  : item.tone === 'blush'
+                    ? 'bg-blush-soft text-blush'
+                    : item.tone === 'butter'
+                      ? 'bg-butter-soft text-butter-deep dark:text-butter'
+                      : 'bg-sage-soft text-sage';
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    `flex items-center gap-3 px-2.5 py-2 rounded-2xl text-sm font-display font-bold transition-all ${
                       isActive
-                        ? 'bg-sage-soft text-sage border border-sage-border'
+                        ? 'bg-sage-soft text-sage border border-sage-border shadow-sm'
                         : 'text-muted hover:text-ink hover:bg-subtle border border-transparent'
                     }`
                   }
                 >
-                  <Icon className="w-[18px] h-[18px] shrink-0" />
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${chipCls}`}>
+                    <Icon className="w-4 h-4" strokeWidth={2} />
+                  </span>
                   <span>{item.label}</span>
                 </NavLink>
               );
             })}
           </nav>
 
-          <div className="border-t border-line pt-4 space-y-1">
+          <div className="border-t border-line pt-4 space-y-1.5">
             {secondaryNav.map((item) => {
               const Icon = item.icon;
               return (
@@ -144,14 +155,16 @@ export const Layout: React.FC = () => {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    `flex items-center gap-3 px-2.5 py-2 rounded-2xl text-sm font-display font-bold transition-all ${
                       isActive
                         ? 'bg-blush-soft text-blush border border-blush-border'
                         : 'text-muted hover:text-ink hover:bg-subtle border border-transparent'
                     }`
                   }
                 >
-                  <Icon className="w-[18px] h-[18px] shrink-0" />
+                  <span className="w-7 h-7 rounded-full bg-blush-soft text-blush flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" strokeWidth={2} />
+                  </span>
                   <span>{item.label}</span>
                 </NavLink>
               );
@@ -159,76 +172,77 @@ export const Layout: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Sidebar: Compact Focus Timer & Shift Badge */}
+        {/* Bottom Sidebar: Compact Focus Timer & Cute Shift + Butter Streak */}
         <div className="space-y-3 pt-4 border-t border-line">
-          <div className="rounded-xl bg-subtle border border-line p-3">
-            <div className="flex items-center justify-between text-xs text-muted mb-1.5">
-              <span className="truncate pr-2">{timer.label}</span>
-              <span className="font-mono font-medium text-ink">{formatClock(timer.remainingSeconds)}</span>
+          <div className="rounded-2xl bg-subtle border border-line p-3">
+            <div className="flex items-center justify-between text-xs text-muted mb-2">
+              <span className="truncate pr-2 font-medium">{timer.label}</span>
+              <span className="font-display font-extrabold text-sm text-ink">{formatClock(timer.remainingSeconds)}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={toggleTimer}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-surface border border-line text-xs font-medium text-ink hover:border-sage"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-surface border border-line border-b-2 text-xs font-display font-bold text-ink hover:border-sage active:translate-y-[1px] transition-all"
               >
-                {timer.running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {timer.running ? <Pause className="w-3.5 h-3.5" strokeWidth={2} /> : <Play className="w-3.5 h-3.5" strokeWidth={2} />}
                 {timer.running ? t('Tạm dừng', 'Pause') : t('Bắt đầu', 'Start')}
               </button>
               <button
                 onClick={resetTimer}
-                className="p-1.5 rounded-lg bg-surface border border-line text-muted hover:text-ink"
+                className="p-1.5 rounded-xl bg-surface border border-line text-muted hover:text-ink"
                 title={t('Đặt lại đồng hồ', 'Reset timer')}
                 aria-label="Reset timer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between px-2 text-xs">
+          <div className="flex items-center justify-between px-1 text-xs">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
-                isK3 ? 'bg-coral-soft text-coral border border-coral-border' : 'bg-sage-soft text-sage border border-sage-border'
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-display font-bold border ${
+                isK3 ? 'bg-coral-soft text-coral border-coral-border' : 'bg-sage-soft text-sage border-sage-border'
               }`}
             >
+              <ShiftBadgeIcon shift={shiftContext.effectiveShift} className="w-3.5 h-3.5" />
               {t(`Ca ${shiftShort}`, `Shift ${shiftShort}`)}
             </span>
-            <span className="inline-flex items-center gap-1 text-muted font-medium">
-              <Flame className="w-3.5 h-3.5 text-blush" />
-              {streak} {t('ngày', 'days')}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-butter-soft border border-butter-border text-butter-deep dark:text-butter font-display font-bold">
+              <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
+              {streak} {t('ngày', 'd')}
             </span>
           </div>
         </div>
       </aside>
 
       {/* Mobile Top Header (375px - 1023px) */}
-      <header className="lg:hidden sticky top-0 z-30 bg-paper/95 backdrop-blur-sm border-b border-line px-3.5 h-14 flex items-center justify-between gap-2">
+      <header className="lg:hidden sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-line/80 px-3.5 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
             src="./icons/icon-192.png"
             alt={APP_NAME}
-            className="w-7 h-7 rounded-lg object-cover border border-sage-border shrink-0"
+            className="w-8 h-8 rounded-xl object-cover border border-sage-border shrink-0"
           />
-          <span className="font-semibold text-[15px] truncate">{currentPageTitle}</span>
+          <span className="font-display font-extrabold text-[15px] truncate">{currentPageTitle}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={toggleTimer}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-mono ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-display font-bold ${
               timer.running
                 ? 'bg-sage-soft border-sage-border text-sage'
                 : 'bg-surface border-line text-muted'
             }`}
             title={t('Chạm để chạy/tạm dừng Focus Timer', 'Tap to start/pause Focus Timer')}
           >
-            {timer.running ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            {timer.running ? <Pause className="w-3 h-3" strokeWidth={2.2} /> : <Play className="w-3 h-3" strokeWidth={2.2} />}
             {formatClock(timer.remainingSeconds)}
           </button>
 
           <button
             onClick={toggleUiLang}
-            className="px-2 py-1.5 rounded-lg bg-surface border border-line text-[11px] font-mono font-semibold text-ink"
+            className="px-2 py-1.5 rounded-xl bg-surface border border-line text-[11px] font-display font-bold text-ink"
             aria-label="Toggle UI language"
             title={t('Đổi ngôn ngữ giao diện', 'Switch UI language')}
           >
@@ -238,93 +252,95 @@ export const Layout: React.FC = () => {
           <NavLink
             to="/progress"
             className={({ isActive }) =>
-              `p-1.5 rounded-lg border transition-colors ${
+              `p-2 rounded-xl border transition-colors ${
                 isActive ? 'bg-blush-soft border-blush-border text-blush' : 'bg-surface border-line text-muted'
               }`
             }
             aria-label={t('Lộ trình và Tiến độ', 'Roadmap and Progress')}
             title={t('Lộ trình & Tiến độ', 'Roadmap & Progress')}
           >
-            <TrendingUp className="w-4 h-4" />
+            <TrendingUp className="w-4 h-4" strokeWidth={2} />
           </NavLink>
 
           <NavLink
             to="/library"
             className={({ isActive }) =>
-              `p-1.5 rounded-lg border transition-colors ${
+              `p-2 rounded-xl border transition-colors ${
                 isActive ? 'bg-blush-soft border-blush-border text-blush' : 'bg-surface border-line text-muted'
               }`
             }
             aria-label={t('Kho nội dung và Sao lưu', 'Library and Backup')}
             title={t('Kho nội dung & Sao lưu', 'Library & Backup')}
           >
-            <Database className="w-4 h-4" />
+            <Database className="w-4 h-4" strokeWidth={2} />
           </NavLink>
 
           <button
             onClick={toggleTheme}
-            className="p-1.5 rounded-lg bg-surface border border-line text-muted"
+            className="p-2 rounded-xl bg-surface border border-line text-muted"
             aria-label="Toggle theme"
           >
-            {settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {settings.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
           </button>
         </div>
       </header>
 
       {/* Main Study Canvas */}
-      <main className="flex-1 lg:pl-64 pb-24 lg:pb-12">
+      <main className="flex-1 lg:pl-64 pb-28 lg:pb-12">
         <div className="max-w-[840px] mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
           <Outlet />
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/98 backdrop-blur-md border-t border-line pb-safe"
-        aria-label="Mobile navigation"
-      >
-        <div className="grid grid-cols-5 max-w-md mx-auto">
-          {primaryNav.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[11px] font-medium transition-colors min-h-[56px] ${
-                    isActive ? 'text-sage' : 'text-muted'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={`px-3 py-1 rounded-full transition-colors ${
-                        isActive ? 'bg-sage-soft' : ''
-                      }`}
-                    >
-                      <Icon className="w-[19px] h-[19px]" />
-                    </span>
-                    <span className="truncate max-w-full">{item.short}</span>
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Floating Rounded-3xl Pill Bottom Navigation Bar on Android (375px–430px) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-safe pointer-events-none">
+        <nav
+          className="pointer-events-auto max-w-md mx-auto mb-2 rounded-3xl bg-surface/92 backdrop-blur-md border border-line/90 shadow-cozy-float px-1.5 py-1.5"
+          aria-label="Mobile navigation"
+        >
+          <div className="grid grid-cols-5 gap-0.5">
+            {primaryNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center justify-center py-1.5 px-1 gap-0.5 rounded-2xl text-[11px] font-display font-bold transition-all min-h-[48px] min-w-[44px] active:scale-95 ${
+                      isActive ? 'text-sage' : 'text-muted'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`px-3.5 py-1 rounded-full transition-colors ${
+                          isActive ? 'bg-sage-soft text-sage' : ''
+                        }`}
+                      >
+                        <Icon className="w-[19px] h-[19px]" strokeWidth={2} />
+                      </span>
+                      <span className="truncate max-w-full leading-tight">{item.short}</span>
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
 
       {/* Warmup Modal */}
       {warmupOpen && <WarmupModal onClose={() => setWarmupOpen(false)} />}
 
-      {/* Calm Toasts */}
+      {/* Calm Cozy Toasts */}
       {toasts.length > 0 && (
-        <div className="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none">
+        <div className="fixed bottom-24 lg:bottom-6 right-4 left-4 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none">
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium border shadow-sm ${
+              className={`pointer-events-auto rounded-2xl px-4 py-3 text-sm font-display font-bold border shadow-cozy ${
                 toast.tone === 'coral'
                   ? 'bg-coral-soft border-coral-border text-coral'
                   : toast.tone === 'blush'

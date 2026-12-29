@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Sparkles, Trash2, Volume2 } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
+import { CozyDoneSticker } from '../components/CozyArt';
 import type { ErrorLogItem, ErrorTab, ErrorTag } from '../types/models';
 import { speakText } from '../utils/tts';
 
@@ -121,20 +122,20 @@ export const ErrorLogPage: React.FC = () => {
         <div>
           <p className="text-xs text-muted">
             {t(
-              'Active Error Log · Ghi lỗi dưới 10 giây, ôn nhanh 2 phút mỗi ngày',
-              'Active Error Log · Capture in under 10s, warm up 2 minutes daily'
+              'Lưu lỗi để nhớ lâu hơn · Ghi dưới 10 giây, khởi động 2 phút mỗi ngày',
+              'Capture mistakes to remember longer · <10s log, 2-min daily warmup'
             )}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">{t('Sổ lỗi sai', 'Error Log')}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">{t('Sổ lỗi sai', 'Error Log')}</h1>
         </div>
 
         <button
           type="button"
           onClick={() => setWarmupOpen(true)}
-          className="btn-primary bg-blush text-white text-xs py-2.5"
+          className="btn-blush text-xs py-2.5"
         >
-          <Sparkles className="w-4 h-4" />
-          {t(`Ôn nhanh 2 phút (${items.length} thẻ)`, `2-Min Flash Warmup (${items.length})`)}
+          <Sparkles className="w-4 h-4" strokeWidth={2} />
+          {t(`Khởi động 2 phút (${items.length})`, `2-Min Warmup (${items.length})`)}
         </button>
       </div>
 
@@ -291,11 +292,14 @@ export const ErrorLogPage: React.FC = () => {
         ))}
 
         {filteredItems.length === 0 && (
-          <div className="card p-6 text-center text-sm text-muted">
-            {t(
-              `Chưa có mục nào trong thẻ ${currentTabMeta.label} với bộ lọc hiện tại.`,
-              `No items in ${currentTabMeta.label} for this filter.`
-            )}
+          <div className="card p-6 text-center space-y-2.5">
+            <CozyDoneSticker className="w-14 h-14 mx-auto" />
+            <p className="text-sm text-muted">
+              {t(
+                `Chưa có mục nào trong thẻ ${currentTabMeta.label} — lưu lỗi để nhớ lâu hơn nhé.`,
+                `No items in ${currentTabMeta.label} yet — capture recurring slips to master them.`
+              )}
+            </p>
           </div>
         )}
       </div>
