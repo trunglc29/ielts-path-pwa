@@ -1,10 +1,11 @@
 import type { BackupPayload } from '../types/models';
 import { dataService, setSyncImportInProgress } from './dataService';
 
-export const GIST_SYNC_FILENAME = 'english-app-sync.json';
+export const GIST_SYNC_FILENAME = 'fluentpath-sync.json';
+const LEGACY_GIST_FILENAME = 'english-app-sync.json';
 export const GIST_SYNC_DESCRIPTION = 'FluentPath Personal English Learning Sync (Private)';
 export const GITHUB_GIST_TOKEN_URL =
-  'https://github.com/settings/tokens/new?scopes=gist&description=EnglishAppSync';
+  'https://github.com/settings/tokens/new?scopes=gist&description=FluentPathSync';
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -107,7 +108,7 @@ async function findExistingSyncGist(token: string): Promise<GitHubGistResponse |
     throw new Error(`Lỗi kết nối GitHub Gist API (${res.status}).`);
   }
   const list = (await res.json()) as GitHubGistResponse[];
-  const found = list.find((g) => Boolean(g.files && g.files[GIST_SYNC_FILENAME]));
+  const found = list.find((g) => Boolean(g.files && (g.files[GIST_SYNC_FILENAME] || g.files[LEGACY_GIST_FILENAME])));
   if (!found) return null;
   return await fetchGistById(token, found.id);
 }
@@ -202,7 +203,8 @@ export async function syncWithPrivateGist(
 
   // Case B: Existing Private Gist found — pull -> Smart Merge -> push merged JSON back
   let importedCount = 0;
-  const remoteText = await readGistFileContent(gist.files?.[GIST_SYNC_FILENAME]);
+  const targetFile = gist.files?.[GIST_SYNC_FILENAME] ?? gist.files?.[LEGACY_GIST_FILENAME];
+  const remoteText = await readGistFileContent(targetFile);
   if (remoteText && remoteText.trim()) {
     try {
       const remotePayload = JSON.parse(remoteText) as BackupPayload;

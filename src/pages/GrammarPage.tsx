@@ -34,6 +34,8 @@ export const GrammarPage: React.FC = () => {
     updateSettings,
     markStepCompleted,
     saveReviewCycle,
+    adjustActiveLevel,
+    completeQuestNode,
     shiftContext,
     setWarmupOpen,
     showToast
@@ -182,6 +184,9 @@ export const GrammarPage: React.FC = () => {
       setRedrillIds(wrong.map((w) => w.id));
       setRedrillAnswers({});
       setRedrillPassed(false);
+      if (pct < 70) {
+        await adjustActiveLevel(-0.3, `${activeUnit.unitRange} (<70%)`, { allowRecoveryBoost: false });
+      }
       showToast(
         t(
           `Đúng ${correct}/${total} (${pct}%). Còn ${wrong.length} câu sai — hãy vượt vòng Re-drill 100% để chốt Unit!`,
@@ -192,6 +197,14 @@ export const GrammarPage: React.FC = () => {
     } else {
       setRedrillIds([]);
       setRedrillPassed(true);
+      const nodeIdMap: Record<string, string> = {
+        tenses: 'q-ch1-02',
+        articles: 'q-ch1-07',
+        relatives: 'q-ch1-11',
+        'modals-passive': 'q-ch1-13'
+      };
+      const targetNode = nodeIdMap[activeUnit.groupId];
+      if (targetNode) await completeQuestNode(targetNode, pct, false);
       showToast(
         t(`Xuất sắc ${correct}/${total} (100%)! Viết đoạn 50–80 chữ bên dưới để chốt Unit.`, `Perfect ${correct}/${total} (100%)! Write your 50–80w paragraph below.`),
         'sage'
@@ -205,6 +218,14 @@ export const GrammarPage: React.FC = () => {
     if (stillWrong.length === 0) {
       setRedrillPassed(true);
       await db.grammarUnits.update(activeUnit.id, { mastered: true, weakFlag: false });
+      const nodeIdMap: Record<string, string> = {
+        tenses: 'q-ch1-02',
+        articles: 'q-ch1-07',
+        relatives: 'q-ch1-11',
+        'modals-passive': 'q-ch1-13'
+      };
+      const targetNode = nodeIdMap[activeUnit.groupId];
+      if (targetNode) await completeQuestNode(targetNode, Math.max(85, activeUnit.bestScore ?? 85), false);
       showToast(
         t('Vượt vòng Re-drill 100% thành công! Unit đã mở khóa trạng thái Hoàn thành.', 'Error Re-drill passed 100%! Unit mastered.'),
         'sage'

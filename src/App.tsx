@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Layout } from './components/Layout';
 import { TodayPage } from './pages/TodayPage';
+import { QuestMapPage } from './pages/QuestMapPage';
 import { VocabPage } from './pages/VocabPage';
 import { GrammarPage } from './pages/GrammarPage';
 import { PracticePage } from './pages/PracticePage';
@@ -33,6 +34,7 @@ const AppShell: React.FC = () => {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<TodayPage />} />
+          <Route path="map" element={<QuestMapPage />} />
           <Route path="vocab" element={<VocabPage />} />
           <Route path="grammar" element={<GrammarPage />} />
           <Route path="practice" element={<PracticePage />} />

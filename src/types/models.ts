@@ -219,6 +219,7 @@ export interface ErrorLogItem {
   noteVi: string;
   createdAt: string;
   reviewCount: number;
+  consecutiveCorrect?: number; // 3 consecutive correct fixes eliminates recurring error -> +0.3 Lv Accuracy Bonus
   lastReviewedAt?: string;
 }
 
@@ -401,6 +402,64 @@ export interface AppSettings {
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
+export type QuestNodeStatus = 'locked' | 'active' | 'cleared' | 'rusty';
+export type QuestNodeKind = 'vocab' | 'grammar' | 'ipa' | 'dictation' | 'reading' | 'speaking' | 'writing' | 'boss';
+
+export interface QuestNodeDefinition {
+  id: string;
+  chapter: StageId;
+  order: number;
+  levelNumber: number;
+  kind: QuestNodeKind;
+  titleVi: string;
+  titleEn: string;
+  subtitleVi: string;
+  subtitleEn: string;
+  route: string;
+  /** Optional link to grammar unit / vocab unit for direct targeting */
+  refId?: string;
+  isBoss?: boolean;
+}
+
+export interface QuestNodeProgress {
+  id: string;
+  chapter: StageId;
+  order: number;
+  status: QuestNodeStatus;
+  stars: 0 | 1 | 2 | 3;
+  crackedStar?: boolean;
+  bestScore?: number;
+  lastClearedAt?: string;
+  rustySince?: string;
+  updatedAt: string;
+}
+
+export interface RpgProfileState {
+  id: 'singleton';
+  activeLevel: number;
+  peakLevel: number;
+  lastDecayDate?: string; // YYYY-MM-DD
+  campfireShieldDate?: string; // YYYY-MM-DD (K3 Campfire anti-decay shield)
+  updatedAt: string;
+}
+
+export interface LevelHistoryPoint {
+  date: string; // YYYY-MM-DD (primary key)
+  activeLevel: number;
+  peakLevel: number;
+  hp: number;
+  reason?: string;
+  updatedAt: string;
+}
+
+export interface RpgStats {
+  voc: number; // Young + Mature ts-fsrs cards
+  grm: number; // Grammar mastery units
+  ear: number; // Strict Dictation + IPA + Immersion
+  out: number; // Speaking + Writing + Idea Bank
+  acc: number; // Accuracy + Error Log cleanliness
+}
+
 export interface BackupPayload {
   version: number;
   exportedAt: string;
@@ -424,4 +483,8 @@ export interface BackupPayload {
   immersionItems?: ImmersionItem[];
   ideaCards?: IdeaCard[];
   reviewHistory?: ReviewHistoryDay[];
+  // Version 4 Cozy RPG Dynamic Mastery additions
+  rpgState?: RpgProfileState;
+  levelHistory?: LevelHistoryPoint[];
+  questNodes?: QuestNodeProgress[];
 }

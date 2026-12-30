@@ -4,6 +4,7 @@ import {
   AlertCircle,
   BookOpen,
   CalendarCheck,
+  Compass,
   Database,
   Flame,
   Headphones,
@@ -22,6 +23,7 @@ import { useApp } from '../context/AppContext';
 import { APP_NAME } from '../i18n/translations';
 import { ShiftBadgeIcon } from './CozyArt';
 import { WarmupModal } from './WarmupModal';
+import { RecoveryPolishModal } from './RecoveryPolishModal';
 
 function formatClock(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -47,7 +49,9 @@ export const Layout: React.FC = () => {
     syncGistNow,
     toasts,
     warmupOpen,
-    setWarmupOpen
+    setWarmupOpen,
+    recoveryOpen,
+    setRecoveryOpen
   } = useApp();
   const location = useLocation();
 
@@ -60,6 +64,7 @@ export const Layout: React.FC = () => {
   ];
 
   const secondaryNav = [
+    { to: '/map', label: t('Bản đồ Ải (Quest Map)', 'Quest Map'), icon: Compass },
     { to: '/progress', label: t('Lộ trình & Tiến độ', 'Roadmap & Progress'), icon: TrendingUp },
     { to: '/library', label: t('Kho nội dung & Sao lưu', 'Library & Backup'), icon: Database }
   ];
@@ -340,6 +345,19 @@ export const Layout: React.FC = () => {
           </button>
 
           <NavLink
+            to="/map"
+            className={({ isActive }) =>
+              `p-2 rounded-xl border transition-colors ${
+                isActive ? 'bg-sage-soft border-sage-border text-sage' : 'bg-surface border-line text-muted'
+              }`
+            }
+            aria-label={t('Bản đồ Ải', 'Quest Map')}
+            title={t('Bản đồ Ải (Quest Map)', 'Quest Map')}
+          >
+            <Compass className="w-4 h-4" strokeWidth={2} />
+          </NavLink>
+
+          <NavLink
             to="/progress"
             className={({ isActive }) =>
               `p-2 rounded-xl border transition-colors ${
@@ -424,8 +442,9 @@ export const Layout: React.FC = () => {
       </div>
       )}
 
-      {/* Warmup Modal */}
+      {/* Warmup & Recovery Polish Modals */}
       {warmupOpen && <WarmupModal onClose={() => setWarmupOpen(false)} />}
+      {recoveryOpen && <RecoveryPolishModal onClose={() => setRecoveryOpen(false)} />}
 
       {/* Calm Cozy Toasts */}
       {toasts.length > 0 && (

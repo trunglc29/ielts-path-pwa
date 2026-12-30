@@ -47,6 +47,8 @@ export const VocabPage: React.FC = () => {
     levelGate,
     recordVocabActivity,
     markStepCompleted,
+    adjustActiveLevel,
+    completeQuestNode,
     updateSettings,
     showToast
   } = useApp();
@@ -172,7 +174,7 @@ export const VocabPage: React.FC = () => {
 
       await recordVocabActivity(wasNew, rating === 'again');
 
-      // Auto-push Leech (lapses > 6) to Active Error Log!
+      // Auto-push Leech (lapses > 6) to Active Error Log + Dynamic Level decay (-0.2 Lv)
       if (outcome.becameLeechNow) {
         await db.errorLogs.put({
           id: `leech-${currentCard.id}-${Date.now()}`,
@@ -185,18 +187,25 @@ export const VocabPage: React.FC = () => {
           createdAt: new Date().toISOString(),
           reviewCount: 0
         });
+        await adjustActiveLevel(-0.2, `Thẻ Leech "${currentCard.word}"`, { allowRecoveryBoost: false });
         showToast(
           t(
-            `Thẻ "${currentCard.word}" quên >6 lần → đã gắn nhãn Leech & đẩy sang Sổ lỗi sai!`,
-            `"${currentCard.word}" lapsed >6× → tagged Leech & pushed to Error Log!`
+            `Thẻ "${currentCard.word}" quên >6 lần → gắn nhãn Leech, đẩy sang Sổ lỗi & -0.2 Lv!`,
+            `"${currentCard.word}" lapsed >6× → Leech pushed to Error Log & -0.2 Lv!`
           ),
           'coral'
         );
+      } else if ((currentCard.interval || 0) < 21 && outcome.interval >= 21) {
+        // Card graduated to Mature (≥21d interval) -> stability reward!
+        await adjustActiveLevel(0.3, `Thẻ "${currentCard.word}" lên Mature`);
       }
 
       if (queue.length <= 1 || (todayRecord?.reviewedVocabToday ?? 0) + 1 >= 10) {
         const srsStep = shiftContext.steps.find((s) => s.id.includes('srs'));
         if (srsStep) await markStepCompleted(srsStep.id, srsStep.minutes);
+        if (queue.length <= 1 && rating !== 'again') {
+          await completeQuestNode('q-ch1-01', 90, false);
+        }
       }
 
       resetCardUI();
@@ -210,6 +219,8 @@ export const VocabPage: React.FC = () => {
       todayRecord?.reviewedVocabToday,
       shiftContext.steps,
       markStepCompleted,
+      adjustActiveLevel,
+      completeQuestNode,
       resetCardUI,
       showToast,
       t

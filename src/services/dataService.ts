@@ -21,6 +21,8 @@ import {
   SEED_IDEA_CARDS,
   SEED_IMMERSION_ITEMS
 } from '../data/seedIntensive';
+import { buildInitialQuestProgress } from '../data/seedQuestMap';
+import { DEFAULT_RPG_STATE } from '../utils/rpgEngine';
 import type {
   AppSettings,
   BackupPayload,
@@ -102,7 +104,9 @@ export const dataService = {
       materialCount,
       phraseCount,
       ideaCount,
-      immersionCount
+      immersionCount,
+      rpgRow,
+      questCount
     ] = await Promise.all([
       db.vocabCards.count(),
       db.grammarUnits.count(),
@@ -116,7 +120,9 @@ export const dataService = {
       db.materialSources.count(),
       db.academicPhrases.count(),
       db.ideaCards.count(),
-      db.immersionItems.count()
+      db.immersionItems.count(),
+      db.rpgState.get('singleton'),
+      db.questNodes.count()
     ]);
 
     const ops: Promise<unknown>[] = [];
@@ -126,7 +132,6 @@ export const dataService = {
     if (speakingCount === 0) {
       ops.push(db.speakingPrompts.bulkPut([...SEED_SPEAKING_PROMPTS, ...IELTS_PART2_PROMPTS]));
     } else {
-      // Ensure Part 2 prompts exist for upgraded users
       const p2 = await db.speakingPrompts.get('spk-p2-1');
       if (!p2) ops.push(db.speakingPrompts.bulkPut(IELTS_PART2_PROMPTS));
     }
@@ -139,6 +144,24 @@ export const dataService = {
     if (phraseCount === 0) ops.push(db.academicPhrases.bulkPut(SEED_ACADEMIC_PHRASES));
     if (ideaCount === 0) ops.push(db.ideaCards.bulkPut(SEED_IDEA_CARDS));
     if (immersionCount === 0) ops.push(db.immersionItems.bulkPut(SEED_IMMERSION_ITEMS));
+    if (!rpgRow) {
+      const today = getLocalDateString();
+      const nowIso = new Date().toISOString();
+      ops.push(db.rpgState.put({ ...DEFAULT_RPG_STATE, updatedAt: nowIso }));
+      ops.push(
+        db.levelHistory.put({
+          date: today,
+          activeLevel: DEFAULT_RPG_STATE.activeLevel,
+          peakLevel: DEFAULT_RPG_STATE.peakLevel,
+          hp: 100,
+          reason: 'init',
+          updatedAt: nowIso
+        })
+      );
+    }
+    if (questCount === 0) {
+      ops.push(db.questNodes.bulkPut(buildInitialQuestProgress()));
+    }
 
     if (ops.length > 0) {
       await Promise.all(ops);
@@ -214,7 +237,10 @@ export const dataService = {
       academicPhrases,
       immersionItems,
       ideaCards,
-      reviewHistory
+      reviewHistory,
+      rpgState,
+      levelHistory,
+      questNodes
     ] = await Promise.all([
       db.vocabCards.toArray(),
       db.grammarUnits.toArray(),
@@ -232,7 +258,10 @@ export const dataService = {
       db.academicPhrases.toArray(),
       db.immersionItems.toArray(),
       db.ideaCards.toArray(),
-      db.reviewHistory.toArray()
+      db.reviewHistory.toArray(),
+      db.rpgState.get('singleton'),
+      db.levelHistory.toArray(),
+      db.questNodes.toArray()
     ]);
 
     const exportedAt = new Date().toISOString();
@@ -242,7 +271,7 @@ export const dataService = {
     this.saveSettings({ ...settings, lastBackupAt: exportedAt });
 
     return {
-      version: 3,
+      version: 4,
       exportedAt,
       app: 'fluentpath-pwa',
       settings: portableSettings,
@@ -262,7 +291,10 @@ export const dataService = {
       academicPhrases,
       immersionItems,
       ideaCards,
-      reviewHistory
+      reviewHistory,
+      rpgState: rpgState ?? { ...DEFAULT_RPG_STATE },
+      levelHistory,
+      questNodes
     };
   },
 
@@ -293,7 +325,10 @@ export const dataService = {
           db.academicPhrases,
           db.immersionItems,
           db.ideaCards,
-          db.reviewHistory
+          db.reviewHistory,
+          db.rpgState,
+          db.levelHistory,
+          db.questNodes
         ],
         async () => {
           await Promise.all([
@@ -310,7 +345,9 @@ export const dataService = {
             db.reviewCycleLogs.clear(),
             db.immersionItems.clear(),
             db.ideaCards.clear(),
-            db.reviewHistory.clear()
+            db.reviewHistory.clear(),
+            db.levelHistory.clear(),
+            db.questNodes.clear()
           ]);
           if (payload.vocabCards?.length) await db.vocabCards.bulkPut(payload.vocabCards);
           if (payload.grammarUnits?.length) await db.grammarUnits.bulkPut(payload.grammarUnits);
@@ -329,6 +366,9 @@ export const dataService = {
           if (payload.immersionItems?.length) await db.immersionItems.bulkPut(payload.immersionItems);
           if (payload.ideaCards?.length) await db.ideaCards.bulkPut(payload.ideaCards);
           if (payload.reviewHistory?.length) await db.reviewHistory.bulkPut(payload.reviewHistory);
+          if (payload.rpgState) await db.rpgState.put(payload.rpgState);
+          if (payload.levelHistory?.length) await db.levelHistory.bulkPut(payload.levelHistory);
+          if (payload.questNodes?.length) await db.questNodes.bulkPut(payload.questNodes);
         }
       );
       if (payload.settings) {
@@ -498,6 +538,49 @@ export const dataService = {
         ),
         updatedAt: incNewer ? payload.levelGateState.updatedAt : cur.updatedAt || new Date().toISOString()
       });
+    }
+
+    if (payload.rpgState) {
+      const cur = (await db.rpgState.get('singleton')) ?? { ...DEFAULT_RPG_STATE };
+      const incNewer = parseIsoMs(payload.rpgState.updatedAt) >= parseIsoMs(cur.updatedAt);
+      await db.rpgState.put({
+        ...cur,
+        ...(incNewer ? payload.rpgState : cur),
+        id: 'singleton',
+        peakLevel: Math.max(cur.peakLevel, payload.rpgState.peakLevel),
+        updatedAt: incNewer ? payload.rpgState.updatedAt : cur.updatedAt
+      });
+    }
+
+    if (payload.levelHistory?.length) {
+      const existingMap = new Map((await db.levelHistory.toArray()).map((h) => [h.date, h]));
+      const merged = payload.levelHistory.map((inc) => {
+        const cur = existingMap.get(inc.date);
+        if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.updatedAt) >= parseIsoMs(cur.updatedAt);
+        return {
+          ...(incNewer ? inc : cur),
+          peakLevel: Math.max(cur.peakLevel, inc.peakLevel)
+        };
+      });
+      await db.levelHistory.bulkPut(merged);
+    }
+
+    if (payload.questNodes?.length) {
+      const existingMap = new Map((await db.questNodes.toArray()).map((q) => [q.id, q]));
+      const merged = payload.questNodes.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.updatedAt) >= parseIsoMs(cur.updatedAt);
+        const winner = incNewer ? inc : cur;
+        return {
+          ...cur,
+          ...winner,
+          stars: Math.max(cur.stars, inc.stars) as 0 | 1 | 2 | 3,
+          bestScore: Math.max(cur.bestScore ?? 0, inc.bestScore ?? 0) || undefined
+        };
+      });
+      await db.questNodes.bulkPut(merged);
     }
 
     if (payload.settings) {

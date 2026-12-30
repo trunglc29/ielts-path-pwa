@@ -24,7 +24,8 @@ import {
 } from '../data/seedLevelGate';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
-import { SproutProgressArt } from '../components/CozyArt';
+import { LevelTrendChart, RadarStatsChart, SproutProgressArt } from '../components/CozyArt';
+import { buildLevelTrendSeries } from '../utils/rpgEngine';
 import type {
   AcademicPhrase,
   ErrorLogItem,
@@ -73,10 +74,17 @@ export const ProgressPage: React.FC = () => {
     todayStr,
     gateState,
     levelGate,
+    rpgState,
+    levelHistory,
+    memoryShield,
+    rpgStats,
+    setRecoveryOpen,
     updateGateState,
     saveReviewCycle,
     showToast
   } = useApp();
+
+  const [trendRange, setTrendRange] = useState<7 | 30>(7);
 
   const vocabCards = useLiveQuery(
     () => db.vocabCards.where('trackId').equals(settings.activeTrack).toArray(),
@@ -169,6 +177,11 @@ export const ProgressPage: React.FC = () => {
       };
     });
   }, [shiftDays, todayStr]);
+
+  const levelTrendSeries = useMemo(
+    () => buildLevelTrendSeries(levelHistory, rpgState, memoryShield.hp, trendRange, todayStr),
+    [levelHistory, rpgState, memoryShield.hp, trendRange, todayStr]
+  );
 
   // Weekly Growth Garden (last 6 calendar weeks — ≥4 active days blooms a full tree!)
   const weeklyGarden = useMemo(() => {
@@ -998,6 +1011,66 @@ export const ProgressPage: React.FC = () => {
           </p>
         </section>
       )}
+
+      {/* Dynamic Mastery Level Line Chart (7d / 30d) + 5-Stat RPG Radar Chart */}
+      <section className="grid grid-cols-1 lg:grid-cols-[1.35fr,1fr] gap-4">
+        <div className="card p-5 space-y-3 border-sage-border">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold text-ink">
+                📈 {t('Biểu đồ dao động Active Level', 'Dynamic Active Level Trend')}
+              </h2>
+              <p className="text-[11px] text-muted">
+                {t('Đường liền: Active Level · Đường nét đứt: Peak Level', 'Solid: Active Level · Dashed: Peak Level')}
+              </p>
+            </div>
+            <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line text-xs">
+              {([7, 30] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setTrendRange(d)}
+                  className={`px-2.5 py-1 rounded-full font-display font-bold ${
+                    trendRange === d ? 'bg-sage text-white' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {d}{t(' ngày', 'd')}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <LevelTrendChart series={levelTrendSeries} />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line text-xs">
+            <span className="text-muted">
+              {t('Hiện tại:', 'Active:')} <strong className="text-sage">Lv. {rpgState.activeLevel.toFixed(1)}</strong> ·{' '}
+              {t('Đỉnh:', 'Peak:')} <strong className="text-butter-deep dark:text-butter">Lv. {rpgState.peakLevel.toFixed(1)}</strong>
+            </span>
+            {(rpgState.activeLevel < rpgState.peakLevel || memoryShield.rustyCount > 0) && (
+              <button
+                type="button"
+                onClick={() => setRecoveryOpen(true)}
+                className="text-xs font-display font-bold text-coral hover:underline"
+              >
+                {t('Đánh bóng hồi Lv 1.5x →', 'Polish for 1.5x Recovery →')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="card p-5 space-y-3 border-blush-border">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink">
+              🛡️ {t('5 Chỉ số Thực Chiến (Radar)', '5 Real Mastery Stats (Radar)')}
+            </h2>
+            <p className="text-[11px] text-muted">
+              {t('Tính trực tiếp từ dữ liệu học thật (VOC · GRM · EAR · OUT · ACC)', 'Calculated directly from real IndexedDB progress')}
+            </p>
+          </div>
+          <RadarStatsChart stats={rpgStats} />
+        </div>
+      </section>
 
       {/* Weekly Growth Garden (Khu vườn học tập theo tuần) + Cumulative Hours (500–800h) */}
       <section className="card p-5 space-y-4 border-sage-border">

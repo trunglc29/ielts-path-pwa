@@ -330,7 +330,7 @@ const AiPromptActionBar: React.FC<{
 /* ---------------- 1. STRICT DICTATION & EXAM LISTENING STUDIO ---------------- */
 
 const DictationStudio: React.FC = () => {
-  const { settings, t, levelGate, markStepCompleted, saveReviewCycle, shiftContext, setWarmupOpen, showToast } = useApp();
+  const { settings, t, levelGate, markStepCompleted, saveReviewCycle, completeQuestNode, adjustActiveLevel, shiftContext, setWarmupOpen, showToast } = useApp();
   const allLessons = useLiveQuery(
     () => db.dictationLessons.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -423,6 +423,8 @@ const DictationStudio: React.FC = () => {
     });
     const step = shiftContext.steps.find((s) => s.id.includes('dictation') || s.id.includes('listen'));
     if (step) await markStepCompleted(step.id, step.minutes);
+    const acc = diffResult?.accuracy ?? 85;
+    await completeQuestNode(speed >= 1.15 ? 'q-ch1-boss-2' : 'q-ch1-04', acc, !strictMode);
   };
 
   const handleSelectLesson = (id: string) => {
@@ -441,6 +443,10 @@ const DictationStudio: React.FC = () => {
     if (!input.trim()) {
       showToast(t('Hãy nghe và gõ thử ít nhất 1 lần trước khi mở đáp án nhé!', 'Type at least one attempt before unlocking the answer!'), 'coral');
       return;
+    }
+    const res = diffDictation(currentSentence, input, strictMode);
+    if (res.accuracy < 70) {
+      adjustActiveLevel(-0.2, `Strict Dictation (${res.accuracy}%)`, { allowRecoveryBoost: false });
     }
     setChecked(true);
   };

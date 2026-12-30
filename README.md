@@ -1,9 +1,15 @@
-# FluentPath — Intensive Fast-Track English PWA (A2 → B1 → IELTS 6.5 → 7.5+)
+# FluentPath — Intensive Cozy RPG English PWA (A2 → 6.5 → IELTS 7.5+)
 
-Ứng dụng web học Tiếng Anh cá nhân phong cách **Cozy Soft Stationery** (dịu mắt, ấm áp, tập trung sâu), thiết kế cho người đi làm xoay ca (**K1 / K2 / K3 / Nghỉ**) theo lộ trình **Level-Gated** từ A2 đến IELTS 7.5+ (hỗ trợ chuyển giao diện `EN / VI`, giữ nguyên nghĩa/giải thích tiếng Việt và nhánh `zh-hsk` khóa ẩn).
+Ứng dụng web học Tiếng Anh cá nhân phong cách **Cozy Soft Stationery RPG — Cấp độ Dao Động (Dynamic Mastery)**, thiết kế cho người đi làm xoay ca (**K1 / K2 / K3 / Nghỉ**) theo lộ trình **Level-Gated** từ A2 đến IELTS 7.5+ (cổng ẩn `8.0 Stretch` & `zh-hsk`, hỗ trợ đổi giao diện `EN / VI` mà vẫn giữ nghĩa & giải thích tiếng Việt).
 
-### Điểm nổi bật phiên bản Intensive Fast-Track
-- **Lịch đi ca cường độ cao (Fast-Track mặc định + nút gạt Standard 40p):** `K1/K2` 75–90p (5 chặng nối tiếp), `Nghỉ` 110–120p (kèm Mini-Test & Chữa đề), `K3` 25–30p (khóa từ mới = `0`, tùy chọn mở +5 từ khi khỏe) + **Zen Focus Mode** ẩn menu khi làm bài bấm giờ + **Auto-Chain Timer** & thống kê tổng giờ thực tế (`500–800h`).
+### Điểm nổi bật phiên bản Intensive Cozy RPG
+- **Cấp độ Dao Động (`Active Level` & `Peak Level`):**
+  - Tăng khi qua ải mới (`1★/2★/3★`), hạ **Boss**, dọn sạch `ts-fsrs` / lên `Mature` hoặc triệt tiêu lỗi lặp lại (3 lần gõ đúng liên tiếp).
+  - Giảm khi làm `< 70%`, lặp lại lỗi cũ, thẻ thành `Leech` hoặc bỏ học `≥ 2 ngày liên tiếp` (đánh dấu 1–2 ải cũ thành **Rỉ sét**). Ca đêm **K3 Campfire Mode** chỉ cần xong 2 nhiệm vụ nhẹ là bật Khiên chống tụt cấp!
+  - **Đánh bóng kiến thức (Recovery Boost 1.5x):** Nút 1 chạm giúp hồi Level nhanh gấp 1.5x và làm sáng lại ải Rỉ sét khi đạt `≥ 85%`.
+  - **Biểu đồ dao động Active Level (7d / 30d)** & **Radar 5 chỉ số thật (`VOC / GRM / EAR / OUT / ACC`)** trong tab Tiến độ.
+- **Bản đồ Ải (Quest Map) & Avatar Mầm Cây Học Giả:** Con đường uốn lượn 3 Chương (*Rừng Nền Tảng A2→B1*, *Thành Trì 6.0*, *Đỉnh 7.5*) khóa theo `LevelGate` + tự bật **Zen Focus Mode** khi bước vào làm bài.
+- **Lịch đi ca cường độ cao (Fast-Track mặc định + nút gạt Standard 40p):** `K1/K2` 75–90p (5 chặng nối tiếp), `Nghỉ` 110–120p (kèm Boss Raid Tuần), `K3` Campfire Mode 20–30p (khóa từ mới `= 0`, tùy chọn +5 khi khỏe).
 - **SRS chuẩn Anki hiện đại (`ts-fsrs`):** `desiredRetention = 0.92`, `LearningSteps (1m, 10m)`, **Hardcore Recall** (ép gõ Cloze), `Undo (Ctrl+Z)`, `Bury`, `Suspend (@)`, tự gắn nhãn **Leech (>6 lần quên)** đẩy sang Sổ lỗi sai, kèm **Review Heatmap 16 tuần** & **dự báo tải ôn 7 ngày**.
 - **Desirable Difficulty:** Grammar 100% bài tập + vòng **Error Re-drill** bắt sửa đúng 100% + đoạn output 50–80 chữ tô sáng cấu trúc; **Strict Dictation** chấm chặt `-s/-es`, `-ed`, `a/an/the`, dấu câu & tốc độ đến `1.25x`.
 - **6 mảnh ghép cho 6.5 → 7.5+:**
@@ -40,7 +46,7 @@ App hoạt động theo kiến trúc **Offline-First** (IndexedDB luôn là bộ
 
 ### Cách A — Private GitHub Gist Sync + Quét mã QR (1 chạm, không cần cài server)
 1. **Trên PC:** Vào **Kho nội dung & Sao lưu (Library) → Đồng bộ nhanh (Private GitHub Gist + QR)** → bấm **"Tạo GitHub Token (chỉ quyền gist)"** (mở sẵn link có tích duy nhất quyền `gist`).
-2. Tạo token, dán vào ô trên app và bấm **Kết nối Secret Gist**. App tự tạo (hoặc tìm lại) một **Secret Gist riêng tư** chứa tệp `english-app-sync.json`. Token chỉ nằm trong `localStorage` của thiết bị và không bao giờ xuất hiện trong mã nguồn hay nội dung Gist.
+2. Tạo token, dán vào ô trên app và bấm **Kết nối Secret Gist**. App tự tạo (hoặc tìm lại) một **Secret Gist riêng tư** chứa tệp `fluentpath-sync.json` (tự tương thích ngược với `english-app-sync.json` cũ). Token chỉ nằm trong `localStorage` của thiết bị và không bao giờ xuất hiện trong mã nguồn hay nội dung Gist.
 3. **Trên điện thoại Android:** Bấm **"Hiện mã QR ghép nối điện thoại"** trên PC (QR tạo 100% cục bộ trên trình duyệt) → mở app trên Android → bấm **"Quét mã QR từ PC"** (hoặc dùng ô dán mã dự phòng nếu không mở camera).
 4. Từ đó, app tự kéo dữ liệu mới khi mở và tự đồng bộ ngầm (debounce 4 giây, **Smart Merge theo `updatedAt`**) sau mỗi lần tick nhiệm vụ / ôn thẻ / ghi lỗi.
 

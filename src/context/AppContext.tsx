@@ -4,20 +4,30 @@ import { db } from '../db/database';
 import { dataService, isSyncImportInProgress } from '../services/dataService';
 import { syncWithPrivateGist, type GistSyncResult } from '../services/gistSync';
 import { DEFAULT_LEVEL_GATE_STATE } from '../data/seedLevelGate';
+import { QUEST_NODES } from '../data/seedQuestMap';
 import type {
   AppSettings,
   DayType,
+  ErrorLogItem,
   GrammarUnit,
+  IdeaCard,
   IntensityMode,
   LevelGateState,
+  LevelHistoryPoint,
   MockScore,
+  QuestNodeDefinition,
+  QuestNodeProgress,
   ReviewCycleLog,
+  ReviewHistoryDay,
+  RpgProfileState,
+  RpgStats,
   ShiftCode,
   ShiftDayRecord,
   SyncStatus,
   TrackId,
   UiLang,
-  VocabCard
+  VocabCard,
+  WritingEntry
 } from '../types/models';
 import {
   calculateCumulativeHours,
@@ -27,6 +37,15 @@ import {
   resolveShiftContext
 } from '../utils/shiftEngine';
 import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
+import {
+  applyDynamicLevelDelta,
+  computeFiveRpgStats,
+  computeMemoryShieldHp,
+  computeStarsFromScore,
+  computeWeeklyLevelDelta,
+  DEFAULT_RPG_STATE,
+  evaluateInactivityDecay
+} from '../utils/rpgEngine';
 
 export interface FocusTimerState {
   label: string;
@@ -99,6 +118,22 @@ interface AppContextValue {
   syncGistNow: (opts?: { silent?: boolean; tokenOverride?: string; gistIdOverride?: string }) => Promise<GistSyncResult | null>;
   connectGistSync: (token: string, gistId?: string) => Promise<GistSyncResult>;
   disconnectGistSync: () => void;
+  // Cozy RPG Dynamic Mastery Engine
+  rpgState: RpgProfileState;
+  levelHistory: LevelHistoryPoint[];
+  questNodes: QuestNodeProgress[];
+  activeQuestDef: QuestNodeDefinition;
+  weeklyLevelDelta: number;
+  memoryShield: ReturnType<typeof computeMemoryShieldHp>;
+  rpgStats: RpgStats;
+  campfireShieldActive: boolean;
+  inactivityNotice: { missedDays: number; decayApplied: number; warningOnly: boolean } | null;
+  recoveryOpen: boolean;
+  setRecoveryOpen: (open: boolean) => void;
+  adjustActiveLevel: (rawDelta: number, reason: string, opts?: { allowRecoveryBoost?: boolean; silent?: boolean }) => Promise<number>;
+  completeQuestNode: (nodeId: string, scorePct: number, usedHint?: boolean) => Promise<void>;
+  markNodeCracked: (nodeId: string) => Promise<void>;
+  polishRustyKnowledge: (accuracyPct: number) => Promise<number>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -109,7 +144,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [todayStr, setTodayStr] = useState(() => getLocalDateString());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [warmupOpen, setWarmupOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [inactivityNotice, setInactivityNotice] = useState<{
+    missedDays: number;
+    decayApplied: number;
+    warningOnly: boolean;
+  } | null>(null);
+  const decayCheckedRef = useRef(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
     typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'idle'
   );
@@ -190,9 +232,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const allGrammar = useLiveQuery(() => db.grammarUnits.toArray(), [], [] as GrammarUnit[]);
   const allMockScores = useLiveQuery(() => db.mockScores.toArray(), [], [] as MockScore[]);
   const allReviewLogs = useLiveQuery(() => db.reviewCycleLogs.toArray(), [], [] as ReviewCycleLog[]);
+  const allErrorLogs = useLiveQuery(() => db.errorLogs.toArray(), [], [] as ErrorLogItem[]);
+  const allWritingEntries = useLiveQuery(() => db.writingEntries.toArray(), [], [] as WritingEntry[]);
+  const allIdeaCards = useLiveQuery(() => db.ideaCards.toArray(), [], [] as IdeaCard[]);
+  const allReviewHistory = useLiveQuery(() => db.reviewHistory.toArray(), [], [] as ReviewHistoryDay[]);
   const liveGateState = useLiveQuery(() => db.levelGateState.get('singleton'), []);
+  const liveRpgState = useLiveQuery(() => db.rpgState.get('singleton'), []);
+  const levelHistory = useLiveQuery(() => db.levelHistory.orderBy('date').toArray(), [], [] as LevelHistoryPoint[]);
+  const rawQuestNodes = useLiveQuery(() => db.questNodes.toArray(), [], [] as QuestNodeProgress[]);
 
   const gateState: LevelGateState = liveGateState ?? DEFAULT_LEVEL_GATE_STATE;
+  const rpgState: RpgProfileState = liveRpgState ?? DEFAULT_RPG_STATE;
 
   const levelGate = useMemo(
     () =>
@@ -282,6 +332,261 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const streak = useMemo(() => calculateStreak(allShiftDays, todayStr), [allShiftDays, todayStr]);
   const cumulativeHours = useMemo(() => calculateCumulativeHours(allShiftDays), [allShiftDays]);
+
+  const campfireShieldActive = useMemo(() => {
+    if (rpgState.campfireShieldDate === todayStr) return true;
+    return shiftContext.effectiveShift === 'K3' && (todayRecord?.completedStepIds?.length ?? 0) >= 2;
+  }, [rpgState.campfireShieldDate, todayStr, shiftContext.effectiveShift, todayRecord?.completedStepIds?.length]);
+
+  const questNodes = useMemo(() => {
+    const byId = new Map(rawQuestNodes.map((n) => [n.id, n]));
+    return QUEST_NODES.map((def, idx) => {
+      const saved = byId.get(def.id);
+      const chapterOpen = def.chapter <= levelGate.highestUnlockedStage;
+      if (saved) {
+        // Automatically activate first node of newly unlocked Chapter 2 / 3
+        if (saved.status === 'locked' && chapterOpen && def.order === 1) {
+          return { ...saved, status: 'active' as const };
+        }
+        return saved;
+      }
+      return {
+        id: def.id,
+        chapter: def.chapter,
+        order: def.order,
+        status: idx === 0 || (chapterOpen && def.order === 1) ? ('active' as const) : ('locked' as const),
+        stars: 0 as const,
+        updatedAt: ''
+      };
+    });
+  }, [rawQuestNodes, levelGate.highestUnlockedStage]);
+
+  const activeQuestDef = useMemo(() => {
+    const rusty = questNodes.find((q) => q.status === 'rusty');
+    const active = questNodes.find((q) => q.status === 'active');
+    const targetId = active?.id ?? rusty?.id ?? QUEST_NODES[0].id;
+    return QUEST_NODES.find((d) => d.id === targetId) ?? QUEST_NODES[0];
+  }, [questNodes]);
+
+  const memoryShield = useMemo(
+    () =>
+      computeMemoryShieldHp({
+        vocabCards: allVocab,
+        errorLogs: allErrorLogs,
+        questNodes,
+        todayStr,
+        campfireShieldActive
+      }),
+    [allVocab, allErrorLogs, questNodes, todayStr, campfireShieldActive]
+  );
+
+  const rpgStats = useMemo(
+    () =>
+      computeFiveRpgStats({
+        vocabCards: allVocab,
+        grammarUnits: allGrammar,
+        reviewLogs: allReviewLogs,
+        writingEntries: allWritingEntries,
+        ideaCards: allIdeaCards,
+        errorLogs: allErrorLogs,
+        shiftDays: allShiftDays,
+        reviewHistory: allReviewHistory
+      }),
+    [allVocab, allGrammar, allReviewLogs, allWritingEntries, allIdeaCards, allErrorLogs, allShiftDays, allReviewHistory]
+  );
+
+  const weeklyLevelDelta = useMemo(
+    () => computeWeeklyLevelDelta(levelHistory, rpgState.activeLevel, todayStr),
+    [levelHistory, rpgState.activeLevel, todayStr]
+  );
+
+  const persistRpgSnapshot = useCallback(
+    async (nextState: RpgProfileState, reason: string) => {
+      await db.rpgState.put(nextState);
+      await db.levelHistory.put({
+        date: todayStr,
+        activeLevel: nextState.activeLevel,
+        peakLevel: nextState.peakLevel,
+        hp: memoryShield.hp,
+        reason,
+        updatedAt: nextState.updatedAt
+      });
+    },
+    [todayStr, memoryShield.hp]
+  );
+
+  const adjustActiveLevel = useCallback(
+    async (rawDelta: number, reason: string, opts?: { allowRecoveryBoost?: boolean; silent?: boolean }): Promise<number> => {
+      const cur = (await db.rpgState.get('singleton')) ?? { ...DEFAULT_RPG_STATE };
+      const { nextState, appliedDelta, boosted } = applyDynamicLevelDelta(cur, rawDelta, {
+        allowRecoveryBoost: opts?.allowRecoveryBoost ?? true
+      });
+      await persistRpgSnapshot(nextState, reason);
+      if (!opts?.silent && appliedDelta !== 0) {
+        if (appliedDelta > 0) {
+          showToast(
+            boosted
+              ? t(`⚡ Hồi phục 1.5x: +${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)}`, `⚡ 1.5x Recovery: +${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)}`)
+              : t(`▲ +${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)} (${reason})`, `▲ +${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)}`),
+            'sage'
+          );
+        } else {
+          showToast(
+            t(`▼ ${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)} (${reason})`, `▼ ${appliedDelta.toFixed(1)} Lv → Lv.${nextState.activeLevel.toFixed(1)}`),
+            'coral'
+          );
+        }
+      }
+      return appliedDelta;
+    },
+    [persistRpgSnapshot, showToast, t]
+  );
+
+  const markNodeCracked = useCallback(async (nodeId: string) => {
+    const existing = await db.questNodes.get(nodeId);
+    if (!existing || existing.status === 'locked') return;
+    await db.questNodes.put({
+      ...existing,
+      crackedStar: true,
+      updatedAt: new Date().toISOString()
+    });
+  }, []);
+
+  const completeQuestNode = useCallback(
+    async (nodeId: string, scorePct: number, usedHint = false) => {
+      const def = QUEST_NODES.find((d) => d.id === nodeId);
+      if (!def) return;
+      const nowIso = new Date().toISOString();
+      const existing = await db.questNodes.get(nodeId);
+
+      if (scorePct < 70) {
+        if (existing) {
+          await db.questNodes.put({ ...existing, crackedStar: true, updatedAt: nowIso });
+        }
+        await adjustActiveLevel(-0.3, `${def.titleVi} (<70%)`, { allowRecoveryBoost: false });
+        return;
+      }
+
+      const stars = computeStarsFromScore(scorePct, usedHint);
+      const wasCleared = existing?.status === 'cleared';
+      await db.questNodes.put({
+        id: def.id,
+        chapter: def.chapter,
+        order: def.order,
+        status: 'cleared',
+        stars: Math.max(existing?.stars ?? 0, stars) as 0 | 1 | 2 | 3,
+        crackedStar: false,
+        bestScore: Math.max(existing?.bestScore ?? 0, Math.round(scorePct)),
+        lastClearedAt: nowIso,
+        rustySince: undefined,
+        updatedAt: nowIso
+      });
+
+      // Unlock next sequential node in the same chapter
+      const nextDef = QUEST_NODES.find((n) => n.chapter === def.chapter && n.order === def.order + 1);
+      if (nextDef) {
+        const nextRow = await db.questNodes.get(nextDef.id);
+        if (!nextRow || nextRow.status === 'locked') {
+          await db.questNodes.put({
+            id: nextDef.id,
+            chapter: nextDef.chapter,
+            order: nextDef.order,
+            status: 'active',
+            stars: nextRow?.stars ?? 0,
+            updatedAt: nowIso
+          });
+        }
+      }
+
+      const gain = def.isBoss
+        ? 1.5
+        : stars === 3
+          ? 1.2
+          : stars === 2
+            ? 1.0
+            : 0.5;
+      await adjustActiveLevel(wasCleared ? 0.3 : gain, def.titleVi);
+    },
+    [adjustActiveLevel]
+  );
+
+  const polishRustyKnowledge = useCallback(
+    async (accuracyPct: number): Promise<number> => {
+      if (accuracyPct < 85) {
+        showToast(
+          t('Cần đạt ≥ 85% để kích hoạt Hồi Lv nhanh 1.5x & đánh bóng ải Rỉ sét nhé!', 'Reach ≥ 85% accuracy to trigger 1.5x Recovery Boost & polish Rusty nodes!'),
+          'coral'
+        );
+        return 0;
+      }
+      const nowIso = new Date().toISOString();
+      const allNodes = await db.questNodes.toArray();
+      const rustyOrCracked = allNodes.filter((n) => n.status === 'rusty' || n.crackedStar);
+      if (rustyOrCracked.length > 0) {
+        await db.questNodes.bulkPut(
+          rustyOrCracked.map((n) => ({
+            ...n,
+            status: n.status === 'rusty' ? 'cleared' : n.status,
+            crackedStar: false,
+            rustySince: undefined,
+            lastClearedAt: nowIso,
+            updatedAt: nowIso
+          }))
+        );
+      }
+      return await adjustActiveLevel(0.8, 'Đánh bóng kiến thức (1.5x)', { allowRecoveryBoost: true });
+    },
+    [adjustActiveLevel, showToast, t]
+  );
+
+  // Run daily Inactivity Decay evaluation once after DB loads
+  useEffect(() => {
+    if (!ready || decayCheckedRef.current) return;
+    decayCheckedRef.current = true;
+    (async () => {
+      const [curRpg, days, nodes] = await Promise.all([
+        db.rpgState.get('singleton'),
+        db.shiftDays.toArray(),
+        db.questNodes.toArray()
+      ]);
+      const baseRpg = curRpg ?? { ...DEFAULT_RPG_STATE };
+      const res = evaluateInactivityDecay({
+        rpgState: baseRpg,
+        shiftDays: days,
+        questNodes: nodes,
+        todayStr
+      });
+      if (res.nextRpgState.lastDecayDate !== baseRpg.lastDecayDate || res.decayApplied > 0) {
+        await db.rpgState.put(res.nextRpgState);
+        if (res.decayApplied > 0) {
+          await db.levelHistory.put({
+            date: todayStr,
+            activeLevel: res.nextRpgState.activeLevel,
+            peakLevel: res.nextRpgState.peakLevel,
+            hp: Math.max(40, memoryShield.hp - 10),
+            reason: `inactivity-${res.missedDays}d`,
+            updatedAt: res.nextRpgState.updatedAt
+          });
+        }
+      }
+      if (res.newlyRustyIds.length > 0) {
+        const nowIso = new Date().toISOString();
+        for (const id of res.newlyRustyIds) {
+          const n = await db.questNodes.get(id);
+          if (n && n.status === 'cleared') {
+            await db.questNodes.put({ ...n, status: 'rusty', rustySince: todayStr, updatedAt: nowIso });
+          }
+        }
+      }
+      if (res.warningOnly || res.decayApplied > 0) {
+        setInactivityNotice({
+          missedDays: res.missedDays,
+          decayApplied: res.decayApplied,
+          warningOnly: res.warningOnly
+        });
+      }
+    })();
+  }, [ready, todayStr]);
 
   const updateGateState = useCallback(async (patch: Partial<LevelGateState>) => {
     const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };
@@ -485,7 +790,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       db.immersionItems,
       db.ideaCards,
       db.reviewHistory,
-      db.externalLinks
+      db.externalLinks,
+      db.rpgState,
+      db.levelHistory,
+      db.questNodes
     ];
 
     const onCreate = () => {
@@ -648,7 +956,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedAt: new Date().toISOString()
       });
 
-      if (!has && completedSession) {
+      if (!has && shiftContext.effectiveShift === 'K3' && nextIds.length >= 2) {
+        const curRpg = (await db.rpgState.get('singleton')) ?? { ...DEFAULT_RPG_STATE };
+        await db.rpgState.put({
+          ...curRpg,
+          campfireShieldDate: todayStr,
+          updatedAt: new Date().toISOString()
+        });
+        showToast(
+          t('🔥 Đã bật Khiên Lửa Trại K3 — bảo vệ chống tụt cấp đêm nay!', '🔥 K3 Campfire Shield activated — decay prevented tonight!'),
+          'sage'
+        );
+      } else if (!has && completedSession) {
         showToast(
           t('Hôm nay giữ chuỗi an toàn! Cây mầm đã nở hoa rồi.', 'Today’s session done! Your sprout bloomed.'),
           'sage'
@@ -808,7 +1127,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         lastSyncSizeKb,
         syncGistNow,
         connectGistSync,
-        disconnectGistSync
+        disconnectGistSync,
+        rpgState,
+        levelHistory,
+        questNodes,
+        activeQuestDef,
+        weeklyLevelDelta,
+        memoryShield,
+        rpgStats,
+        campfireShieldActive,
+        inactivityNotice,
+        recoveryOpen,
+        setRecoveryOpen,
+        adjustActiveLevel,
+        completeQuestNode,
+        markNodeCracked,
+        polishRustyKnowledge
       }}
     >
       {children}

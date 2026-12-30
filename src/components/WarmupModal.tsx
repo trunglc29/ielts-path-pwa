@@ -16,7 +16,7 @@ function normalizeCompare(str: string): string {
 }
 
 export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { settings, t, markStepCompleted, shiftContext, showToast } = useApp();
+  const { settings, t, markStepCompleted, shiftContext, adjustActiveLevel, showToast } = useApp();
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -50,10 +50,30 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const handleNext = async () => {
     if (current) {
-      await db.errorLogs.update(current.id, {
-        reviewCount: (current.reviewCount || 0) + 1,
-        lastReviewedAt: new Date().toISOString()
-      });
+      const prevStreak = current.consecutiveCorrect ?? 0;
+      if (hardcore && feedback === 'correct') {
+        const nextStreak = prevStreak + 1;
+        await db.errorLogs.update(current.id, {
+          reviewCount: (current.reviewCount || 0) + 1,
+          consecutiveCorrect: nextStreak,
+          lastReviewedAt: new Date().toISOString()
+        });
+        if (nextStreak === 3) {
+          await adjustActiveLevel(0.3, 'Triệt tiêu lỗi lặp lại (3 lần đúng liên tiếp)');
+        }
+      } else if (hardcore && feedback === 'wrong') {
+        await db.errorLogs.update(current.id, {
+          reviewCount: (current.reviewCount || 0) + 1,
+          consecutiveCorrect: 0,
+          lastReviewedAt: new Date().toISOString()
+        });
+        await adjustActiveLevel(-0.2, 'Lặp lại lỗi đã ghi trong Sổ lỗi sai', { allowRecoveryBoost: false });
+      } else {
+        await db.errorLogs.update(current.id, {
+          reviewCount: (current.reviewCount || 0) + 1,
+          lastReviewedAt: new Date().toISOString()
+        });
+      }
     }
     if (index + 1 >= deck.length) {
       const warmupStep = shiftContext.steps.find((s) => s.id.includes('warmup') || s.id.includes('errors'));

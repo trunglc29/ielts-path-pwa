@@ -9,11 +9,14 @@ import type {
   IdeaCard,
   ImmersionItem,
   LevelGateState,
+  LevelHistoryPoint,
   MaterialSource,
   MockScore,
+  QuestNodeProgress,
   ReadingPassage,
   ReviewCycleLog,
   ReviewHistoryDay,
+  RpgProfileState,
   ShiftDayRecord,
   SpeakingPrompt,
   VisualAsset,
@@ -43,6 +46,10 @@ export class IeltsPathDB extends Dexie {
   immersionItems!: Table<ImmersionItem, string>;
   ideaCards!: Table<IdeaCard, string>;
   reviewHistory!: Table<ReviewHistoryDay, string>;
+  // v4 Cozy RPG Dynamic Mastery tables
+  rpgState!: Table<RpgProfileState, string>;
+  levelHistory!: Table<LevelHistoryPoint, string>;
+  questNodes!: Table<QuestNodeProgress, string>;
 
   constructor() {
     super('IeltsPathDB_v1');
@@ -100,6 +107,32 @@ export class IeltsPathDB extends Dexie {
       immersionItems: 'id, trackId, date, source',
       ideaCards: 'id, trackId, topic, createdAt',
       reviewHistory: 'date'
+    });
+
+    // v4 non-destructive migration for Dynamic Mastery RPG + Quest Map
+    this.version(4).stores({
+      vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
+      grammarUnits: 'id, trackId, stage, groupId, weakFlag',
+      dictationLessons: 'id, trackId, stage, level',
+      speakingPrompts: 'id, trackId, stage, level',
+      readingPassages: 'id, trackId, stage, level',
+      writingEntries: 'id, trackId, createdAt',
+      errorLogs: 'id, trackId, tab, tag, createdAt',
+      shiftDays: 'date, shift, completedSession',
+      mockScores: 'id, date',
+      externalLinks: 'id, category',
+      audioAssets: 'id, createdAt',
+      levelGateState: 'id',
+      reviewCycleLogs: 'id, trackId, stage, sourceType, completed, createdAt',
+      materialSources: 'id, requiredStage, status',
+      academicPhrases: 'id, trackId, requiredStage, category',
+      visualAssets: 'id, chartType, createdAt',
+      immersionItems: 'id, trackId, date, source',
+      ideaCards: 'id, trackId, topic, createdAt',
+      reviewHistory: 'date',
+      rpgState: 'id',
+      levelHistory: 'date',
+      questNodes: 'id, chapter, order, status'
     });
   }
 }

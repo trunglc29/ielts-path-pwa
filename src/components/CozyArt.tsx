@@ -1,6 +1,7 @@
 import React from 'react';
 import { CloudSun, Coffee, MoonStar, Sun } from 'lucide-react';
-import type { ShiftCode } from '../types/models';
+import type { RpgStats, ShiftCode } from '../types/models';
+import { getScholarAvatarTier } from '../utils/rpgEngine';
 
 /**
  * Cute inline SVG sprout that visibly grows with today's completion percentage:
@@ -138,5 +139,302 @@ export const CelebrationSparks: React.FC<{ active: boolean }> = ({ active }) => 
         />
       ))}
     </div>
+  );
+};
+
+/**
+ * Evolving Cute Scholar Sprout Avatar SVG (4 tiers by Active Level)
+ * with dynamic expression: 'radiant' (blooming) | 'steady' | 'droopy' (HP < 50% or Rusty nodes).
+ */
+export const ScholarAvatarArt: React.FC<{
+  level: number;
+  mood?: 'radiant' | 'steady' | 'droopy';
+  className?: string;
+}> = ({ level, mood = 'steady', className = 'w-16 h-16' }) => {
+  const { tier } = getScholarAvatarTier(level);
+  const isDroopy = mood === 'droopy';
+  const isRadiant = mood === 'radiant';
+
+  return (
+    <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
+      {/* Backdrop pastel aura */}
+      <circle
+        cx="36"
+        cy="36"
+        r="34"
+        className={
+          isDroopy
+            ? 'fill-coral-soft stroke-coral-border'
+            : tier >= 4
+              ? 'fill-butter-soft stroke-butter-border'
+              : tier >= 3
+                ? 'fill-blush-soft stroke-blush-border'
+                : 'fill-sage-soft stroke-sage-border'
+        }
+        strokeWidth="2"
+      />
+
+      {/* Radiant sparkles */}
+      {isRadiant && (
+        <g>
+          <circle cx="14" cy="18" r="2.2" className="fill-butter" />
+          <circle cx="58" cy="16" r="2.4" className="fill-blush" />
+          <circle cx="60" cy="48" r="1.8" className="fill-sage" />
+        </g>
+      )}
+
+      {/* Cute little round sprout-scholar body */}
+      <circle cx="36" cy="43" r="16" className="fill-surface stroke-sage" strokeWidth="2.2" />
+      {/* Rosy cheeks */}
+      <circle cx="27" cy="45" r="2.5" className="fill-blush/55" />
+      <circle cx="45" cy="45" r="2.5" className="fill-blush/55" />
+
+      {/* Eyes & Expression */}
+      {isDroopy ? (
+        <>
+          <path d="M28 41 Q30 43 32 41" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
+          <path d="M40 41 Q42 43 44 41" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
+          <path d="M33 48 Q36 46 39 48" className="stroke-coral" strokeWidth="1.8" strokeLinecap="round" />
+          {/* Tiny sweat drop */}
+          <path d="M53 35 C53 35 56 38 56 40 C56 41.7 54.7 43 53 43 C51.3 43 50 41.7 50 40 C50 38 53 35 53 35 Z" className="fill-coral/80" />
+        </>
+      ) : (
+        <>
+          <circle cx="30" cy="41" r="2.1" className="fill-ink" />
+          <circle cx="42" cy="41" r="2.1" className="fill-ink" />
+          <path
+            d={isRadiant ? 'M32 46 Q36 51 40 46' : 'M33 46.5 Q36 49 39 46.5'}
+            className="stroke-sage"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </>
+      )}
+
+      {/* Tier 1 (Lv 1–20): Sproutling — tiny dual leaves */}
+      {tier === 1 && (
+        <g transform={isDroopy ? 'rotate(12 36 27)' : undefined}>
+          <path d="M36 27 V20" className="stroke-sage" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M36 22 C28 21 26 15 31 13 C35 13 36 18 36 22 Z" className="fill-sage" />
+          <path d="M36 21 C43 20 45 14 40 13 C37 13 36 17 36 21 Z" className="fill-sage/80" />
+        </g>
+      )}
+
+      {/* Tier 2 (Lv 21–60): Wayfarer — cute leaf explorer beret + blossom */}
+      {tier === 2 && (
+        <g transform={isDroopy ? 'rotate(9 36 26)' : undefined}>
+          <path d="M21 31 C24 21 48 21 51 31 Z" className="fill-sage" />
+          <path d="M19 31 Q36 27 53 31" className="stroke-sage-deep" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="45" cy="23" r="3.2" className="fill-blush" />
+          <circle cx="45" cy="23" r="1.4" className="fill-butter" />
+        </g>
+      )}
+
+      {/* Tier 3 (Lv 61–120): Knight — sage laurel crest + tiny shield */}
+      {tier === 3 && (
+        <g>
+          <path d="M22 30 C24 19 48 19 50 30" className="fill-sage-soft stroke-sage" strokeWidth="2.2" />
+          <path d="M36 14 L40 22 H32 Z" className="fill-blush" />
+          <path d="M51 43 L59 45 V51 C59 55 55 58 51 59 C47 58 43 55 43 51 V45 Z" className="fill-butter-soft stroke-butter" strokeWidth="1.8" />
+        </g>
+      )}
+
+      {/* Tier 4 (Lv 121+): Grandmaster — butter-gold crown + blooming lotus */}
+      {tier === 4 && (
+        <g>
+          <path d="M24 27 L27 16 L33 22 L36 13 L39 22 L45 16 L48 27 Z" className="fill-butter stroke-butter-deep" strokeWidth="1.6" strokeLinejoin="round" />
+          <circle cx="36" cy="21" r="2.2" className="fill-blush" />
+        </g>
+      )}
+    </svg>
+  );
+};
+
+/**
+ * Cozy Campfire SVG for K3 Night Shift Campfire Mode (23:30–07:30)
+ */
+export const CampfireNightArt: React.FC<{ className?: string }> = ({ className = 'w-14 h-14' }) => (
+  <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+    <circle cx="32" cy="32" r="30" className="fill-coral-soft stroke-coral-border" strokeWidth="1.5" />
+    {/* Crescent moon & tiny stars */}
+    <path d="M46 15 C42 15 40 19 42 22 C44 25 48 24 49 22 C46 22 45 18 46 15 Z" className="fill-butter" />
+    <circle cx="18" cy="18" r="1.6" className="fill-butter" />
+    <circle cx="24" cy="13" r="1.2" className="fill-blush" />
+    {/* Crossed cozy logs */}
+    <rect x="19" y="44" width="26" height="5" rx="2.5" transform="rotate(-10 19 44)" className="fill-sage/75" />
+    <rect x="20" y="42" width="26" height="5" rx="2.5" transform="rotate(10 20 42)" className="fill-sage" />
+    {/* Soft warm campfire flame */}
+    <path d="M32 20 C38 27 41 33 39 39 C37 43 27 43 25 39 C23 33 26 27 32 20 Z" className="fill-coral" />
+    <path d="M32 27 C35 31 36 35 35 38 C34 40 30 40 29 38 C28 35 29 31 32 27 Z" className="fill-butter" />
+  </svg>
+);
+
+/**
+ * Lightweight 5-Axis RPG Radar Chart (VOC / GRM / EAR / OUT / ACC)
+ */
+export const RadarStatsChart: React.FC<{ stats: RpgStats; className?: string }> = ({
+  stats,
+  className = 'w-full max-w-[240px] mx-auto'
+}) => {
+  const axes: Array<{ key: keyof RpgStats; label: string }> = [
+    { key: 'voc', label: 'VOC' },
+    { key: 'grm', label: 'GRM' },
+    { key: 'ear', label: 'EAR' },
+    { key: 'out', label: 'OUT' },
+    { key: 'acc', label: 'ACC' }
+  ];
+  const cx = 110;
+  const cy = 105;
+  const maxR = 72;
+
+  const pt = (index: number, pct: number) => {
+    const angle = (-90 + index * 72) * (Math.PI / 180);
+    const r = (Math.max(8, Math.min(100, pct)) / 100) * maxR;
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+  };
+
+  const ringPoints = (ringPct: number) =>
+    axes.map((_, i) => {
+      const p = pt(i, ringPct);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+
+  const dataPolygon = axes
+    .map((ax, i) => {
+      const p = pt(i, stats[ax.key]);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  return (
+    <svg viewBox="0 0 220 210" className={className} role="img" aria-label="5 RPG Stats Radar Chart">
+      {[33, 66, 100].map((ring) => (
+        <polygon
+          key={ring}
+          points={ringPoints(ring)}
+          fill="none"
+          className="stroke-line"
+          strokeWidth="1"
+          strokeDasharray={ring === 100 ? undefined : '2 2'}
+        />
+      ))}
+
+      {axes.map((ax, i) => {
+        const edge = pt(i, 100);
+        const lbl = pt(i, 124);
+        return (
+          <g key={ax.key}>
+            <line x1={cx} y1={cy} x2={edge.x} y2={edge.y} className="stroke-line" strokeWidth="1" />
+            <text
+              x={lbl.x}
+              y={lbl.y}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              className="fill-ink font-display font-extrabold text-[10px]"
+            >
+              {ax.label} {stats[ax.key]}
+            </text>
+          </g>
+        );
+      })}
+
+      <polygon points={dataPolygon} className="fill-sage/25 stroke-sage" strokeWidth="2.2" strokeLinejoin="round" />
+
+      {axes.map((ax, i) => {
+        const p = pt(i, stats[ax.key]);
+        return <circle key={ax.key} cx={p.x} cy={p.y} r="3.4" className="fill-blush stroke-surface" strokeWidth="1.5" />;
+      })}
+    </svg>
+  );
+};
+
+/**
+ * Clean Inline SVG Line Chart for Dynamic Active Level vs Peak Level (7d / 30d)
+ */
+export const LevelTrendChart: React.FC<{
+  series: Array<{ date: string; shortLabel: string; activeLevel: number; peakLevel: number }>;
+}> = ({ series }) => {
+  if (series.length === 0) return null;
+
+  const w = 520;
+  const h = 155;
+  const padL = 34;
+  const padR = 14;
+  const padT = 16;
+  const padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const allVals = series.flatMap((d) => [d.activeLevel, d.peakLevel]);
+  const rawMin = Math.min(...allVals);
+  const rawMax = Math.max(...allVals);
+  const minVal = Math.max(0, Math.floor(rawMin - 0.5));
+  const maxVal = Math.max(minVal + 2, Math.ceil(rawMax + 0.5));
+
+  const xAt = (idx: number) =>
+    series.length === 1 ? padL + plotW / 2 : padL + (idx / (series.length - 1)) * plotW;
+  const yAt = (val: number) => padT + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+
+  const activePath = series
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(d.activeLevel).toFixed(1)}`)
+    .join(' ');
+  const peakPath = series
+    .map((d, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(d.peakLevel).toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${activePath} L ${xAt(series.length - 1).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+  const labelStep = series.length > 10 ? 5 : 1;
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-auto" role="img" aria-label="Active Level Trend Line Chart">
+      {/* Horizontal grid lines */}
+      {[0, 0.5, 1].map((frac) => {
+        const val = minVal + frac * (maxVal - minVal);
+        const y = yAt(val);
+        return (
+          <g key={frac}>
+            <line x1={padL} y1={y} x2={w - padR} y2={y} className="stroke-line" strokeDasharray="3 3" strokeWidth="1" />
+            <text x={padL - 6} y={y + 3} textAnchor="end" className="fill-muted font-mono text-[9px]">
+              {val.toFixed(1)}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Soft sage area fill under Active Level */}
+      <path d={areaPath} className="fill-sage/12" />
+
+      {/* Dashed Butter Peak Level line */}
+      <path d={peakPath} fill="none" className="stroke-butter" strokeWidth="1.6" strokeDasharray="4 3" />
+
+      {/* Solid Sage Active Level line */}
+      <path d={activePath} fill="none" className="stroke-sage" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Data dots & X-axis labels */}
+      {series.map((d, i) => {
+        const x = xAt(i);
+        const y = yAt(d.activeLevel);
+        const showLabel = i === 0 || i === series.length - 1 || i % labelStep === 0;
+        const dipped = d.activeLevel < d.peakLevel;
+        return (
+          <g key={d.date}>
+            {(series.length <= 10 || i === series.length - 1) && (
+              <circle
+                cx={x}
+                cy={y}
+                r={i === series.length - 1 ? 4.2 : 3}
+                className={dipped ? 'fill-coral stroke-surface' : 'fill-sage stroke-surface'}
+                strokeWidth="1.5"
+              />
+            )}
+            {showLabel && (
+              <text x={x} y={h - 6} textAnchor="middle" className="fill-muted font-mono text-[9px]">
+                {d.shortLabel}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
   );
 };
