@@ -234,7 +234,7 @@ export const TodayPage: React.FC = () => {
                 !isFastTrack ? 'bg-blush text-white shadow-sm' : 'text-muted hover:text-ink'
               }`}
             >
-              🌿 Standard 40p
+              {t('🌿 Standard 40p', '🌿 Standard 40m')}
             </button>
           </div>
         </div>
