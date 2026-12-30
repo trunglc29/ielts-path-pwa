@@ -1224,9 +1224,9 @@ create policy "owner_rw" on public.fluentpath_backups
                     </div>
                     <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
                       {th.id === 'midnight-ink'
-                        ? t('OLED Tối sâu · Siêu mát pin', 'OLED Deep Dark · Battery Saver')
+                        ? t('Xanh lam đêm dịu · Không đen gắt', 'Soft Midnight Slate · No harsh black')
                         : th.id === 'starry-campfire'
-                          ? t('Mặc định ca đêm K3 · Chống chói', 'K3 Night default · Warm low-glare')
+                          ? t('Rừng thông đêm K3 · Ấm & chống chói', 'K3 Pine Night · Warm low-glare')
                           : th.swatches.join(' · ')}
                     </div>
                   </div>

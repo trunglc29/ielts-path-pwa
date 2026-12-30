@@ -385,7 +385,7 @@ export const LevelTrendChart: React.FC<{
       })}
 
       {/* Soft sage area fill under Active Level */}
-      <path d={areaPath} className="fill-sage/12" />
+      <path d={areaPath} className="fill-sage" fillOpacity="0.14" />
 
       {/* Dashed Butter Peak Level line */}
       <path d={peakPath} fill="none" className="stroke-butter" strokeWidth="1.6" strokeDasharray="4 3" />

@@ -59,18 +59,18 @@ export const BOTANICAL_THEMES: BotanicalThemeMeta[] = [
     shortVi: 'Lửa Trại',
     shortEn: 'Campfire',
     isDark: true,
-    themeColor: '#131A16',
-    swatches: ['#131A16', '#76A88C', '#E09F67']
+    themeColor: '#1B2620',
+    swatches: ['#1B2620', '#76A88C', '#E09F67']
   },
   {
     id: 'midnight-ink',
-    nameVi: 'Mực Đêm Tối Giản (OLED)',
-    nameEn: 'Midnight Ink (OLED)',
-    shortVi: 'Mực Đêm',
-    shortEn: 'Midnight',
+    nameVi: 'Xanh Lam Đêm Dịu',
+    nameEn: 'Midnight Slate',
+    shortVi: 'Lam Đêm',
+    shortEn: 'Slate',
     isDark: true,
-    themeColor: '#0F1316',
-    swatches: ['#0F1316', '#63A69F', '#D4B46A']
+    themeColor: '#1A232B',
+    swatches: ['#1A232B', '#70B6AE', '#DEC07A']
   }
 ];
 

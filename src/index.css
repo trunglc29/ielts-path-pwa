@@ -142,15 +142,15 @@ html[data-botanical='autumn-lake'] {
   --rule-color: rgba(74, 116, 138, 0.12);
 }
 
-/* 5. Rừng Đêm Lửa Trại (Starry Campfire — Dark Default for K3) */
+/* 5. Rừng Đêm Lửa Trại (Starry Campfire — Warm Deep Forest Green for K3, No Harsh Black) */
 .dark,
 html[data-botanical='starry-campfire'] {
-  --bg: 19 26 22; /* #131A16 deep pine night */
-  --surface: 28 37 32; /* #1C2520 */
-  --surface-subtle: 35 46 40; /* #232E28 */
-  --border: 48 62 54; /* #303E36 */
-  --ink: 236 238 230; /* #ECEEE6 warm cream ink */
-  --ink-muted: 162 176 167; /* #A2B0A7 */
+  --bg: 27 38 32; /* #1B2620 warm pine forest night */
+  --surface: 35 49 42; /* #23312A */
+  --surface-subtle: 43 59 51; /* #2B3B33 */
+  --border: 60 80 69; /* #3C5045 */
+  --ink: 242 244 237; /* #F2F4ED warm cream ink */
+  --ink-muted: 176 190 181; /* #B0BEB5 */
 
   --sage: 118 168 140; /* #76A88C soft moss */
   --sage-deep: 88 135 109;
@@ -178,39 +178,39 @@ html[data-botanical='starry-campfire'] {
   --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.32);
 }
 
-/* 6. Mực Đêm Tối Giản (Midnight Ink — Deep OLED Battery Saver Dark) */
+/* 6. Xanh Lam Đêm Dịu (Midnight Slate — Soft Slate-Blue Dark, No Harsh Black) */
 html[data-botanical='midnight-ink'] {
-  --bg: 15 19 22; /* #0F1316 deep OLED charcoal */
-  --surface: 23 29 34; /* #171D22 */
-  --surface-subtle: 30 38 44; /* #1E262C */
-  --border: 44 54 63; /* #2C363F */
-  --ink: 232 238 242; /* #E8EEF2 */
-  --ink-muted: 152 167 178; /* #98A7B2 */
+  --bg: 26 35 43; /* #1A232B calm deep slate blue — never harsh black */
+  --surface: 34 45 55; /* #222D37 */
+  --surface-subtle: 42 55 67; /* #2A3743 */
+  --border: 58 74 88; /* #3A4A58 */
+  --ink: 238 244 248; /* #EEF4F8 crisp off-white */
+  --ink-muted: 168 184 196; /* #A8B8C4 */
 
-  --sage: 99 166 159; /* #63A69F deep teal */
-  --sage-deep: 72 132 126;
-  --sage-soft: 22 40 41;
-  --sage-border: 40 72 72;
+  --sage: 112 182 174; /* #70B6AE soft seafoam teal */
+  --sage-deep: 82 146 139;
+  --sage-soft: 32 54 56;
+  --sage-border: 54 90 92;
 
-  --blush: 212 180 106; /* #D4B46A sand gold */
-  --blush-deep: 174 144 76;
-  --blush-soft: 42 37 25;
-  --blush-border: 74 64 42;
+  --blush: 222 192 122; /* #DEC07A warm sand gold */
+  --blush-deep: 184 154 88;
+  --blush-soft: 54 48 34;
+  --blush-border: 88 77 52;
 
-  --coral: 218 134 138;
-  --coral-deep: 182 100 104;
-  --coral-soft: 44 29 32;
-  --coral-border: 76 49 54;
+  --coral: 226 146 150;
+  --coral-deep: 188 110 114;
+  --coral-soft: 56 38 42;
+  --coral-border: 90 60 66;
 
-  --butter: 212 180 106;
-  --butter-deep: 174 144 76;
-  --butter-soft: 42 37 25;
-  --butter-border: 74 64 42;
+  --butter: 222 192 122;
+  --butter-deep: 184 154 88;
+  --butter-soft: 54 48 34;
+  --butter-border: 88 77 52;
 
-  --dot-color: rgba(152, 178, 190, 0.05);
-  --rule-color: rgba(152, 178, 190, 0.09);
-  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.32);
-  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --dot-color: rgba(168, 194, 208, 0.06);
+  --rule-color: rgba(168, 194, 208, 0.1);
+  --shadow-cozy: 0 3px 12px -4px rgba(14, 22, 30, 0.35), 0 1px 3px rgba(14, 22, 30, 0.22);
+  --shadow-float: 0 10px 26px -6px rgba(14, 22, 30, 0.48), 0 2px 6px rgba(14, 22, 30, 0.28);
 }
 
 html {

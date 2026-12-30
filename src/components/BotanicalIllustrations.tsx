@@ -23,31 +23,31 @@ export const ShiftPostcardBanner: React.FC<{
           <g>
             <rect width="640" height="164" className="fill-sage-soft" />
             {/* Soft morning hill silhouette */}
-            <path d="M0 130 Q180 72 390 118 T640 96 L640 164 L0 164 Z" className="fill-sage/22" />
-            <path d="M0 144 Q240 104 470 136 T640 122 L640 164 L0 164 Z" className="fill-sage/34" />
+            <path d="M0 130 Q180 72 390 118 T640 96 L640 164 L0 164 Z" className="fill-sage" fillOpacity="0.22" />
+            <path d="M0 144 Q240 104 470 136 T640 122 L640 164 L0 164 Z" className="fill-sage" fillOpacity="0.32" />
             {/* Static diagonal morning sunbeams */}
-            <polygon points="410,0 520,0 385,164 295,164" className="fill-butter/20" />
-            <polygon points="545,0 615,0 495,164 435,164" className="fill-butter/14" />
+            <polygon points="410,0 520,0 385,164 295,164" className="fill-butter" fillOpacity="0.2" />
+            <polygon points="545,0 615,0 495,164 435,164" className="fill-butter" fillOpacity="0.14" />
             {/* Morning sun */}
-            <circle cx="536" cy="40" r="22" className="fill-butter/75" />
+            <circle cx="536" cy="40" r="22" className="fill-butter" fillOpacity="0.75" />
             {/* Open wooden window frame on left */}
-            <rect x="0" y="0" width="16" height="164" className="fill-butter-deep/45" />
+            <rect x="0" y="0" width="14" height="164" className="fill-butter-deep" fillOpacity="0.35" />
             <rect x="0" y="136" width="640" height="28" className="fill-surface" />
             <line x1="0" y1="136" x2="640" y2="136" className="stroke-line" strokeWidth="2" />
             {/* Cozy steaming coffee cup on right sill */}
             <g transform="translate(532, 98)">
-              <path d="M12 0 Q10 -7 14 -12" fill="none" className="stroke-muted/45" strokeWidth="2" strokeLinecap="round" />
-              <path d="M22 -2 Q20 -8 24 -13" fill="none" className="stroke-muted/45" strokeWidth="2" strokeLinecap="round" />
+              <path d="M12 0 Q10 -7 14 -12" fill="none" className="stroke-muted" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
+              <path d="M22 -2 Q20 -8 24 -13" fill="none" className="stroke-muted" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
               <path d="M4 8 H32 V24 C32 32 26 37 18 37 C10 37 4 32 4 24 Z" className="fill-surface stroke-sage" strokeWidth="2.2" />
               <path d="M32 13 H37 C41 13 42 17 42 20 C42 24 40 27 36 27 H31" fill="none" className="stroke-sage" strokeWidth="2.2" />
-              <circle cx="18" cy="23" r="3.5" className="fill-blush/75" />
+              <circle cx="18" cy="23" r="3.5" className="fill-blush" fillOpacity="0.75" />
             </g>
             {/* Tiny potted sprout on sill */}
             <g transform="translate(476, 108)">
-              <rect x="4" y="14" width="20" height="14" rx="4" className="fill-blush/65" />
+              <rect x="4" y="14" width="20" height="14" rx="4" className="fill-blush" fillOpacity="0.65" />
               <path d="M14 14 V5" className="stroke-sage" strokeWidth="2.2" />
               <path d="M14 8 C7 7 6 1 11 1 C14 1 14 5 14 8 Z" className="fill-sage" />
-              <path d="M14 7 C20 6 22 1 17 1 C14 1 14 4 14 7 Z" className="fill-sage/80" />
+              <path d="M14 7 C20 6 22 1 17 1 C14 1 14 4 14 7 Z" className="fill-sage" fillOpacity="0.8" />
             </g>
           </g>
         )}
@@ -56,24 +56,24 @@ export const ShiftPostcardBanner: React.FC<{
         {shift === 'K2' && (
           <g>
             <rect width="640" height="164" className="fill-blush-soft" />
-            <rect y="64" width="640" height="100" className="fill-butter-soft/70" />
+            <rect y="64" width="640" height="100" className="fill-butter-soft" fillOpacity="0.7" />
             {/* Setting golden sun */}
-            <circle cx="520" cy="84" r="32" className="fill-butter/75" />
-            <circle cx="520" cy="84" r="46" className="fill-butter/20" />
+            <circle cx="520" cy="84" r="32" className="fill-butter" fillOpacity="0.75" />
+            <circle cx="520" cy="84" r="46" className="fill-butter" fillOpacity="0.2" />
             {/* Calm layered dusk clouds */}
-            <ellipse cx="445" cy="52" rx="54" ry="12" className="fill-surface/75" />
-            <ellipse cx="566" cy="44" rx="42" ry="10" className="fill-surface/65" />
-            <ellipse cx="320" cy="68" rx="46" ry="11" className="fill-surface/60" />
+            <ellipse cx="445" cy="52" rx="54" ry="12" className="fill-surface" fillOpacity="0.75" />
+            <ellipse cx="566" cy="44" rx="42" ry="10" className="fill-surface" fillOpacity="0.65" />
+            <ellipse cx="320" cy="68" rx="46" ry="11" className="fill-surface" fillOpacity="0.6" />
             {/* Distant meadow hill */}
-            <path d="M0 132 Q210 92 430 124 T640 108 L640 164 L0 164 Z" className="fill-sage/30" />
+            <path d="M0 132 Q210 92 430 124 T640 108 L640 164 L0 164 Z" className="fill-sage" fillOpacity="0.25" />
             {/* Desk edge & open notebook silhouette */}
             <rect x="0" y="138" width="640" height="26" className="fill-surface" />
             <line x1="0" y1="138" x2="640" y2="138" className="stroke-line" strokeWidth="2" />
             <g transform="translate(500, 114)">
               <rect x="0" y="6" width="54" height="20" rx="4" className="fill-surface stroke-blush" strokeWidth="2" />
               <line x1="27" y1="6" x2="27" y2="26" className="stroke-blush-border" strokeWidth="1.5" />
-              <line x1="7" y1="13" x2="21" y2="13" className="stroke-muted/50" strokeWidth="1.5" />
-              <line x1="33" y1="13" x2="47" y2="13" className="stroke-muted/50" strokeWidth="1.5" />
+              <line x1="7" y1="13" x2="21" y2="13" className="stroke-muted" strokeOpacity="0.5" strokeWidth="1.5" />
+              <line x1="33" y1="13" x2="47" y2="13" className="stroke-muted" strokeOpacity="0.5" strokeWidth="1.5" />
             </g>
           </g>
         )}
@@ -82,69 +82,75 @@ export const ShiftPostcardBanner: React.FC<{
         {shift === 'K3' && (
           <g>
             <rect width="640" height="164" className="fill-subtle" />
-            {/* Static twinkling-style star dots */}
+            {/* Static star dots */}
             <circle cx="370" cy="28" r="2" className="fill-butter" />
-            <circle cx="430" cy="46" r="1.5" className="fill-butter/80" />
+            <circle cx="430" cy="46" r="1.5" className="fill-butter" fillOpacity="0.8" />
             <circle cx="485" cy="22" r="2.2" className="fill-butter" />
-            <circle cx="595" cy="36" r="1.8" className="fill-butter/80" />
+            <circle cx="595" cy="36" r="1.8" className="fill-butter" fillOpacity="0.8" />
             {/* Crescent moon */}
             <path d="M552 24 C538 26 532 39 538 50 C543 60 556 63 566 57 C555 59 548 52 547 43 C546 34 548 28 552 24 Z" className="fill-butter" />
             {/* Pine forest silhouettes */}
-            <path d="M350 140 L372 78 L394 140 Z" className="fill-sage/35" />
-            <path d="M385 140 L414 62 L443 140 Z" className="fill-sage/45" />
-            <path d="M565 140 L592 70 L619 140 Z" className="fill-sage/40" />
+            <path d="M350 140 L372 78 L394 140 Z" className="fill-sage" fillOpacity="0.35" />
+            <path d="M385 140 L414 62 L443 140 Z" className="fill-sage" fillOpacity="0.45" />
+            <path d="M565 140 L592 70 L619 140 Z" className="fill-sage" fillOpacity="0.4" />
             {/* Cozy canvas tent */}
-            <path d="M446 140 L482 88 L518 140 Z" className="fill-surface/90 stroke-sage" strokeWidth="2" />
-            <path d="M474 140 L482 114 L490 140 Z" className="fill-blush/55" />
+            <path d="M446 140 L482 88 L518 140 Z" className="fill-surface stroke-sage" fillOpacity="0.9" strokeWidth="2" />
+            <path d="M474 140 L482 114 L490 140 Z" className="fill-blush" fillOpacity="0.55" />
             {/* Warm static campfire */}
-            <circle cx="540" cy="128" r="24" className="fill-blush/20" />
-            <rect x="528" y="136" width="24" height="4" rx="2" className="fill-sage/80" />
+            <circle cx="540" cy="128" r="24" className="fill-blush" fillOpacity="0.2" />
+            <rect x="528" y="136" width="24" height="4" rx="2" className="fill-sage" fillOpacity="0.8" />
             <path d="M540 108 C547 118 550 126 547 134 C544 138 536 138 533 134 C530 126 533 118 540 108 Z" className="fill-coral" />
             <path d="M540 118 C544 123 545 128 543 133 C541 135 539 135 537 133 C535 128 536 123 540 118 Z" className="fill-butter" />
             {/* Ground */}
-            <rect y="140" width="640" height="24" className="fill-sage/20" />
+            <rect y="140" width="640" height="24" className="fill-sage" fillOpacity="0.2" />
           </g>
         )}
 
         {/* OFF: Peaceful tea table beneath leafy shade tree beside tranquil pastel lake */}
         {shift === 'OFF' && (
           <g>
-            <rect width="640" height="164" className="fill-sage-soft/75" />
-            {/* Distant hills */}
-            <path d="M0 104 Q190 58 390 96 T640 82 L640 164 L0 164 Z" className="fill-sage/18" />
+            <rect width="640" height="164" className="fill-sage-soft" fillOpacity="0.8" />
+            {/* Soft distant pastel hills */}
+            <path d="M0 108 Q190 66 390 100 T640 86 L640 164 L0 164 Z" className="fill-sage" fillOpacity="0.18" />
             {/* Calm pastel lake reflection */}
-            <rect y="106" width="640" height="58" className="fill-blush-soft/75" />
-            <line x1="380" y1="122" x2="465" y2="122" className="stroke-surface/80" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="420" y1="134" x2="490" y2="134" className="stroke-surface/70" strokeWidth="2" strokeLinecap="round" />
+            <rect y="112" width="640" height="52" className="fill-blush-soft" fillOpacity="0.7" />
+            <line x1="380" y1="126" x2="465" y2="126" className="stroke-surface" strokeOpacity="0.85" strokeWidth="2.5" strokeLinecap="round" />
+            <line x1="420" y1="138" x2="490" y2="138" className="stroke-surface" strokeOpacity="0.75" strokeWidth="2" strokeLinecap="round" />
             {/* Overhanging leafy shade canopy on right */}
-            <circle cx="570" cy="24" r="46" className="fill-sage/32" />
-            <circle cx="520" cy="18" r="34" className="fill-sage/25" />
-            <circle cx="614" cy="48" r="38" className="fill-sage/38" />
+            <circle cx="570" cy="24" r="46" className="fill-sage" fillOpacity="0.3" />
+            <circle cx="520" cy="18" r="34" className="fill-sage" fillOpacity="0.22" />
+            <circle cx="614" cy="48" r="38" className="fill-sage" fillOpacity="0.34" />
             {/* Tiny blossom accents in tree */}
-            <circle cx="534" cy="28" r="4" className="fill-blush/80" />
-            <circle cx="578" cy="36" r="3.5" className="fill-blush/80" />
+            <circle cx="534" cy="28" r="4" className="fill-blush" fillOpacity="0.85" />
+            <circle cx="578" cy="36" r="3.5" className="fill-blush" fillOpacity="0.85" />
             {/* Wooden lakeside tea table + teapot */}
-            <rect x="492" y="128" width="96" height="8" rx="3" className="fill-butter-deep/60" />
-            <rect x="506" y="136" width="7" height="28" className="fill-butter-deep/50" />
-            <rect x="568" y="136" width="7" height="28" className="fill-butter-deep/50" />
+            <rect x="492" y="128" width="96" height="8" rx="3" className="fill-butter-deep" fillOpacity="0.55" />
+            <rect x="506" y="136" width="7" height="28" className="fill-butter-deep" fillOpacity="0.45" />
+            <rect x="568" y="136" width="7" height="28" className="fill-butter-deep" fillOpacity="0.45" />
             <circle cx="536" cy="119" r="10" className="fill-surface stroke-sage" strokeWidth="2" />
             <path d="M546 116 H552 C554 116 555 119 553 121 H546" fill="none" className="stroke-sage" strokeWidth="2" />
-            <circle cx="564" cy="123" r="5" className="fill-blush/80" />
+            <circle cx="564" cy="123" r="5" className="fill-blush" fillOpacity="0.8" />
           </g>
         )}
       </svg>
 
-      {/* Readable stationery caption overlay on left side */}
-      <div className="absolute inset-y-0 left-0 flex flex-col justify-center px-5 py-3 max-w-[74%] sm:max-w-[65%]">
+      {/* Clean solid-paper fade on left side so illustration colors NEVER drown out the text */}
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 w-[82%] sm:w-[70%] bg-gradient-to-r from-surface via-surface/95 to-transparent"
+        aria-hidden="true"
+      />
+
+      {/* High-contrast readable stationery caption on crisp paper scrim */}
+      <div className="absolute inset-y-0 left-0 flex flex-col justify-center px-5 py-3 max-w-[78%] sm:max-w-[66%]">
         {badge && (
-          <span className="inline-flex self-start items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold bg-surface text-sage border border-sage-border mb-1.5 shadow-sm">
+          <span className="inline-flex self-start items-center px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold bg-sage-soft text-sage border border-sage-border mb-1.5">
             {badge}
           </span>
         )}
-        <h2 className="text-base sm:text-lg font-extrabold text-ink leading-snug drop-shadow-[0_1px_0_rgba(255,255,255,0.35)]">
+        <h2 className="text-base sm:text-lg font-extrabold text-ink leading-snug">
           {title}
         </h2>
-        <p className="text-xs text-ink/80 mt-0.5 line-clamp-2">{subtitle}</p>
+        <p className="text-xs font-medium text-muted mt-0.5 line-clamp-2">{subtitle}</p>
       </div>
     </div>
   );
