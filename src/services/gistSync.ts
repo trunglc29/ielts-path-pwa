@@ -1,0 +1,235 @@
+import type { BackupPayload } from '../types/models';
+import { dataService, setSyncImportInProgress } from './dataService';
+
+export const GIST_SYNC_FILENAME = 'english-app-sync.json';
+export const GIST_SYNC_DESCRIPTION = 'FluentPath Personal English Learning Sync (Private)';
+export const GITHUB_GIST_TOKEN_URL =
+  'https://github.com/settings/tokens/new?scopes=gist&description=EnglishAppSync';
+
+const GITHUB_API = 'https://api.github.com';
+
+interface GitHubGistFile {
+  filename?: string;
+  content?: string;
+  truncated?: boolean;
+  raw_url?: string;
+}
+
+interface GitHubGistResponse {
+  id: string;
+  public: boolean;
+  description?: string;
+  updated_at?: string;
+  html_url?: string;
+  files?: Record<string, GitHubGistFile>;
+}
+
+export interface GistPairingPayload {
+  token: string;
+  gistId: string;
+}
+
+export interface GistSyncResult {
+  gistId: string;
+  syncedAt: string;
+  importedCount: number;
+  payloadSizeKb: number;
+  createdNewGist: boolean;
+}
+
+function buildHeaders(token: string): HeadersInit {
+  return {
+    Authorization: `Bearer ${token.trim()}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+
+export function serializePairingPayload(pair: GistPairingPayload): string {
+  return JSON.stringify({
+    token: pair.token.trim(),
+    gistId: pair.gistId.trim()
+  });
+}
+
+export function parsePairingPayload(raw: string): GistPairingPayload | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const obj = JSON.parse(trimmed) as Partial<GistPairingPayload>;
+    if (typeof obj.token === 'string' && obj.token.trim().length >= 10) {
+      return {
+        token: obj.token.trim(),
+        gistId: typeof obj.gistId === 'string' ? obj.gistId.trim() : ''
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGistById(token: string, gistId: string): Promise<GitHubGistResponse | null> {
+  const res = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId)}`, {
+    headers: buildHeaders(token),
+    cache: 'no-store'
+  });
+  if (res.status === 404) return null;
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('GitHub Token không hợp lệ hoặc thiếu quyền "gist".');
+  }
+  if (!res.ok) {
+    throw new Error(`Không đọc được Gist (${res.status}).`);
+  }
+  return (await res.json()) as GitHubGistResponse;
+}
+
+async function readGistFileContent(file: GitHubGistFile | undefined): Promise<string | null> {
+  if (!file) return null;
+  if (file.truncated && file.raw_url) {
+    const rawRes = await fetch(file.raw_url, { cache: 'no-store' });
+    if (!rawRes.ok) throw new Error('Không tải được nội dung đầy đủ từ Gist raw_url.');
+    return await rawRes.text();
+  }
+  return file.content ?? null;
+}
+
+async function findExistingSyncGist(token: string): Promise<GitHubGistResponse | null> {
+  const res = await fetch(`${GITHUB_API}/gists?per_page=100`, {
+    headers: buildHeaders(token),
+    cache: 'no-store'
+  });
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('GitHub Token không hợp lệ hoặc chưa cấp quyền "gist".');
+  }
+  if (!res.ok) {
+    throw new Error(`Lỗi kết nối GitHub Gist API (${res.status}).`);
+  }
+  const list = (await res.json()) as GitHubGistResponse[];
+  const found = list.find((g) => Boolean(g.files && g.files[GIST_SYNC_FILENAME]));
+  if (!found) return null;
+  return await fetchGistById(token, found.id);
+}
+
+async function createPrivateSyncGist(token: string, contentJson: string): Promise<GitHubGistResponse> {
+  const res = await fetch(`${GITHUB_API}/gists`, {
+    method: 'POST',
+    headers: buildHeaders(token),
+    body: JSON.stringify({
+      description: GIST_SYNC_DESCRIPTION,
+      public: false,
+      files: {
+        [GIST_SYNC_FILENAME]: {
+          content: contentJson
+        }
+      }
+    })
+  });
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('GitHub Token không có quyền tạo Secret Gist (cần tick quyền "gist").');
+  }
+  if (!res.ok) {
+    throw new Error(`Không tạo được Private Gist mới (${res.status}).`);
+  }
+  return (await res.json()) as GitHubGistResponse;
+}
+
+async function patchSyncGist(token: string, gistId: string, contentJson: string): Promise<void> {
+  const res = await fetch(`${GITHUB_API}/gists/${encodeURIComponent(gistId)}`, {
+    method: 'PATCH',
+    headers: buildHeaders(token),
+    body: JSON.stringify({
+      description: GIST_SYNC_DESCRIPTION,
+      files: {
+        [GIST_SYNC_FILENAME]: {
+          content: contentJson
+        }
+      }
+    })
+  });
+  if (res.status === 401 || res.status === 403) {
+    throw new Error('GitHub Token không có quyền cập nhật Gist.');
+  }
+  if (!res.ok) {
+    throw new Error(`Không cập nhật được Gist (${res.status}).`);
+  }
+}
+
+/**
+ * Full Offline-First 2-Way Sync with Private GitHub Gist:
+ * 1. Find or create Private Gist (`public: false`) containing `english-app-sync.json`
+ * 2. Pull remote JSON & run timestamp-based Smart Merge into IndexedDB (without audio/images)
+ * 3. Re-export merged lightweight JSON (with all tokens stripped) & PATCH back to Gist
+ */
+export async function syncWithPrivateGist(
+  token: string,
+  preferredGistId?: string
+): Promise<GistSyncResult> {
+  const cleanToken = token.trim();
+  if (!cleanToken) {
+    throw new Error('Chưa có GitHub Personal Access Token.');
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Thiết bị đang ngoại tuyến (Offline). Dữ liệu vẫn được lưu an toàn trên máy.');
+  }
+
+  let gist: GitHubGistResponse | null = null;
+  let createdNewGist = false;
+
+  if (preferredGistId?.trim()) {
+    gist = await fetchGistById(cleanToken, preferredGistId.trim());
+  }
+  if (!gist) {
+    gist = await findExistingSyncGist(cleanToken);
+  }
+
+  // Case A: First time ever — create brand new Secret Gist with current local lightweight state
+  if (!gist) {
+    const initialPayload = await dataService.exportBackup();
+    const initialJson = JSON.stringify(initialPayload);
+    gist = await createPrivateSyncGist(cleanToken, initialJson);
+    createdNewGist = true;
+    const syncedAt = new Date().toISOString();
+    return {
+      gistId: gist.id,
+      syncedAt,
+      importedCount: 0,
+      payloadSizeKb: Math.max(1, Math.round(new Blob([initialJson]).size / 1024)),
+      createdNewGist
+    };
+  }
+
+  // Case B: Existing Private Gist found — pull -> Smart Merge -> push merged JSON back
+  let importedCount = 0;
+  const remoteText = await readGistFileContent(gist.files?.[GIST_SYNC_FILENAME]);
+  if (remoteText && remoteText.trim()) {
+    try {
+      const remotePayload = JSON.parse(remoteText) as BackupPayload;
+      if (remotePayload && (remotePayload.app === 'fluentpath-pwa' || remotePayload.app === 'ielts-path-pwa')) {
+        setSyncImportInProgress(true);
+        try {
+          const res = await dataService.importBackup(remotePayload, 'merge');
+          importedCount = res.importedCount;
+        } finally {
+          setSyncImportInProgress(false);
+        }
+      }
+    } catch {
+      // Ignore malformed/empty remote stub and overwrite with clean local backup
+    }
+  }
+
+  const mergedPayload = await dataService.exportBackup();
+  const mergedJson = JSON.stringify(mergedPayload);
+  await patchSyncGist(cleanToken, gist.id, mergedJson);
+
+  const syncedAt = new Date().toISOString();
+  return {
+    gistId: gist.id,
+    syncedAt,
+    importedCount,
+    payloadSizeKb: Math.max(1, Math.round(new Blob([mergedJson]).size / 1024)),
+    createdNewGist
+  };
+}

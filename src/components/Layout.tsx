@@ -13,6 +13,7 @@ import {
   Moon,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   Sun,
   TrendingUp
@@ -42,6 +43,8 @@ export const Layout: React.FC = () => {
     resetTimer,
     zenMode,
     toggleZenMode,
+    syncStatus,
+    syncGistNow,
     toasts,
     warmupOpen,
     setWarmupOpen
@@ -69,6 +72,25 @@ export const Layout: React.FC = () => {
   const isK3 = shiftContext.effectiveShift === 'K3';
   const shiftShort =
     shiftContext.effectiveShift === 'OFF' ? t('Nghỉ', 'Off') : shiftContext.effectiveShift;
+  const hasGistSync = Boolean(settings.gistToken?.trim());
+  const syncDotCls =
+    syncStatus === 'syncing'
+      ? 'bg-butter animate-pulse'
+      : syncStatus === 'synced'
+        ? 'bg-sage'
+        : syncStatus === 'offline' || syncStatus === 'error'
+          ? 'bg-coral'
+          : 'bg-muted/60';
+  const syncLabel =
+    syncStatus === 'syncing'
+      ? t('Đang đồng bộ', 'Syncing')
+      : syncStatus === 'synced'
+        ? t('Đã đồng bộ', 'Synced')
+        : syncStatus === 'offline'
+          ? t('Ngoại tuyến', 'Offline')
+          : syncStatus === 'error'
+            ? t('Lỗi sync', 'Sync err')
+            : t('Đồng bộ ngay', 'Sync now');
 
   return (
     <div className="min-h-dvh text-ink flex flex-col lg:flex-row">
@@ -249,6 +271,22 @@ export const Layout: React.FC = () => {
               {streak} {t('ngày', 'd')}
             </span>
           </div>
+
+          {hasGistSync && (
+            <button
+              type="button"
+              onClick={() => syncGistNow()}
+              disabled={syncStatus === 'syncing'}
+              className="w-full flex items-center justify-between px-3 py-1.5 rounded-2xl bg-subtle border border-line hover:border-sage-border text-[11px] font-display font-bold text-ink transition-colors"
+              title={t('Bấm để đồng bộ ngay với Private GitHub Gist', 'Tap to sync now with Private GitHub Gist')}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${syncDotCls}`} />
+                <span>{syncLabel}</span>
+              </span>
+              <RefreshCw className={`w-3 h-3 text-muted ${syncStatus === 'syncing' ? 'animate-spin text-sage' : ''}`} />
+            </button>
+          )}
         </div>
       </aside>
       )}
@@ -266,6 +304,19 @@ export const Layout: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {hasGistSync && (
+            <button
+              type="button"
+              onClick={() => syncGistNow()}
+              disabled={syncStatus === 'syncing'}
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-surface border border-line text-[10px] font-display font-bold text-ink"
+              title={syncLabel}
+              aria-label={syncLabel}
+            >
+              <span className={`w-2 h-2 rounded-full ${syncDotCls}`} />
+              <span className="hidden xs:inline">{syncLabel}</span>
+            </button>
+          )}
           <button
             onClick={toggleTimer}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-[11px] font-display font-bold ${

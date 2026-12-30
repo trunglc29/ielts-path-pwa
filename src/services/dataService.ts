@@ -30,6 +30,29 @@ import { getLocalDateString } from '../utils/shiftEngine';
 
 const SETTINGS_KEY = 'ielts_path_settings_v1';
 
+let syncImportGuard = false;
+export function isSyncImportInProgress(): boolean {
+  return syncImportGuard;
+}
+export function setSyncImportInProgress(active: boolean): void {
+  syncImportGuard = active;
+}
+
+function parseIsoMs(iso?: string): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+/** Strips sensitive local credentials before exporting to JSON backup or Private GitHub Gist */
+export function sanitizeSettingsForExport(settings: AppSettings, exportedAt: string): AppSettings {
+  const { gistToken: _gt, supabaseAnonKey: _sk, ...safe } = settings;
+  return {
+    ...safe,
+    lastBackupAt: exportedAt
+  };
+}
+
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
   uiLang: 'vi',
@@ -45,7 +68,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   todayShift: 'K1',
   tomorrowShift: 'K1',
   todayDayType: 'A',
-  lastRolloverDate: getLocalDateString()
+  lastRolloverDate: getLocalDateString(),
+  gistAutoSync: true
 };
 
 export const dataService = {
@@ -212,15 +236,16 @@ export const dataService = {
     ]);
 
     const exportedAt = new Date().toISOString();
-    // Strip Supabase Anon Key out of portable JSON export? Keep URL, keep user safe:
-    const safeSettings: AppSettings = { ...settings, lastBackupAt: exportedAt };
-    this.saveSettings(safeSettings);
+    // Never leak GitHub PAT or Supabase keys inside exported JSON or Gist content.
+    // Also excludes binary audioAssets & visualAssets (kept locally in IndexedDB).
+    const portableSettings = sanitizeSettingsForExport(settings, exportedAt);
+    this.saveSettings({ ...settings, lastBackupAt: exportedAt });
 
     return {
       version: 3,
       exportedAt,
       app: 'fluentpath-pwa',
-      settings: safeSettings,
+      settings: portableSettings,
       vocabCards,
       grammarUnits,
       dictationLessons,
@@ -307,7 +332,17 @@ export const dataService = {
         }
       );
       if (payload.settings) {
-        this.saveSettings({ ...DEFAULT_SETTINGS, ...payload.settings });
+        const cur = this.loadSettings();
+        this.saveSettings({
+          ...DEFAULT_SETTINGS,
+          ...payload.settings,
+          // Preserve local device sync credentials on replace
+          gistToken: cur.gistToken,
+          gistId: cur.gistId,
+          gistAutoSync: cur.gistAutoSync,
+          supabaseUrl: cur.supabaseUrl,
+          supabaseAnonKey: cur.supabaseAnonKey
+        });
       }
       importedCount =
         (payload.vocabCards?.length ?? 0) +
@@ -318,15 +353,18 @@ export const dataService = {
       return { importedCount };
     }
 
-    // Smart merge by timestamp
+    // Smart merge by updatedAt / lastReviewedAt timestamp (offline-first conflict resolution)
     if (payload.vocabCards?.length) {
       const existingMap = new Map((await db.vocabCards.toArray()).map((c) => [c.id, c]));
       const merged = payload.vocabCards.map((inc) => {
         const cur = existingMap.get(inc.id);
         if (!cur) return inc;
-        const incTime = inc.lastReviewedAt ? Date.parse(inc.lastReviewedAt) : 0;
-        const curTime = cur.lastReviewedAt ? Date.parse(cur.lastReviewedAt) : 0;
-        return incTime >= curTime ? inc : cur;
+        const incTime = Math.max(parseIsoMs(inc.lastReviewedAt), parseIsoMs(inc.fsrs?.last_review), parseIsoMs(inc.createdAt));
+        const curTime = Math.max(parseIsoMs(cur.lastReviewedAt), parseIsoMs(cur.fsrs?.last_review), parseIsoMs(cur.createdAt));
+        if (incTime === curTime) {
+          return (inc.repetitions || 0) >= (cur.repetitions || 0) ? inc : cur;
+        }
+        return incTime > curTime ? inc : cur;
       });
       await db.vocabCards.bulkPut(merged);
       importedCount += merged.length;
@@ -337,9 +375,20 @@ export const dataService = {
       const merged = payload.grammarUnits.map((inc) => {
         const cur = existingMap.get(inc.id);
         if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.lastPracticedAt) >= parseIsoMs(cur.lastPracticedAt);
         const sentences = Array.from(new Set([...(cur.personalSentences ?? []), ...(inc.personalSentences ?? [])]));
+        const paraMap = new Map<string, NonNullable<typeof cur.paragraphOutputs>[number]>();
+        for (const p of cur.paragraphOutputs ?? []) paraMap.set(`${p.createdAt}|${p.text}`, p);
+        for (const p of inc.paragraphOutputs ?? []) paraMap.set(`${p.createdAt}|${p.text}`, p);
         const bestScore = Math.max(cur.bestScore ?? 0, inc.bestScore ?? 0) || undefined;
-        return { ...cur, ...inc, bestScore, mastered: Boolean(cur.mastered || inc.mastered), personalSentences: sentences };
+        const base = incNewer ? { ...cur, ...inc } : { ...inc, ...cur };
+        return {
+          ...base,
+          bestScore,
+          mastered: Boolean(cur.mastered || inc.mastered),
+          personalSentences: sentences,
+          paragraphOutputs: Array.from(paraMap.values())
+        };
       });
       await db.grammarUnits.bulkPut(merged);
       importedCount += merged.length;
@@ -350,15 +399,18 @@ export const dataService = {
       const merged = payload.shiftDays.map((inc) => {
         const cur = existingMap.get(inc.date);
         if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.updatedAt) >= parseIsoMs(cur.updatedAt);
+        const winner = incNewer ? inc : cur;
         return {
           ...cur,
-          ...inc,
+          ...winner,
           completedStepIds: Array.from(new Set([...cur.completedStepIds, ...inc.completedStepIds])),
           studyMinutes: Math.max(cur.studyMinutes, inc.studyMinutes),
           immersionMinutes: Math.max(cur.immersionMinutes ?? 0, inc.immersionMinutes ?? 0),
           newVocabToday: Math.max(cur.newVocabToday, inc.newVocabToday),
           reviewedVocabToday: Math.max(cur.reviewedVocabToday, inc.reviewedVocabToday),
-          completedSession: cur.completedSession || inc.completedSession
+          completedSession: cur.completedSession || inc.completedSession,
+          updatedAt: incNewer ? inc.updatedAt : cur.updatedAt
         };
       });
       await db.shiftDays.bulkPut(merged);
@@ -375,7 +427,7 @@ export const dataService = {
           count: Math.max(cur.count, inc.count),
           againCount: Math.max(cur.againCount, inc.againCount),
           goodCount: Math.max(cur.goodCount, inc.goodCount),
-          updatedAt: Date.parse(inc.updatedAt) >= Date.parse(cur.updatedAt) ? inc.updatedAt : cur.updatedAt
+          updatedAt: parseIsoMs(inc.updatedAt) >= parseIsoMs(cur.updatedAt) ? inc.updatedAt : cur.updatedAt
         };
       });
       await db.reviewHistory.bulkPut(merged);
@@ -385,16 +437,37 @@ export const dataService = {
     if (payload.speakingPrompts?.length) await db.speakingPrompts.bulkPut(payload.speakingPrompts);
     if (payload.readingPassages?.length) await db.readingPassages.bulkPut(payload.readingPassages);
     if (payload.writingEntries?.length) await db.writingEntries.bulkPut(payload.writingEntries);
+
     if (payload.errorLogs?.length) {
-      await db.errorLogs.bulkPut(payload.errorLogs);
-      importedCount += payload.errorLogs.length;
+      const existingMap = new Map((await db.errorLogs.toArray()).map((e) => [e.id, e]));
+      const merged = payload.errorLogs.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        if (!cur) return inc;
+        const incTime = Math.max(parseIsoMs(inc.lastReviewedAt), parseIsoMs(inc.createdAt));
+        const curTime = Math.max(parseIsoMs(cur.lastReviewedAt), parseIsoMs(cur.createdAt));
+        const base = incTime >= curTime ? { ...cur, ...inc } : { ...inc, ...cur };
+        return { ...base, reviewCount: Math.max(cur.reviewCount ?? 0, inc.reviewCount ?? 0) };
+      });
+      await db.errorLogs.bulkPut(merged);
+      importedCount += merged.length;
     }
+
     if (payload.mockScores?.length) await db.mockScores.bulkPut(payload.mockScores);
     if (payload.externalLinks?.length) await db.externalLinks.bulkPut(payload.externalLinks);
+
     if (payload.reviewCycleLogs?.length) {
-      await db.reviewCycleLogs.bulkPut(payload.reviewCycleLogs);
-      importedCount += payload.reviewCycleLogs.length;
+      const existingMap = new Map((await db.reviewCycleLogs.toArray()).map((r) => [r.id, r]));
+      const merged = payload.reviewCycleLogs.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.updatedAt || inc.createdAt) >= parseIsoMs(cur.updatedAt || cur.createdAt);
+        const base = incNewer ? { ...cur, ...inc } : { ...inc, ...cur };
+        return { ...base, completed: Boolean(cur.completed || inc.completed) };
+      });
+      await db.reviewCycleLogs.bulkPut(merged);
+      importedCount += merged.length;
     }
+
     if (payload.materialSources?.length) await db.materialSources.bulkPut(payload.materialSources);
     if (payload.academicPhrases?.length) {
       const existingMap = new Map((await db.academicPhrases.toArray()).map((p) => [p.id, p]));
@@ -411,6 +484,7 @@ export const dataService = {
     }
     if (payload.levelGateState) {
       const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };
+      const incNewer = parseIsoMs(payload.levelGateState.updatedAt) >= parseIsoMs(cur.updatedAt);
       await db.levelGateState.put({
         ...cur,
         stage2Override: cur.stage2Override || payload.levelGateState.stage2Override,
@@ -422,16 +496,38 @@ export const dataService = {
         methodVideoIds: Array.from(
           new Set([...(cur.methodVideoIds ?? []), ...(payload.levelGateState.methodVideoIds ?? [])])
         ),
-        updatedAt: new Date().toISOString()
+        updatedAt: incNewer ? payload.levelGateState.updatedAt : cur.updatedAt || new Date().toISOString()
       });
     }
 
     if (payload.settings) {
       const cur = this.loadSettings();
+      const incSettingsNewer =
+        parseIsoMs(payload.settings.settingsUpdatedAt || payload.exportedAt) >
+        parseIsoMs(cur.settingsUpdatedAt);
       this.saveSettings({
         ...cur,
+        ...(incSettingsNewer
+          ? {
+              todayShift: payload.settings.todayShift ?? cur.todayShift,
+              tomorrowShift: payload.settings.tomorrowShift ?? cur.tomorrowShift,
+              todayDayType: payload.settings.todayDayType ?? cur.todayDayType,
+              intensityMode: payload.settings.intensityMode ?? cur.intensityMode,
+              dailyNewLimit: payload.settings.dailyNewLimit ?? cur.dailyNewLimit,
+              desiredRetention: payload.settings.desiredRetention ?? cur.desiredRetention,
+              hardcoreRecall: payload.settings.hardcoreRecall ?? cur.hardcoreRecall,
+              book2UnlockedManually: cur.book2UnlockedManually || payload.settings.book2UnlockedManually,
+              settingsUpdatedAt: payload.settings.settingsUpdatedAt || payload.exportedAt
+            }
+          : {}),
         diagnosticCompleted: cur.diagnosticCompleted || payload.settings.diagnosticCompleted,
         diagnosticScore: Math.max(cur.diagnosticScore ?? 0, payload.settings.diagnosticScore ?? 0) || undefined,
+        // Never overwrite local device auth tokens from remote payload
+        gistToken: cur.gistToken,
+        gistId: cur.gistId,
+        gistAutoSync: cur.gistAutoSync,
+        supabaseUrl: cur.supabaseUrl,
+        supabaseAnonKey: cur.supabaseAnonKey,
         lastBackupAt: new Date().toISOString()
       });
     }

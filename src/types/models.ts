@@ -391,7 +391,15 @@ export interface AppSettings {
   preferredVoiceName?: string;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
+  // Private GitHub Gist Sync (kept strictly in localStorage; NEVER exported to Gist/backup JSON)
+  gistToken?: string;
+  gistId?: string;
+  gistAutoSync?: boolean;
+  lastGistSyncAt?: string;
+  settingsUpdatedAt?: string;
 }
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
 
 export interface BackupPayload {
   version: number;

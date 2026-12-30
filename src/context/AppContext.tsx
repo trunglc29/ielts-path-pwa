@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
-import { dataService } from '../services/dataService';
+import { dataService, isSyncImportInProgress } from '../services/dataService';
+import { syncWithPrivateGist, type GistSyncResult } from '../services/gistSync';
 import { DEFAULT_LEVEL_GATE_STATE } from '../data/seedLevelGate';
 import type {
   AppSettings,
@@ -13,6 +14,7 @@ import type {
   ReviewCycleLog,
   ShiftCode,
   ShiftDayRecord,
+  SyncStatus,
   TrackId,
   UiLang,
   VocabCard
@@ -90,6 +92,13 @@ interface AppContextValue {
   toasts: ToastMessage[];
   warmupOpen: boolean;
   setWarmupOpen: (open: boolean) => void;
+  // Private GitHub Gist Sync (Offline-First background auto-sync)
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  lastSyncSizeKb: number | null;
+  syncGistNow: (opts?: { silent?: boolean; tokenOverride?: string; gistIdOverride?: string }) => Promise<GistSyncResult | null>;
+  connectGistSync: (token: string, gistId?: string) => Promise<GistSyncResult>;
+  disconnectGistSync: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -101,6 +110,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [zenMode, setZenMode] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
+    typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'idle'
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncSizeKb, setLastSyncSizeKb] = useState<number | null>(null);
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const syncInFlightRef = useRef(false);
+  const syncPendingRef = useRef(false);
+  const debounceTimerRef = useRef<number | null>(null);
+  const startupSyncedRef = useRef(false);
 
   const [timer, setTimer] = useState<FocusTimerState>({
     label: 'Phiên tập trung',
@@ -278,11 +299,220 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
-      const next = { ...prev, ...patch };
+      const studyFieldChanged =
+        'todayShift' in patch ||
+        'tomorrowShift' in patch ||
+        'todayDayType' in patch ||
+        'intensityMode' in patch ||
+        'dailyNewLimit' in patch ||
+        'desiredRetention' in patch ||
+        'hardcoreRecall' in patch;
+      const next: AppSettings = {
+        ...prev,
+        ...patch,
+        ...(studyFieldChanged ? { settingsUpdatedAt: new Date().toISOString() } : {})
+      };
       dataService.saveSettings(next);
       return next;
     });
   }, []);
+
+  const syncGistNow = useCallback(
+    async (opts?: { silent?: boolean; tokenOverride?: string; gistIdOverride?: string }): Promise<GistSyncResult | null> => {
+      const cur = settingsRef.current;
+      const token = (opts?.tokenOverride ?? cur.gistToken ?? '').trim();
+      const gistId = (opts?.gistIdOverride ?? cur.gistId ?? '').trim() || undefined;
+      if (!token) return null;
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncStatus('offline');
+        setSyncError(null);
+        if (!opts?.silent) {
+          showToast('Đang ngoại tuyến (Offline) — dữ liệu lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.', 'blush');
+        }
+        return null;
+      }
+
+      if (syncInFlightRef.current) {
+        syncPendingRef.current = true;
+        return null;
+      }
+
+      syncInFlightRef.current = true;
+      setSyncStatus('syncing');
+      setSyncError(null);
+
+      try {
+        const res = await syncWithPrivateGist(token, gistId);
+        // Reload settings in case Smart Merge updated study preferences from another device
+        const mergedSettings = dataService.loadSettings();
+        const finalSettings: AppSettings = {
+          ...mergedSettings,
+          gistToken: token,
+          gistId: res.gistId,
+          gistAutoSync: mergedSettings.gistAutoSync ?? true,
+          lastGistSyncAt: res.syncedAt,
+          lastBackupAt: res.syncedAt
+        };
+        dataService.saveSettings(finalSettings);
+        setSettings(finalSettings);
+        setLastSyncSizeKb(res.payloadSizeKb);
+        setSyncStatus('synced');
+
+        if (!opts?.silent) {
+          showToast(
+            res.createdNewGist
+              ? `Đã tạo Secret Gist mới & đồng bộ xong (${res.payloadSizeKb} KB)!`
+              : `Đã đồng bộ xong với Private Gist (${res.payloadSizeKb} KB)!`,
+            'sage'
+          );
+        }
+        return res;
+      } catch (err) {
+        const msg = (err as Error).message || 'Lỗi đồng bộ Gist';
+        setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error');
+        setSyncError(msg);
+        if (!opts?.silent) {
+          showToast(`Đồng bộ thất bại: ${msg}`, 'coral');
+        }
+        return null;
+      } finally {
+        syncInFlightRef.current = false;
+        if (syncPendingRef.current) {
+          syncPendingRef.current = false;
+          if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = window.setTimeout(() => {
+            syncGistNow({ silent: true });
+          }, 3500);
+        }
+      }
+    },
+    [showToast]
+  );
+
+  const scheduleDebouncedSync = useCallback(() => {
+    const cur = settingsRef.current;
+    if (!cur.gistToken?.trim() || cur.gistAutoSync === false) return;
+    if (isSyncImportInProgress()) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSyncStatus('offline');
+      return;
+    }
+    if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = window.setTimeout(() => {
+      syncGistNow({ silent: true });
+    }, 4000);
+  }, [syncGistNow]);
+
+  const connectGistSync = useCallback(
+    async (token: string, gistId?: string): Promise<GistSyncResult> => {
+      const cleanToken = token.trim();
+      const cleanGistId = gistId?.trim() || undefined;
+      if (!cleanToken) throw new Error('Vui lòng nhập GitHub Personal Access Token (quyền gist).');
+      const res = await syncGistNow({ silent: true, tokenOverride: cleanToken, gistIdOverride: cleanGistId });
+      if (!res) {
+        throw new Error(
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'Thiết bị đang ngoại tuyến — cần có mạng để ghép nối lần đầu.'
+            : 'Không thể kết nối GitHub Gist. Hãy kiểm tra lại Token (cần tick quyền gist).'
+        );
+      }
+      return res;
+    },
+    [syncGistNow]
+  );
+
+  const disconnectGistSync = useCallback(() => {
+    if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+    updateSettings({ gistToken: '', gistId: '', lastGistSyncAt: undefined });
+    setSyncStatus('idle');
+    setSyncError(null);
+    setLastSyncSizeKb(null);
+    showToast('Đã ngắt kết nối GitHub Gist (dữ liệu học trên máy vẫn giữ nguyên).', 'blush');
+  }, [updateSettings, showToast]);
+
+  // Trigger debounced sync when study settings (e.g. tomorrowShift, desiredRetention) change locally
+  useEffect(() => {
+    if (!ready || !settings.settingsUpdatedAt) return;
+    scheduleDebouncedSync();
+  }, [ready, settings.settingsUpdatedAt, scheduleDebouncedSync]);
+
+  // Startup pull + Online/Offline network watcher
+  useEffect(() => {
+    if (!ready) return;
+    if (settings.gistToken?.trim() && settings.gistAutoSync !== false && !startupSyncedRef.current) {
+      startupSyncedRef.current = true;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSyncStatus('offline');
+      } else {
+        syncGistNow({ silent: true });
+      }
+    }
+
+    const onOnline = () => {
+      if (settingsRef.current.gistToken?.trim() && settingsRef.current.gistAutoSync !== false) {
+        syncGistNow({ silent: true });
+      } else {
+        setSyncStatus('idle');
+      }
+    };
+    const onOffline = () => {
+      setSyncStatus('offline');
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [ready, settings.gistToken, settings.gistAutoSync, syncGistNow]);
+
+  // Dexie lightweight table hooks -> auto-sync silently 4s after any study edit (excludes audioAssets & visualAssets)
+  useEffect(() => {
+    if (!ready) return;
+    const syncTables = [
+      db.vocabCards,
+      db.grammarUnits,
+      db.errorLogs,
+      db.shiftDays,
+      db.mockScores,
+      db.writingEntries,
+      db.levelGateState,
+      db.reviewCycleLogs,
+      db.materialSources,
+      db.academicPhrases,
+      db.immersionItems,
+      db.ideaCards,
+      db.reviewHistory,
+      db.externalLinks
+    ];
+
+    const onCreate = () => {
+      scheduleDebouncedSync();
+    };
+    const onUpdate = () => {
+      scheduleDebouncedSync();
+    };
+    const onDelete = () => {
+      scheduleDebouncedSync();
+    };
+
+    for (const tbl of syncTables) {
+      tbl.hook('creating', onCreate);
+      tbl.hook('updating', onUpdate);
+      tbl.hook('deleting', onDelete);
+    }
+
+    return () => {
+      for (const tbl of syncTables) {
+        tbl.hook('creating').unsubscribe(onCreate);
+        tbl.hook('updating').unsubscribe(onUpdate);
+        tbl.hook('deleting').unsubscribe(onDelete);
+      }
+      if (debounceTimerRef.current) window.clearTimeout(debounceTimerRef.current);
+    };
+  }, [ready, scheduleDebouncedSync]);
 
   const toggleTheme = useCallback(() => {
     updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' });
@@ -572,7 +802,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         showToast,
         toasts,
         warmupOpen,
-        setWarmupOpen
+        setWarmupOpen,
+        syncStatus,
+        syncError,
+        lastSyncSizeKb,
+        syncGistNow,
+        connectGistSync,
+        disconnectGistSync
       }}
     >
       {children}

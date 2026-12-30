@@ -31,6 +31,7 @@ import {
   sendSupabaseMagicLink,
   signOutSupabase
 } from '../services/supabaseSync';
+import { GistSyncPanel } from '../components/GistSyncPanel';
 import { useApp } from '../context/AppContext';
 import type {
   AcademicPhrase,
@@ -235,6 +236,9 @@ export const LibraryPage: React.FC = () => {
   const [sbUserEmail, setSbUserEmail] = useState<string | null>(null);
   const [sbBusy, setSbBusy] = useState(false);
   const [sbSqlOpen, setSbSqlOpen] = useState(false);
+
+  // Collapsible optional Supabase drawer (secondary to Private GitHub Gist + QR)
+  const [supabaseDrawerOpen, setSupabaseDrawerOpen] = useState(false);
 
   const supabaseReady = isSupabaseConfigured({ supabaseUrl: sbUrl, supabaseAnonKey: sbKey });
 
@@ -681,16 +685,19 @@ export const LibraryPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. PC <-> Android Backup & Sync */}
+      {/* 2A. Private GitHub Gist Sync + Local QR Code Pairing (Recommended PC <-> Android) */}
+      <GistSyncPanel />
+
+      {/* 2B. Manual JSON Backup & Optional Supabase Drawer */}
       <section className="card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-ink flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-sage" />
-              Sao lưu & Đồng bộ PC ↔ Android (.json)
+              Sao lưu thủ công (.json)
             </h2>
             <p className="text-xs text-muted mt-1">
-              Xuất file .json 1 chạm để chuyển toàn bộ thẻ SRS, lỗi sai, lịch ca, trạng thái LevelGate và phiếu chữa đề giữa PC và Android.
+              Xuất file .json 1 chạm để lưu dự phòng thủ công hoặc chuyển dữ liệu không cần kết nối mạng.
             </p>
           </div>
           {settings.lastBackupAt && (
@@ -738,66 +745,55 @@ export const LibraryPage: React.FC = () => {
             />
           </label>
         </div>
-      </section>
 
-      {/* 2B. Optional Supabase Cloud Sync (Offline-First PC <-> Android) */}
-      <section className="card p-5 space-y-4 border-sage-border">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-ink flex items-center gap-2">
-              <Cloud className="w-4 h-4 text-sage" />
-              {t('Cloud Sync tự động PC ↔ Android (Supabase — Tùy chọn)', 'Optional Cloud Sync (Supabase Offline-First)')}
-            </h2>
-            <p className="text-xs text-muted mt-0.5">
-              {t(
-                'IndexedDB luôn là bộ nhớ chính (học mượt khi mất mạng). Nếu không điền Supabase, app vẫn chạy 100% cục bộ không báo lỗi.',
-                'IndexedDB stays your offline-first store. Leave blank to stay 100% local with zero errors.'
-              )}
-            </p>
-          </div>
-          <span
-            className={`text-[11px] font-display font-bold px-2.5 py-1 rounded-full border ${
-              sbUserEmail
-                ? 'bg-sage-soft border-sage-border text-sage'
-                : 'bg-subtle border-line text-muted'
-            }`}
-          >
-            {sbUserEmail ? `Đã nối: ${sbUserEmail}` : t('Chế độ cục bộ (Offline)', 'Local-Only Mode')}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input
-            type="url"
-            className="input-field py-2 text-xs font-mono"
-            placeholder="Supabase Project URL (https://xxx.supabase.co)"
-            value={sbUrl}
-            onChange={(e) => setSbUrl(e.target.value)}
-          />
-          <input
-            type="password"
-            className="input-field py-2 text-xs font-mono"
-            placeholder="Supabase Anon Public Key"
-            value={sbKey}
-            onChange={(e) => setSbKey(e.target.value)}
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onClick={handleSaveSupabaseConfig} className="btn-secondary text-xs py-1.5">
-            {t('Lưu cấu hình Supabase', 'Save Supabase keys')}
-          </button>
+        {/* Collapsible Secondary Option: Supabase Cloud Sync */}
+        <div className="rounded-2xl bg-subtle/60 border border-line overflow-hidden">
           <button
             type="button"
-            onClick={() => setSbSqlOpen((v) => !v)}
-            className="text-xs font-semibold text-sage hover:underline"
+            onClick={() => setSupabaseDrawerOpen((v) => !v)}
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-muted hover:text-ink"
           >
-            {sbSqlOpen ? 'Ẩn file supabase_schema.sql' : 'Xem mẫu supabase_schema.sql (dán 1 lần)'}
+            <span className="inline-flex items-center gap-2">
+              <Cloud className="w-3.5 h-3.5 text-sage" />
+              {t('Tùy chọn thay thế: Đồng bộ qua Supabase Cloud', 'Alternative: Supabase Cloud Sync')}
+            </span>
+            {supabaseDrawerOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
-        </div>
 
-        {sbSqlOpen && (
-          <pre className="rounded-2xl bg-subtle border border-line p-3 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
+          {supabaseDrawerOpen && (
+            <div className="px-3.5 pb-3.5 pt-2 border-t border-line space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="url"
+                  className="input-field py-2 text-xs font-mono"
+                  placeholder="Supabase Project URL (https://xxx.supabase.co)"
+                  value={sbUrl}
+                  onChange={(e) => setSbUrl(e.target.value)}
+                />
+                <input
+                  type="password"
+                  className="input-field py-2 text-xs font-mono"
+                  placeholder="Supabase Anon Public Key"
+                  value={sbKey}
+                  onChange={(e) => setSbKey(e.target.value)}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onClick={handleSaveSupabaseConfig} className="btn-secondary text-xs py-1.5">
+                  {t('Lưu cấu hình Supabase', 'Save Supabase keys')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSbSqlOpen((v) => !v)}
+                  className="text-xs font-semibold text-sage hover:underline"
+                >
+                  {sbSqlOpen ? 'Ẩn file supabase_schema.sql' : 'Xem mẫu supabase_schema.sql'}
+                </button>
+              </div>
+
+              {sbSqlOpen && (
+                <pre className="rounded-xl bg-surface border border-line p-3 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
 {`create table if not exists public.fluentpath_backups (
   user_id uuid primary key references auth.users(id) on delete cascade,
   payload jsonb not null,
@@ -806,58 +802,55 @@ export const LibraryPage: React.FC = () => {
 alter table public.fluentpath_backups enable row level security;
 create policy "owner_rw" on public.fluentpath_backups
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);`}
-          </pre>
-        )}
+                </pre>
+              )}
 
-        {supabaseReady && !sbUserEmail && (
-          <form onSubmit={handleSendMagicLink} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-line">
-            <input
-              type="email"
-              required
-              className="input-field py-2 text-xs flex-1"
-              placeholder="Nhập email nhận Magic Link đăng nhập không cần mật khẩu..."
-              value={sbEmail}
-              onChange={(e) => setSbEmail(e.target.value)}
-            />
-            <button type="submit" disabled={sbBusy} className="btn-primary text-xs py-2 shrink-0">
-              <Mail className="w-3.5 h-3.5" />
-              Gửi Magic Link
-            </button>
-          </form>
-        )}
+              {supabaseReady && !sbUserEmail && (
+                <form onSubmit={handleSendMagicLink} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-line">
+                  <input
+                    type="email"
+                    required
+                    className="input-field py-2 text-xs flex-1"
+                    placeholder="Nhập email nhận Magic Link..."
+                    value={sbEmail}
+                    onChange={(e) => setSbEmail(e.target.value)}
+                  />
+                  <button type="submit" disabled={sbBusy} className="btn-primary text-xs py-2 shrink-0">
+                    <Mail className="w-3.5 h-3.5" />
+                    Gửi Magic Link
+                  </button>
+                </form>
+              )}
 
-        {sbUserEmail && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled={sbBusy} onClick={handleCloudPush} className="btn-primary text-xs py-2">
-                <CloudUpload className="w-3.5 h-3.5" />
-                Push lên Cloud
-              </button>
-              <button type="button" disabled={sbBusy} onClick={handleCloudPull} className="btn-secondary text-xs py-2">
-                <CloudDownload className="w-3.5 h-3.5" />
-                Pull & Smart Merge
-              </button>
+              {sbUserEmail && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" disabled={sbBusy} onClick={handleCloudPush} className="btn-primary text-xs py-2">
+                      <CloudUpload className="w-3.5 h-3.5" />
+                      Push lên Cloud
+                    </button>
+                    <button type="button" disabled={sbBusy} onClick={handleCloudPull} className="btn-secondary text-xs py-2">
+                      <CloudDownload className="w-3.5 h-3.5" />
+                      Pull & Smart Merge
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await signOutSupabase(settings);
+                      setSbUserEmail(null);
+                      showToast('Đã đăng xuất Supabase Cloud', 'blush');
+                    }}
+                    className="text-xs text-muted hover:text-coral inline-flex items-center gap-1"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Đăng xuất
+                  </button>
+                </div>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                await signOutSupabase(settings);
-                setSbUserEmail(null);
-                showToast('Đã đăng xuất Supabase Cloud', 'blush');
-              }}
-              className="text-xs text-muted hover:text-coral inline-flex items-center gap-1"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Đăng xuất
-            </button>
-          </div>
-        )}
-
-        {settings.lastCloudSyncAt && (
-          <div className="text-[11px] text-muted font-mono">
-            Đồng bộ Cloud gần nhất: {settings.lastCloudSyncAt.slice(0, 16).replace('T', ' ')} UTC
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
       {/* 3. Anki / CSV / TSV Vocabulary Importer */}

@@ -34,18 +34,19 @@ App cấu hình sẵn `HashRouter`, `base: './'`, PWA offline Service Worker và
 
 ---
 
-## 3. Đồng bộ PC ↔ Android (JSON hoặc Supabase Cloud Sync tùy chọn)
+## 3. Đồng bộ PC ↔ Android (Private GitHub Gist + Quét QR — Khuyên dùng)
 
-App hoạt động theo kiến trúc **Offline-First** (IndexedDB luôn là bộ nhớ chính, không cần mạng và không báo lỗi khi chưa cấu hình Cloud).
+App hoạt động theo kiến trúc **Offline-First** (IndexedDB luôn là bộ nhớ chính để học mượt kể cả khi mất mạng; các file audio `.mp3` và ảnh biểu đồ nặng nằm cục bộ trên máy, chỉ đồng bộ dữ liệu JSON nhẹ).
 
-### Cách A — Xuất / Nhập `.json` 1 chạm (không cần tài khoản)
-Vào **Kho nội dung & Sao lưu (Library)** → **Export Backup (.json)** → gửi sang thiết bị kia → chọn **Gộp thông minh (Smart Merge)** → **Import Backup (.json)**.
+### Cách A — Private GitHub Gist Sync + Quét mã QR (1 chạm, không cần cài server)
+1. **Trên PC:** Vào **Kho nội dung & Sao lưu (Library) → Đồng bộ nhanh (Private GitHub Gist + QR)** → bấm **"Tạo GitHub Token (chỉ quyền gist)"** (mở sẵn link có tích duy nhất quyền `gist`).
+2. Tạo token, dán vào ô trên app và bấm **Kết nối Secret Gist**. App tự tạo (hoặc tìm lại) một **Secret Gist riêng tư** chứa tệp `english-app-sync.json`. Token chỉ nằm trong `localStorage` của thiết bị và không bao giờ xuất hiện trong mã nguồn hay nội dung Gist.
+3. **Trên điện thoại Android:** Bấm **"Hiện mã QR ghép nối điện thoại"** trên PC (QR tạo 100% cục bộ trên trình duyệt) → mở app trên Android → bấm **"Quét mã QR từ PC"** (hoặc dùng ô dán mã dự phòng nếu không mở camera).
+4. Từ đó, app tự kéo dữ liệu mới khi mở và tự đồng bộ ngầm (debounce 4 giây, **Smart Merge theo `updatedAt`**) sau mỗi lần tick nhiệm vụ / ôn thẻ / ghi lỗi.
 
-### Cách B — Bật đồng bộ tự động qua Supabase miễn phí (Tùy chọn)
-1. Tạo 1 project miễn phí tại [supabase.com](https://supabase.com/).
-2. Mở **SQL Editor** trên Supabase, dán toàn bộ nội dung file [`supabase_schema.sql`](./supabase_schema.sql) và bấm **Run** (tạo bảng `fluentpath_backups` kèm Row Level Security bảo mật theo từng tài khoản).
-3. Vào **Authentication → URL Configuration**, thêm URL GitHub Pages của bạn vào **Site URL / Redirect URLs**.
-4. Trên app FluentPath, vào **Kho nội dung & Sao lưu → Cloud Sync (Supabase)**, dán `Project URL` và `Anon Public Key` → nhập Email nhận **Magic Link** → bấm **Push lên Cloud** / **Pull & Smart Merge** bất cứ lúc nào.
+### Cách B — Xuất / Nhập `.json` thủ công hoặc Supabase (tùy chọn)
+- **Thủ công:** Vào **Kho nội dung & Sao lưu** → **Export Backup (.json)** / **Import Backup (.json)** (chế độ **Gộp thông minh**).
+- **Supabase (tùy chọn thay thế):** Mở ngăn *"Tùy chọn thay thế: Đồng bộ qua Supabase Cloud"* và dán [`supabase_schema.sql`](./supabase_schema.sql) nếu muốn dùng database riêng.
 
 ---
 
