@@ -1,11 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Eye, Sparkles, Volume2, X } from 'lucide-react';
+import { Check, Eye, Keyboard, Sparkles, Volume2, X } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from './CozyArt';
 import { speakText } from '../utils/tts';
 import type { ErrorLogItem } from '../types/models';
+
+function normalizeCompare(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/[.,!?;:"'()—–-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { settings, t, markStepCompleted, shiftContext, showToast } = useApp();
@@ -22,9 +30,23 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }, [items]);
 
   const [index, setIndex] = useState(0);
+  const [hardcore, setHardcore] = useState(settings.hardcoreRecall ?? true);
+  const [typedAnswer, setTypedAnswer] = useState('');
+  const [feedback, setFeedback] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [revealed, setRevealed] = useState(false);
 
   const current = deck[index];
+
+  const handleCheckTyped = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!current || !typedAnswer.trim()) return;
+    const expected = normalizeCompare(current.rightText.replace(/\([^)]*\)/g, ''));
+    const actual = normalizeCompare(typedAnswer);
+    const matched = actual === expected || (expected.length >= 4 && actual.includes(expected));
+    setFeedback(matched ? 'correct' : 'wrong');
+    setRevealed(true);
+    speakText(current.rightText.replace(/\([^)]*\)/g, ''));
+  };
 
   const handleNext = async () => {
     if (current) {
@@ -34,29 +56,33 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       });
     }
     if (index + 1 >= deck.length) {
-      const warmupStep = shiftContext.steps.find((s) => s.id.includes('warmup'));
+      const warmupStep = shiftContext.steps.find((s) => s.id.includes('warmup') || s.id.includes('errors'));
       if (warmupStep) {
         await markStepCompleted(warmupStep.id, warmupStep.minutes);
       }
-      showToast(t('Xong 1 chặng rồi! Khởi động mượt mà.', 'Warmup complete! Nice steady start.'), 'blush');
+      showToast(t('Xong chặng gõ sửa lỗi cũ rồi!', 'Error Recall Warmup complete!'), 'blush');
       onClose();
       return;
     }
     setRevealed(false);
+    setTypedAnswer('');
+    setFeedback('idle');
     setIndex((i) => i + 1);
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[3px] flex items-center justify-center p-4">
-      <div className="card w-full max-w-lg p-5 sm:p-6 space-y-5 shadow-cozy-float border-blush-border">
-        <div className="flex items-center justify-between">
+      <div className="card w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-cozy-float border-blush-border">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-full bg-blush-soft border border-blush-border text-blush flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" strokeWidth={2} />
             </span>
             <div>
               <span className="inline-block text-[11px] font-display font-bold text-blush">
-                {t('Khởi động 2 phút nhé', '2-Min Cozy Warmup')}
+                {hardcore
+                  ? t('Hardcore Recall · Gõ đúng sửa lỗi', 'Hardcore Recall · Type exact fix')
+                  : t('Khởi động 2 phút nhé', '2-Min Cozy Warmup')}
               </span>
               <h2 className="text-lg font-extrabold text-ink leading-tight">
                 {deck.length > 0
@@ -65,13 +91,30 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               </h2>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-muted hover:text-ink hover:bg-subtle"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setHardcore((v) => !v);
+                setFeedback('idle');
+              }}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-display font-bold border ${
+                hardcore ? 'bg-coral-soft border-coral-border text-coral' : 'bg-subtle border-line text-muted'
+              }`}
+              title="Bật/tắt chế độ bắt buộc gõ sửa lỗi"
+            >
+              <Keyboard className="w-3 h-3 inline mr-1" />
+              {hardcore ? 'Hardcore' : 'Flip'}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-xl text-muted hover:text-ink hover:bg-subtle"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {!current ? (
@@ -80,7 +123,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <p className="text-sm text-muted max-w-xs mx-auto">
               {t(
                 'Lưu lỗi để nhớ lâu hơn — thêm vài lỗi hay gặp vào Sổ lỗi sai rồi quay lại khởi động nhé.',
-                'Capture recurring mistakes in your Error Log to warm up here daily.'
+                'Capture recurring mistakes in your Error Log to drill them here daily.'
               )}
             </p>
             <button onClick={onClose} className="btn-primary">
@@ -98,33 +141,65 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               </div>
               <p className="text-base font-semibold text-coral pt-1">
                 {current.tab === 'mistake' || current.tab === 'dictation'
-                  ? `${t('Hay nhầm', 'Watch out')}: ${current.wrongText}`
+                  ? `${t('Câu/từ sai', 'Fix this')}: ${current.wrongText}`
                   : current.wrongText}
               </p>
+              {current.noteVi && !revealed && (
+                <p className="text-xs text-muted">{t('Gợi ý:', 'Hint:')} {current.noteVi}</p>
+              )}
             </div>
 
-            {!revealed ? (
+            {hardcore && !revealed ? (
+              <form onSubmit={handleCheckTyped} className="space-y-2.5">
+                <input
+                  type="text"
+                  className="input-field font-sans"
+                  placeholder={t('Gõ câu/cụm đã sửa đúng trước khi mở đáp án...', 'Type the corrected sentence/phrase first...')}
+                  value={typedAnswer}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  autoFocus
+                  spellCheck={false}
+                />
+                <button type="submit" disabled={!typedAnswer.trim()} className="btn-blush w-full py-3 text-sm">
+                  {t('Kiểm tra câu sửa của tôi', 'Check my correction')}
+                </button>
+              </form>
+            ) : !revealed ? (
               <button
                 onClick={() => setRevealed(true)}
-                className="w-full py-3.5 rounded-2xl bg-blush-soft border border-blush-border border-b-2 text-blush font-display font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:translate-y-[1px] transition-all"
+                className="w-full py-3.5 rounded-2xl bg-blush-soft border border-blush-border border-b-2 text-blush font-display font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95"
               >
                 <Eye className="w-4 h-4" strokeWidth={2} />
                 {t('Lật xem cách sửa đúng', 'Flip for correct form')}
               </button>
             ) : (
-              <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2 animate-cozy-pop">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-base font-bold text-sage">{current.rightText}</p>
-                  <button
-                    onClick={() => speakText(current.rightText)}
-                    className="p-2 rounded-full bg-surface border border-sage-border text-sage shrink-0 active:scale-95"
-                    title={t('Nghe phát âm', 'Listen')}
-                    aria-label="Listen"
+              <div className="space-y-2.5 animate-cozy-pop">
+                {feedback !== 'idle' && (
+                  <div
+                    className={`rounded-2xl px-3.5 py-2 text-xs font-semibold border ${
+                      feedback === 'correct'
+                        ? 'bg-sage-soft border-sage-border text-sage'
+                        : 'bg-coral-soft border-coral-border text-coral'
+                    }`}
                   >
-                    <Volume2 className="w-4 h-4" strokeWidth={2} />
-                  </button>
+                    {feedback === 'correct'
+                      ? t('Chuẩn xác! Bạn đã sửa đúng hoàn toàn.', 'Spot on! Exact correction.')
+                      : t(`Bạn gõ: "${typedAnswer}" — hãy xem kỹ đáp án chuẩn bên dưới.`, `You typed: "${typedAnswer}" — compare carefully below.`)}
+                  </div>
+                )}
+                <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-base font-bold text-sage">{current.rightText}</p>
+                    <button
+                      onClick={() => speakText(current.rightText)}
+                      className="p-2 rounded-full bg-surface border border-sage-border text-sage shrink-0"
+                      aria-label="Listen"
+                    >
+                      <Volume2 className="w-4 h-4" strokeWidth={2} />
+                    </button>
+                  </div>
+                  {current.noteVi && <p className="text-sm text-ink/85 leading-relaxed">{current.noteVi}</p>}
                 </div>
-                {current.noteVi && <p className="text-sm text-ink/85 leading-relaxed">{current.noteVi}</p>}
               </div>
             )}
 

@@ -7,12 +7,15 @@ import {
   BookOpen,
   CheckCircle2,
   Circle,
+  Clock,
   Download,
   Flame,
   Layers,
+  Maximize2,
   MoonStar,
   ShieldAlert,
-  Sparkles
+  Sparkles,
+  Zap
 } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
@@ -35,13 +38,17 @@ export const TodayPage: React.FC = () => {
     todayRecord,
     shiftContext,
     streak,
+    cumulativeHours,
     levelGate,
     needsBackupReminder,
     setTodayShift,
     setTomorrowShift,
     setTodayDayType,
+    setIntensityMode,
+    toggleK3FeelingGood,
     toggleDeepMode,
     toggleStepCompleted,
+    toggleZenMode,
     startTimer,
     setWarmupOpen,
     showToast
@@ -75,8 +82,8 @@ export const TodayPage: React.FC = () => {
   const isAllDone = totalSteps > 0 && completedStepsCount === totalSteps;
   const isK3 = shiftContext.effectiveShift === 'K3';
   const currentDayType = todayRecord?.dayType ?? settings.todayDayType;
+  const isFastTrack = shiftContext.intensityMode === 'fast-track';
 
-  // Trigger subtle <600ms pastel sparks ONLY when transitioning to full-day completion
   const prevDoneRef = useRef(isAllDone);
   const [celebrating, setCelebrating] = useState(false);
   const [poppedStepId, setPoppedStepId] = useState<string | null>(null);
@@ -104,7 +111,7 @@ export const TodayPage: React.FC = () => {
   };
 
   const launchStep = (step: (typeof shiftContext.steps)[number]) => {
-    startTimer(step.minutes, step.title);
+    startTimer(step.minutes, step.title, step.id);
     if (step.route === '/errors?warmup=1') {
       setWarmupOpen(true);
       return;
@@ -123,7 +130,7 @@ export const TodayPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header row with butter-gold streak pill */}
+      {/* Header row with Streak + Cumulative Hours + Zen Focus */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -145,11 +152,29 @@ export const TodayPage: React.FC = () => {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => navigate('/progress')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-bold text-sage"
+            title="Tổng giờ học thực tế tích lũy hướng tới mốc 500–800h"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {cumulativeHours.totalHours}h
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-bold text-butter-deep dark:text-butter">
             <Flame className="w-3.5 h-3.5" strokeWidth={2.2} />
             {t(`Chuỗi ${streak} ngày`, `${streak}-day streak`)}
           </span>
+          <button
+            type="button"
+            onClick={toggleZenMode}
+            className="p-2 rounded-full bg-surface border border-line text-muted hover:text-sage hover:border-sage-border"
+            title={t('Bật Zen Focus Mode (ẩn thanh điều hướng)', 'Toggle Zen Focus Mode')}
+            aria-label="Toggle Zen Focus Mode"
+          >
+            <Maximize2 className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
 
@@ -158,8 +183,8 @@ export const TodayPage: React.FC = () => {
         <div className="rounded-3xl bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3 shadow-cozy">
           <p className="text-xs sm:text-sm text-ink">
             {t(
-              'Đã hơn 7 ngày rồi — lưu 1 bản .json nhỏ để giữ an toàn dữ liệu giữa PC và Android nhé.',
-              'Over 7 days since your last backup — export a quick .json copy to keep PC & Android safe.'
+              'Đã hơn 7 ngày rồi — lưu 1 bản .json nhỏ hoặc đẩy lên Supabase Cloud để giữ an toàn dữ liệu nhé.',
+              'Over 7 days since your last backup — export .json or sync to Cloud to keep PC & Android safe.'
             )}
           </p>
           <button
@@ -172,8 +197,48 @@ export const TodayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Smart 1-tap Shift Selector with cute Sun / Sunset / Moon / Tea badges */}
+      {/* Smart 1-tap Intensity & Shift Selector */}
       <section className="card p-4 sm:p-5 space-y-3.5">
+        {/* 1-tap Intensity Mode Bar: Fast-Track (Default) vs Standard */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+          <div className="flex items-center gap-2">
+            <span className="w-7 h-7 rounded-full bg-sage-soft text-sage flex items-center justify-center shrink-0">
+              <Zap className="w-3.5 h-3.5" strokeWidth={2.2} />
+            </span>
+            <div>
+              <div className="text-xs font-display font-bold text-ink">
+                {t('Nhịp học hôm nay', 'Daily Intensity Mode')}
+              </div>
+              <div className="text-[11px] text-muted">
+                {isFastTrack
+                  ? t('Fast-Track: 75–90p (K1/K2) · 110–120p (Nghỉ) · 25–30p (K3)', 'Fast-Track: 75–90m (K1/K2) · 110–120m (Off) · 25–30m (K3)')
+                  : t('Standard: 40p nhẹ nhàng · K3 15–20p giữ chuỗi khi mệt', 'Standard: 40m gentle pace · K3 15–20m streak protection')}
+              </div>
+            </div>
+          </div>
+
+          <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line">
+            <button
+              type="button"
+              onClick={() => setIntensityMode('fast-track')}
+              className={`px-3 py-1.5 rounded-full text-xs font-display font-bold transition-all ${
+                isFastTrack ? 'bg-sage text-white shadow-sm' : 'text-muted hover:text-ink'
+              }`}
+            >
+              ⚡ Fast-Track
+            </button>
+            <button
+              type="button"
+              onClick={() => setIntensityMode('standard')}
+              className={`px-3 py-1.5 rounded-full text-xs font-display font-bold transition-all ${
+                !isFastTrack ? 'bg-blush text-white shadow-sm' : 'text-muted hover:text-ink'
+              }`}
+            >
+              🌿 Standard 40p
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Today shift */}
           <div className="space-y-2">
@@ -263,11 +328,29 @@ export const TodayPage: React.FC = () => {
           {shiftContext.tomorrowBanner.text}
         </div>
 
-        {/* K3 / Post-K3 recovery note */}
+        {/* K3 / Post-K3 recovery note + Optional K3 "Hôm nay khỏe (+5 từ)" switch */}
         {shiftContext.recoveryNote && (
-          <div className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral flex items-start gap-2">
-            {isK3 ? <MoonStar className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} /> : <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />}
-            <span>{shiftContext.recoveryNote}</span>
+          <div className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-start gap-2 flex-1 min-w-[200px]">
+              {isK3 ? <MoonStar className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} /> : <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />}
+              <span>{shiftContext.recoveryNote}</span>
+            </div>
+
+            {isK3 && isFastTrack && (
+              <button
+                type="button"
+                onClick={toggleK3FeelingGood}
+                className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-display font-bold border transition-all ${
+                  todayRecord?.k3FeelingGood
+                    ? 'bg-sage text-white border-sage'
+                    : 'bg-surface border-coral-border text-coral hover:bg-white'
+                }`}
+              >
+                {todayRecord?.k3FeelingGood
+                  ? t('Hôm nay khỏe: +5 từ mới', 'Feeling good: +5 new')
+                  : t('Hôm nay khỏe? Mở +5 từ', 'Feeling good? +5 new')}
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -296,7 +379,7 @@ export const TodayPage: React.FC = () => {
               >
                 <ShiftBadgeIcon shift={shiftContext.effectiveShift} className="w-3.5 h-3.5" />
                 {isK3
-                  ? t('Ca đêm K3 · 15–20p', 'Night K3 · 15–20m')
+                  ? t(`Ca đêm K3 · ${shiftContext.totalMinutes}p`, `Night K3 · ${shiftContext.totalMinutes}m`)
                   : t(
                       `Ngày ${currentDayType} · ${shiftContext.totalMinutes} phút`,
                       `Day ${currentDayType} · ${shiftContext.totalMinutes} min`
@@ -329,7 +412,7 @@ export const TodayPage: React.FC = () => {
               {isAllDone
                 ? t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s session is complete!')
                 : isK3
-                  ? t('Ca đêm nhẹ nhàng thôi, ôn thẻ cũ rồi nghỉ nhé', 'Take it easy on K3 — review due cards, then rest')
+                  ? t('Ca đêm nhẹ nhàng thôi, dọn review rồi nghỉ nhé', 'Take it easy on K3 — clear due reviews, then rest')
                   : nextStep
                     ? nextStep.title
                     : t('Sẵn sàng vào phiên học hôm nay', "Ready for today's study session")}
@@ -356,8 +439,8 @@ export const TodayPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Day Off Deep 60m switch */}
-        {!isK3 && shiftContext.effectiveShift === 'OFF' && (
+        {/* Day Off Deep 60m switch (in Standard mode only; Fast-Track OFF is already 115m Intensive) */}
+        {!isK3 && !isFastTrack && shiftContext.effectiveShift === 'OFF' && (
           <div className="flex justify-end">
             <button
               type="button"
@@ -396,13 +479,13 @@ export const TodayPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              startTimer(2, t('Khởi động 2 phút nhé', '2-Min Error Warmup'));
+              startTimer(isFastTrack ? 5 : 2, t('Gõ sửa lỗi cũ (Warmup)', 'Active Error Warmup'), shiftContext.steps[0]?.id);
               setWarmupOpen(true);
             }}
             className="btn-secondary py-3 px-4 text-sm border-blush-border text-blush bg-blush-soft/75 hover:bg-blush-soft"
           >
             <Sparkles className="w-4 h-4" strokeWidth={2} />
-            {t(`Khởi động 2 phút (${errorCount})`, `2m Warmup (${errorCount})`)}
+            {t(`Gõ sửa lỗi (${errorCount})`, `Error Drill (${errorCount})`)}
           </button>
         </div>
 
@@ -416,9 +499,9 @@ export const TodayPage: React.FC = () => {
             <span className="w-7 h-7 rounded-full bg-sage-soft text-sage flex items-center justify-center">
               <Layers className="w-3.5 h-3.5" strokeWidth={2} />
             </span>
-            <div className="text-[11px] text-muted">{t('Thẻ đến hạn', 'Due cards')}</div>
+            <div className="text-[11px] text-muted">{t('Thẻ đến hạn', 'Due FSRS')}</div>
             <div className={`text-xs sm:text-sm font-display font-extrabold ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
-              {dueVocabCount} {t('thẻ', 'due')} {isK3 ? '· 0' : ''}
+              {dueVocabCount} {t('thẻ', 'due')} · {isK3 ? (todayRecord?.k3FeelingGood && isFastTrack ? 5 : 0) : settings.dailyNewLimit} {t('mới', 'new')}
             </div>
           </button>
 
@@ -461,8 +544,8 @@ export const TodayPage: React.FC = () => {
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-extrabold text-ink">
             {t(
-              `Kế hoạch hôm nay (${shiftContext.totalMinutes} phút)`,
-              `Today's gentle plan (${shiftContext.totalMinutes} min)`
+              `Kế hoạch ${isFastTrack ? 'Fast-Track' : 'Standard'} (${shiftContext.totalMinutes} phút)`,
+              `Today's ${isFastTrack ? 'Fast-Track' : 'Standard'} plan (${shiftContext.totalMinutes} min)`
             )}
           </h2>
           <span className="text-xs text-muted">{t('Tick nhanh dưới 10 giây', 'Tap to check off')}</span>
@@ -530,7 +613,7 @@ export const TodayPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Circular Progress Ring Focus Timer */}
+      {/* Circular Progress Ring Focus Timer with Auto-Chain + Cumulative Hours */}
       <CircularFocusTimer />
 
       {/* Contextual Quick-Launch External Links */}

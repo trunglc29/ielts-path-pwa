@@ -8,6 +8,8 @@ import {
   Flame,
   Headphones,
   Layers,
+  Maximize2,
+  Minimize2,
   Moon,
   Pause,
   Play,
@@ -38,6 +40,8 @@ export const Layout: React.FC = () => {
     timer,
     toggleTimer,
     resetTimer,
+    zenMode,
+    toggleZenMode,
     toasts,
     warmupOpen,
     setWarmupOpen
@@ -68,7 +72,32 @@ export const Layout: React.FC = () => {
 
   return (
     <div className="min-h-dvh text-ink flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar */}
+      {/* Zen Focus Mode Floating Compact Bar */}
+      {zenMode && (
+        <div className="fixed top-3 right-3 z-40 flex items-center gap-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-sage-border shadow-cozy-float px-3 py-1.5">
+          <button
+            type="button"
+            onClick={toggleTimer}
+            className="inline-flex items-center gap-1 text-xs font-display font-extrabold text-sage"
+            title={t('Chạy / Tạm dừng đồng hồ', 'Play / Pause Focus Timer')}
+          >
+            {timer.running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {formatClock(timer.remainingSeconds)}
+          </button>
+          <span className="text-line">|</span>
+          <button
+            type="button"
+            onClick={toggleZenMode}
+            className="inline-flex items-center gap-1 text-xs font-display font-bold text-ink hover:text-coral"
+          >
+            <Minimize2 className="w-3.5 h-3.5" />
+            {t('Thoát Zen', 'Exit Zen')}
+          </button>
+        </div>
+      )}
+
+      {/* Desktop Left Sidebar (Hidden in Zen Focus Mode) */}
+      {!zenMode && (
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-surface/95 backdrop-blur-sm border-r border-line px-4 py-5 justify-between">
         <div className="space-y-6">
           {/* Brand */}
@@ -195,6 +224,14 @@ export const Layout: React.FC = () => {
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
+              <button
+                onClick={toggleZenMode}
+                className="p-1.5 rounded-xl bg-sage-soft border border-sage-border text-sage hover:opacity-90"
+                title={t('Bật Zen Focus Mode (ẩn menu)', 'Enter Zen Focus Mode')}
+                aria-label="Enter Zen Focus Mode"
+              >
+                <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} />
+              </button>
             </div>
           </div>
 
@@ -214,8 +251,10 @@ export const Layout: React.FC = () => {
           </div>
         </div>
       </aside>
+      )}
 
-      {/* Mobile Top Header (375px - 1023px) */}
+      {/* Mobile Top Header (375px - 1023px, hidden in Zen Focus Mode) */}
+      {!zenMode && (
       <header className="lg:hidden sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-line/80 px-3.5 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
@@ -284,15 +323,17 @@ export const Layout: React.FC = () => {
           </button>
         </div>
       </header>
+      )}
 
       {/* Main Study Canvas */}
-      <main className="flex-1 lg:pl-64 pb-28 lg:pb-12">
-        <div className="max-w-[840px] mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+      <main className={`flex-1 ${zenMode ? 'pb-12 pt-10' : 'lg:pl-64 pb-28 lg:pb-12'}`}>
+        <div className={`${zenMode ? 'max-w-[920px]' : 'max-w-[840px]'} mx-auto px-4 sm:px-6 pt-5 sm:pt-7`}>
           <Outlet />
         </div>
       </main>
 
-      {/* Floating Rounded-3xl Pill Bottom Navigation Bar on Android (375px–430px) */}
+      {/* Floating Rounded-3xl Pill Bottom Navigation Bar on Android (hidden in Zen Mode) */}
+      {!zenMode && (
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-safe pointer-events-none">
         <nav
           className="pointer-events-auto max-w-md mx-auto mb-2 rounded-3xl bg-surface/92 backdrop-blur-md border border-line/90 shadow-cozy-float px-1.5 py-1.5"
@@ -330,6 +371,7 @@ export const Layout: React.FC = () => {
           </div>
         </nav>
       </div>
+      )}
 
       {/* Warmup Modal */}
       {warmupOpen && <WarmupModal onClose={() => setWarmupOpen(false)} />}

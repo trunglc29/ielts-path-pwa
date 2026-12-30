@@ -24,6 +24,7 @@ import {
 } from '../data/seedLevelGate';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
+import { SproutProgressArt } from '../components/CozyArt';
 import type {
   AcademicPhrase,
   ErrorLogItem,
@@ -49,6 +50,7 @@ const ALL_ERROR_TAGS: ErrorTag[] = [
 const MISTAKE_REASON_LABELS: Array<{ id: MistakeReason; label: string }> = [
   { id: 'vocab', label: 'Thiếu từ vựng' },
   { id: 'paraphrase', label: 'Sập bẫy paraphrase' },
+  { id: 'final-sound', label: 'Nghe sót âm cuối (-s/-ed)' },
   { id: 'misread', label: 'Đọc nhầm / nghe sót' },
   { id: 'time', label: 'Hết giờ / áp lực tốc độ' }
 ];
@@ -67,6 +69,7 @@ export const ProgressPage: React.FC = () => {
     uiLang,
     t,
     streak,
+    cumulativeHours,
     todayStr,
     gateState,
     levelGate,
@@ -162,10 +165,40 @@ export const ProgressPage: React.FC = () => {
         shortDate: dateStr.slice(5).replace('-', '/'),
         shift: rec?.shift ?? null,
         completed: Boolean(rec?.completedSession || (rec && rec.completedStepIds.length > 0)),
-        minutes: rec?.studyMinutes ?? 0
+        minutes: (rec?.studyMinutes ?? 0) + (rec?.immersionMinutes ?? 0)
       };
     });
   }, [shiftDays, todayStr]);
+
+  // Weekly Growth Garden (last 6 calendar weeks — ≥4 active days blooms a full tree!)
+  const weeklyGarden = useMemo(() => {
+    const byDate = new Map(shiftDays.map((d) => [d.date, d]));
+    const weeks: Array<{ label: string; activeDays: number; totalMinutes: number; pct: number; isCurrent: boolean }> = [];
+    for (let w = 5; w >= 0; w--) {
+      let activeDays = 0;
+      let totalMinutes = 0;
+      const startOffset = -(w * 7 + 6);
+      const startDate = addDays(todayStr, startOffset);
+      const endDate = addDays(todayStr, -w * 7);
+      for (let d = 0; d < 7; d++) {
+        const dt = addDays(startDate, d);
+        const rec = byDate.get(dt);
+        if (rec && (rec.completedSession || rec.completedStepIds.length > 0 || rec.reviewedVocabToday > 0 || (rec.immersionMinutes ?? 0) >= 10)) {
+          activeDays += 1;
+          totalMinutes += (rec.studyMinutes ?? 0) + (rec.immersionMinutes ?? 0);
+        }
+      }
+      const pct = activeDays >= 4 ? 100 : activeDays >= 2 ? 60 : activeDays >= 1 ? 25 : 0;
+      weeks.push({
+        label: w === 0 ? t('Tuần này', 'This week') : `${startDate.slice(5).replace('-', '/')}–${endDate.slice(5).replace('-', '/')}`,
+        activeDays,
+        totalMinutes,
+        pct,
+        isCurrent: w === 0
+      });
+    }
+    return weeks;
+  }, [shiftDays, todayStr, t]);
 
   const stage2Collocations = useMemo(
     () => academicPhrases.filter((p) => p.requiredStage === 2),
@@ -957,6 +990,64 @@ export const ProgressPage: React.FC = () => {
           </p>
         </section>
       )}
+
+      {/* Weekly Growth Garden (Khu vườn học tập theo tuần) + Cumulative Hours (500–800h) */}
+      <section className="card p-5 space-y-4 border-sage-border">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink">
+              🌱 {t('Khu vườn học tập (Growth Garden)', 'Weekly Growth Garden')}
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              {t(
+                'Mỗi tuần duy trì ≥4 ngày học (kể cả ca đêm K3) sẽ nở thành 1 cây hoa hoàn chỉnh trong vườn.',
+                'Every week with ≥4 active study days blooms a full plant in your study garden.'
+              )}
+            </p>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-bold text-sage">
+            {cumulativeHours.totalHours}h / 500–800h
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          {weeklyGarden.map((wk, idx) => (
+            <div
+              key={idx}
+              className={`rounded-2xl p-2.5 text-center border flex flex-col items-center gap-1 ${
+                wk.pct >= 100
+                  ? 'bg-sage-soft/55 border-sage-border'
+                  : wk.isCurrent
+                    ? 'bg-blush-soft/40 border-blush-border'
+                    : 'bg-subtle/75 border-line'
+              }`}
+            >
+              <SproutProgressArt percent={wk.pct} className="w-12 h-12" />
+              <div className="text-[10px] font-display font-bold text-ink truncate w-full">{wk.label}</div>
+              <div className="text-[10px] text-muted">
+                {wk.activeDays}/7 {t('ngày', 'd')} · {Math.round((wk.totalMinutes / 60) * 10) / 10}h
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-2xl bg-subtle border border-line p-3 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between text-xs gap-1">
+            <span className="font-semibold text-ink">
+              {t('Quãng đường tích lũy thực tế đến mốc 6.5–7.5', 'Cumulative real hours toward IELTS 6.5–7.5')}
+            </span>
+            <span className="font-display font-bold text-sage">
+              {Math.round(((cumulativeHours.totalMinutes - cumulativeHours.immersionMinutes) / 60) * 10) / 10}h {t('chủ động', 'active')} + {Math.round((cumulativeHours.immersionMinutes / 60) * 10) / 10}h Immersion = {cumulativeHours.totalHours}h
+            </span>
+          </div>
+          <div className="progress-track">
+            <div
+              className="progress-fill-sage"
+              style={{ width: `${Math.max(cumulativeHours.totalHours > 0 ? 4 : 0, cumulativeHours.progressPct)}%` }}
+            />
+          </div>
+        </div>
+      </section>
 
       {/* 7-Day Shift & Study History */}
       <section className="card p-5 space-y-3">

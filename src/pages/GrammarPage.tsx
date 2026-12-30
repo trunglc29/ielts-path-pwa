@@ -7,7 +7,8 @@ import {
   ClipboardCheck,
   Eye,
   EyeOff,
-  Plus,
+  PenLine,
+  RotateCcw,
   Send
 } from 'lucide-react';
 import { db } from '../db/database';
@@ -15,7 +16,15 @@ import { DIAGNOSTIC_QUESTIONS } from '../data/seedGrammar';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { FourStepCycleBar } from '../components/FourStepCycleBar';
-import type { GrammarUnit } from '../types/models';
+import type { GrammarExercise, GrammarUnit } from '../types/models';
+
+const GROUP_TARGET_PATTERNS: Record<string, string[]> = {
+  tenses: ['usually', 'every', 'right now', 'currently', 'yesterday', 'was', 'were', 'have', 'has', 'since', 'for', 'did'],
+  articles: [' a ', ' an ', ' the ', 'for breakfast', 'for lunch', 'go to work', 'go to bed'],
+  relatives: ['who', 'which', 'that', 'whose', 'where'],
+  'modals-passive': ['can', 'could', 'must', 'should', 'have to', 'be able to', 'is ', 'are ', 'was ', 'were ', 'been '],
+  advanced: ['although', 'whereas', 'illustrates', 'moreover', 'consequently']
+};
 
 export const GrammarPage: React.FC = () => {
   const {
@@ -36,7 +45,6 @@ export const GrammarPage: React.FC = () => {
     [] as GrammarUnit[]
   );
 
-  // Level-gated visibility: hide Stage 2/3 grammar units until unlocked
   const units = useMemo(
     () =>
       allUnits.filter((u) => {
@@ -47,15 +55,20 @@ export const GrammarPage: React.FC = () => {
   );
 
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
-  const [practiceMode, setPracticeMode] = useState<'odd50' | 'full100'>('odd50');
+  // Intensive Fast-Track default: 100% exercises!
+  const [practiceMode, setPracticeMode] = useState<'full100' | 'odd50'>('full100');
   const [showViExplain, setShowViExplain] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
+
+  // Error Re-drill state (must fix wrong items 100% before marking unit mastered!)
+  const [redrillIds, setRedrillIds] = useState<string[]>([]);
+  const [redrillAnswers, setRedrillAnswers] = useState<Record<string, string>>({});
+  const [redrillPassed, setRedrillPassed] = useState(false);
   const [learnedThisUnit, setLearnedThisUnit] = useState(false);
 
-  // Personal 2-sentence inputs
-  const [sentence1, setSentence1] = useState('');
-  const [sentence2, setSentence2] = useState('');
+  // Mandatory 50–80 word paragraph output with auto-structure highlighting
+  const [paragraphText, setParagraphText] = useState('');
 
   // Diagnostic quiz state
   const [diagOpen, setDiagOpen] = useState(false);
@@ -85,16 +98,40 @@ export const GrammarPage: React.FC = () => {
     return activeUnit.exercises;
   }, [activeUnit, practiceMode]);
 
+  const redrillExercises = useMemo(() => {
+    if (!activeUnit || redrillIds.length === 0) return [];
+    return activeUnit.exercises.filter((ex) => redrillIds.includes(ex.id));
+  }, [activeUnit, redrillIds]);
+
+  const targetKeywords = useMemo(() => {
+    if (!activeUnit) return [];
+    return activeUnit.targetPatterns?.length
+      ? activeUnit.targetPatterns
+      : GROUP_TARGET_PATTERNS[activeUnit.groupId] ?? GROUP_TARGET_PATTERNS.tenses;
+  }, [activeUnit]);
+
+  const paragraphStats = useMemo(() => {
+    const words = paragraphText.trim().split(/\s+/).filter(Boolean);
+    const padded = ` ${paragraphText.toLowerCase()} `;
+    const matched = targetKeywords.filter((kw) => padded.includes(kw.toLowerCase()));
+    return {
+      wordCount: words.length,
+      matchedPatterns: Array.from(new Set(matched.map((m) => m.trim())))
+    };
+  }, [paragraphText, targetKeywords]);
+
   const selectUnit = (unitId: string) => {
     setSelectedUnitId(unitId);
     setAnswers({});
     setChecked(false);
+    setRedrillIds([]);
+    setRedrillAnswers({});
+    setRedrillPassed(false);
     setLearnedThisUnit(false);
-    setSentence1('');
-    setSentence2('');
+    setParagraphText('');
   };
 
-  const isAnswerCorrect = (ex: GrammarUnit['exercises'][number], raw: string | undefined) => {
+  const isAnswerCorrect = (ex: GrammarExercise, raw: string | undefined) => {
     const clean = (raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (!clean) return false;
     const accepted = (ex.acceptedAnswers ?? [ex.answer]).map((a) => a.trim().toLowerCase());
@@ -104,6 +141,7 @@ export const GrammarPage: React.FC = () => {
   const finalizeGrammarCycle = async (unit: GrammarUnit, noNewErrorConfirmed = false) => {
     setLearnedThisUnit(true);
     const now = new Date().toISOString();
+    await db.grammarUnits.update(unit.id, { mastered: true, weakFlag: false, lastPracticedAt: now });
     await saveReviewCycle({
       id: `cycle-grammar-${unit.id}-${now.slice(0, 10)}`,
       trackId: settings.activeTrack,
@@ -128,23 +166,60 @@ export const GrammarPage: React.FC = () => {
     if (!activeUnit) return;
     setChecked(true);
     const total = displayedExercises.length;
-    const correct = displayedExercises.filter((ex) => isAnswerCorrect(ex, answers[ex.id])).length;
+    const wrong = displayedExercises.filter((ex) => !isAnswerCorrect(ex, answers[ex.id]));
+    const correct = total - wrong.length;
     const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
 
     await db.grammarUnits.update(activeUnit.id, {
       bestScore: Math.max(activeUnit.bestScore ?? 0, pct),
       completedMode: practiceMode,
-      weakFlag: pct < 70,
+      weakFlag: pct < 80,
+      mastered: wrong.length === 0 ? true : activeUnit.mastered,
       lastPracticedAt: new Date().toISOString()
     });
 
-    showToast(
-      `Đã chấm ${activeUnit.unitRange}: ${correct}/${total} đúng (${pct}%). Hãy lưu lỗi sai hoặc xác nhận bước 3 (Học) để chốt bài!`,
-      pct >= 70 ? 'sage' : 'coral'
-    );
+    if (wrong.length > 0) {
+      setRedrillIds(wrong.map((w) => w.id));
+      setRedrillAnswers({});
+      setRedrillPassed(false);
+      showToast(
+        t(
+          `Đúng ${correct}/${total} (${pct}%). Còn ${wrong.length} câu sai — hãy vượt vòng Re-drill 100% để chốt Unit!`,
+          `${correct}/${total} correct (${pct}%). Clear the ${wrong.length}-item Error Re-drill at 100% to master this unit!`
+        ),
+        'coral'
+      );
+    } else {
+      setRedrillIds([]);
+      setRedrillPassed(true);
+      showToast(
+        t(`Xuất sắc ${correct}/${total} (100%)! Viết đoạn 50–80 chữ bên dưới để chốt Unit.`, `Perfect ${correct}/${total} (100%)! Write your 50–80w paragraph below.`),
+        'sage'
+      );
+    }
   };
 
-  const handleSaveExerciseToErrorLog = async (ex: GrammarUnit['exercises'][number]) => {
+  const handleCheckRedrill = async () => {
+    if (!activeUnit || redrillExercises.length === 0) return;
+    const stillWrong = redrillExercises.filter((ex) => !isAnswerCorrect(ex, redrillAnswers[ex.id]));
+    if (stillWrong.length === 0) {
+      setRedrillPassed(true);
+      await db.grammarUnits.update(activeUnit.id, { mastered: true, weakFlag: false });
+      showToast(
+        t('Vượt vòng Re-drill 100% thành công! Unit đã mở khóa trạng thái Hoàn thành.', 'Error Re-drill passed 100%! Unit mastered.'),
+        'sage'
+      );
+    } else {
+      setRedrillIds(stillWrong.map((w) => w.id));
+      setRedrillAnswers({});
+      showToast(
+        t(`Vẫn còn ${stillWrong.length} câu chưa chuẩn — sửa lại ngay cho đến khi đạt 100% nhé!`, `${stillWrong.length} still wrong — keep drilling until 100%!`),
+        'coral'
+      );
+    }
+  };
+
+  const handleSaveExerciseToErrorLog = async (ex: GrammarExercise) => {
     if (!activeUnit) return;
     const userVal = answers[ex.id] || '(chưa điền)';
     await db.errorLogs.put({
@@ -158,41 +233,50 @@ export const GrammarPage: React.FC = () => {
       createdAt: new Date().toISOString(),
       reviewCount: 0
     });
-    await finalizeGrammarCycle(activeUnit, false);
-    showToast('Đã lưu lỗi vào Sổ lỗi sai & chốt hoàn thành vòng lặp 4 bước!', 'blush');
+    showToast(t('Đã lưu lỗi vào Sổ lỗi sai!', 'Saved mistake to Error Log!'), 'blush');
   };
 
-  const handleSavePersonalSentences = async (e: React.FormEvent) => {
+  const handleSaveParagraphOutput = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeUnit) return;
-    const items = [sentence1.trim(), sentence2.trim()].filter(Boolean);
-    if (items.length === 0) return;
+    if (!activeUnit || !paragraphText.trim()) return;
 
-    const updatedSentences = Array.from(new Set([...(activeUnit.personalSentences ?? []), ...items]));
-    await db.grammarUnits.update(activeUnit.id, { personalSentences: updatedSentences });
+    const entry = {
+      text: paragraphText.trim(),
+      wordCount: paragraphStats.wordCount,
+      matchedCount: paragraphStats.matchedPatterns.length,
+      createdAt: new Date().toISOString()
+    };
 
-    const now = new Date().toISOString();
-    for (const text of items) {
-      await db.errorLogs.put({
-        id: `ps-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        trackId: settings.activeTrack,
-        tab: 'sentence',
-        wrongText: `Câu cá nhân · ${activeUnit.unitRange} (${activeUnit.title})`,
-        rightText: text,
-        tag: 'Sentence Structure',
-        noteVi: `Tự viết khi học ${activeUnit.unitRange}: ${activeUnit.titleVi}`,
-        createdAt: now,
-        reviewCount: 0
-      });
-    }
+    const nextOutputs = [entry, ...(activeUnit.paragraphOutputs ?? [])];
+    await db.grammarUnits.update(activeUnit.id, {
+      paragraphOutputs: nextOutputs,
+      personalSentences: Array.from(new Set([...(activeUnit.personalSentences ?? []), entry.text]))
+    });
 
-    if (checked) {
+    await db.errorLogs.put({
+      id: `para-${Date.now()}`,
+      trackId: settings.activeTrack,
+      tab: 'sentence',
+      wrongText: `Đoạn 50–80 chữ · ${activeUnit.unitRange} (${paragraphStats.wordCount} từ)`,
+      rightText: entry.text,
+      tag: 'Sentence Structure',
+      noteVi: `Áp dụng ${paragraphStats.matchedPatterns.length} cấu trúc: ${paragraphStats.matchedPatterns.join(', ')}`,
+      createdAt: entry.createdAt,
+      reviewCount: 0
+    });
+
+    if (checked && (redrillIds.length === 0 || redrillPassed)) {
       await finalizeGrammarCycle(activeUnit, false);
     }
 
-    setSentence1('');
-    setSentence2('');
-    showToast(`Đã lưu ${items.length} câu cá nhân vào ngân hàng câu & Pre-Study Warmup`, 'blush');
+    setParagraphText('');
+    showToast(
+      t(
+        `Đã lưu đoạn viết (${entry.wordCount} từ · ${entry.matchedCount} cấu trúc) vào ngân hàng & Sổ lỗi sai!`,
+        `Saved paragraph (${entry.wordCount} words · ${entry.matchedCount} patterns)!`
+      ),
+      'blush'
+    );
   };
 
   const handleSubmitDiagnostic = async () => {
@@ -201,15 +285,11 @@ export const GrammarPage: React.FC = () => {
     const weakUnitIds = new Set<string>();
 
     for (const q of DIAGNOSTIC_QUESTIONS) {
-      if (diagAnswers[q.id] === q.answer) {
-        correct++;
-      } else {
-        q.targetUnitIds.forEach((id) => weakUnitIds.add(id));
-      }
+      if (diagAnswers[q.id] === q.answer) correct++;
+      else q.targetUnitIds.forEach((id) => weakUnitIds.add(id));
     }
 
     const scorePct = Math.round((correct / DIAGNOSTIC_QUESTIONS.length) * 100);
-
     for (const u of units) {
       if (u.diagnosticCategory) {
         await db.grammarUnits.update(u.id, { weakFlag: weakUnitIds.has(u.id) });
@@ -218,12 +298,16 @@ export const GrammarPage: React.FC = () => {
 
     updateSettings({ diagnosticCompleted: true, diagnosticScore: scorePct });
     showToast(
-      `Chẩn đoán xong: ${correct}/${DIAGNOSTIC_QUESTIONS.length} câu đúng. Đã đánh dấu đỏ ${weakUnitIds.size} Unit cần ưu tiên.`,
+      t(
+        `Chẩn đoán xong: ${correct}/${DIAGNOSTIC_QUESTIONS.length} đúng. Tô đỏ ${weakUnitIds.size} Unit cần ưu tiên.`,
+        `Diagnostic done: ${correct}/${DIAGNOSTIC_QUESTIONS.length}. Flagged ${weakUnitIds.size} priority units.`
+      ),
       weakUnitIds.size > 0 ? 'coral' : 'sage'
     );
   };
 
   const hasAnsweredAny = Object.values(answers).some((v) => v.trim().length > 0);
+  const canConfirmFinish = checked && (redrillIds.length === 0 || redrillPassed);
 
   return (
     <div className="space-y-5">
@@ -231,12 +315,9 @@ export const GrammarPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs text-muted">
-            English Grammar in Use ·{' '}
-            {levelGate.stage2Unlocked
-              ? t('Giai đoạn 1 + Nội dung mở rộng', 'Stage 1 + Unlocked Extensions')
-              : t('4 nhóm trọng tâm Giai đoạn 1', '4 Core Priority Groups (Stage 1)')}
+            Grammar Mastery Gate · {t('100% bài tập + Error Re-drill + Đoạn văn 50–80 chữ', '100% Exercises + Error Re-drill + 50–80w Output')}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink mt-0.5">Grammar Studio</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">Grammar Studio</h1>
         </div>
 
         <button
@@ -251,31 +332,25 @@ export const GrammarPage: React.FC = () => {
         >
           <ClipboardCheck className="w-4 h-4" />
           {diagOpen
-            ? t('Đóng bài test chẩn đoán', 'Close diagnostic test')
+            ? t('Đóng test chẩn đoán', 'Close diagnostic')
             : settings.diagnosticCompleted
-              ? t(`Làm lại test chẩn đoán (${settings.diagnosticScore ?? 0}%)`, `Retake diagnostic (${settings.diagnosticScore ?? 0}%)`)
-              : t('Test chẩn đoán đầu vào (12 câu)', 'Entry diagnostic test (12 Qs)')}
+              ? t(`Test chẩn đoán (${settings.diagnosticScore ?? 0}%)`, `Diagnostic (${settings.diagnosticScore ?? 0}%)`)
+              : t('Test chẩn đoán (12 câu)', 'Diagnostic (12 Qs)')}
         </button>
       </div>
 
-      {/* Diagnostic Quick Test Drawer */}
+      {/* Diagnostic Drawer */}
       {diagOpen && (
         <section className="card p-5 space-y-4 border-coral-border">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-ink">
-              Bài test chẩn đoán nhanh (12 câu — Thì cơ bản & a/an/the)
-            </h2>
-            <p className="text-xs text-muted">
-              Làm trong 3–4 phút. Những câu bạn làm sai sẽ tự động tô đỏ Unit tương ứng để bạn ưu tiên học trước.
-            </p>
-          </div>
-
+          <h2 className="text-base font-extrabold text-ink">
+            {t('Bài test chẩn đoán đầu vào (12 câu — Thì cơ bản & a/an/the)', 'Entry Diagnostic (12 Qs — Core Tenses & Articles)')}
+          </h2>
           <div className="space-y-3">
             {DIAGNOSTIC_QUESTIONS.map((q, idx) => {
               const picked = diagAnswers[q.id];
               const right = picked === q.answer;
               return (
-                <div key={q.id} className="rounded-xl bg-subtle border border-line p-3.5 space-y-2">
+                <div key={q.id} className="rounded-2xl bg-subtle border border-line p-3.5 space-y-2">
                   <p className="text-sm font-medium text-ink">
                     {idx + 1}. {q.prompt}
                   </p>
@@ -295,7 +370,7 @@ export const GrammarPage: React.FC = () => {
                           type="button"
                           disabled={diagSubmitted}
                           onClick={() => setDiagAnswers((prev) => ({ ...prev, [q.id]: opt }))}
-                          className={`px-2.5 py-2 rounded-lg text-xs border text-left transition-colors ${cls}`}
+                          className={`px-2.5 py-2 rounded-xl text-xs border text-left transition-colors ${cls}`}
                         >
                           {opt}
                         </button>
@@ -309,10 +384,9 @@ export const GrammarPage: React.FC = () => {
               );
             })}
           </div>
-
           <div className="flex items-center justify-between pt-1">
             <span className="text-xs text-muted">
-              Đã chọn {Object.keys(diagAnswers).length}/{DIAGNOSTIC_QUESTIONS.length} câu
+              {Object.keys(diagAnswers).length}/{DIAGNOSTIC_QUESTIONS.length}
             </span>
             {!diagSubmitted ? (
               <button
@@ -321,22 +395,22 @@ export const GrammarPage: React.FC = () => {
                 className="btn-primary text-xs"
                 disabled={Object.keys(diagAnswers).length < DIAGNOSTIC_QUESTIONS.length}
               >
-                Chấm điểm & đánh dấu Unit yếu
+                {t('Chấm điểm & đánh dấu Unit yếu', 'Grade & flag weak units')}
               </button>
             ) : (
               <button type="button" onClick={() => setDiagOpen(false)} className="btn-primary text-xs">
-                Xem Unit cần học ngay
+                {t('Đóng lại', 'Close')}
               </button>
             )}
           </div>
         </section>
       )}
 
-      {/* Priority Groups Unit Picker */}
+      {/* Priority Groups Picker */}
       <section className="space-y-3">
         {groupedUnits.map(([groupName, groupUnits]) => (
           <div key={groupName} className="space-y-1.5">
-            <h2 className="text-xs font-semibold text-muted px-0.5">{groupName}</h2>
+            <h2 className="text-xs font-display font-bold text-muted px-0.5">{groupName}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {groupUnits.map((unit) => {
                 const selected = activeUnit?.id === unit.id;
@@ -345,7 +419,7 @@ export const GrammarPage: React.FC = () => {
                     key={unit.id}
                     type="button"
                     onClick={() => selectUnit(unit.id)}
-                    className={`text-left rounded-xl p-3 border transition-colors ${
+                    className={`text-left rounded-2xl p-3.5 border transition-colors ${
                       selected
                         ? 'bg-sage-soft border-sage text-ink'
                         : unit.weakFlag
@@ -357,20 +431,23 @@ export const GrammarPage: React.FC = () => {
                       <span className="font-mono text-xs font-semibold text-sage">{unit.unitRange}</span>
                       <div className="flex items-center gap-1.5">
                         {unit.weakFlag && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border">
                             <AlertTriangle className="w-3 h-3" />
                             Ưu tiên
                           </span>
                         )}
-                        {unit.bestScore !== undefined && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-sage">
+                        {unit.mastered && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage-soft text-sage">
                             <CheckCircle2 className="w-3 h-3" />
-                            {unit.bestScore}%
+                            Mastered
                           </span>
+                        )}
+                        {unit.bestScore !== undefined && !unit.mastered && (
+                          <span className="text-[11px] font-mono text-muted">{unit.bestScore}%</span>
                         )}
                       </div>
                     </div>
-                    <div className="text-sm font-semibold mt-1 truncate">{unit.title}</div>
+                    <div className="text-sm font-bold mt-1 truncate">{unit.title}</div>
                     <div className="text-xs text-muted truncate">{unit.titleVi}</div>
                   </button>
                 );
@@ -380,43 +457,49 @@ export const GrammarPage: React.FC = () => {
         ))}
       </section>
 
-      {/* Selected Unit Interactive Studio */}
+      {/* Active Unit Studio */}
       {activeUnit && (
         <section className="card p-5 space-y-5">
-          {/* Mandatory 4-step study loop bar */}
           <FourStepCycleBar
             stepDo={hasAnsweredAny || checked}
-            stepReview={checked}
+            stepReview={checked && (redrillIds.length === 0 || redrillPassed)}
             stepLearn={learnedThisUnit}
             stepRepeat={learnedThisUnit}
-            onConfirmNoNewErrors={() => {
-              finalizeGrammarCycle(activeUnit, true);
-              showToast('Đã xác nhận không có lỗi mới & hoàn thành bài!', 'sage');
-            }}
+            onConfirmNoNewErrors={
+              canConfirmFinish
+                ? () => {
+                    finalizeGrammarCycle(activeUnit, true);
+                    showToast(t('Đã hoàn thành Unit & vòng Re-drill!', 'Unit & Re-drill completed!'), 'sage');
+                  }
+                : undefined
+            }
             onOpenWarmup={() => setWarmupOpen(true)}
-            learnHint="Lưu 1 câu sai vào Sổ lỗi sai, viết câu cá nhân bên dưới, hoặc bấm xác nhận không có lỗi mới để chốt bài."
+            learnHint={
+              !canConfirmFinish
+                ? t('Hoàn tất 100% vòng Re-drill lỗi sai trước khi chốt Unit nhé!', 'Clear Error Re-drill at 100% first.')
+                : t('Viết đoạn ngắn 50–80 chữ bên dưới hoặc bấm xác nhận không có lỗi mới để chốt Unit.', 'Write your 50–80w paragraph below or confirm completion.')
+            }
           />
 
-          {/* Unit Header & Summary */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-sage-soft text-sage border border-sage-border font-semibold">
+              <span className="font-mono text-xs px-3 py-1 rounded-full bg-sage-soft text-sage border border-sage-border font-semibold">
                 {activeUnit.unitRange}
               </span>
               <button
                 type="button"
                 onClick={() => setShowViExplain((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-subtle border border-line text-xs font-medium text-muted hover:text-ink"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-subtle border border-line text-xs font-medium text-muted hover:text-ink"
               >
                 {showViExplain ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                 {t(`Giải thích tiếng Việt: ${showViExplain ? 'Bật' : 'Tắt'}`, `Vietnamese notes: ${showViExplain ? 'On' : 'Off'}`)}
               </button>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-ink">{activeUnit.title}</h2>
+            <h2 className="text-lg sm:text-xl font-extrabold text-ink">{activeUnit.title}</h2>
             {showViExplain && <p className="text-sm text-muted leading-relaxed">{activeUnit.summaryVi}</p>}
 
-            <div className="rounded-xl bg-subtle border border-line p-3.5 space-y-1.5">
+            <div className="rounded-2xl bg-subtle border border-line p-3.5 space-y-1.5">
               {activeUnit.formulas.map((f) => (
                 <p key={f} className="font-mono text-xs sm:text-[13px] text-ink">
                   {f}
@@ -433,43 +516,45 @@ export const GrammarPage: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-                <div className="rounded-xl bg-coral-soft border border-coral-border px-3.5 py-2.5 text-xs text-coral">
-                  <strong>Lỗi người Việt hay gặp:</strong> {activeUnit.commonMistakeVi}
+                <div className="rounded-2xl bg-coral-soft border border-coral-border px-3.5 py-2.5 text-xs text-coral">
+                  <strong>Lỗi hay gặp:</strong> {activeUnit.commonMistakeVi}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Interactive Exercises */}
+          {/* 100% Exercises (default) */}
           <div className="space-y-3 pt-4 border-t border-line">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-ink">
-                {t(`Bài tập thực hành (${displayedExercises.length} câu)`, `Practice exercises (${displayedExercises.length} Qs)`)}
+              <h3 className="text-sm font-extrabold text-ink">
+                {t(`Bài tập thực hành (${displayedExercises.length} câu)`, `Exercises (${displayedExercises.length} Qs)`)}
               </h3>
-              <div className="inline-flex rounded-xl bg-subtle p-1 border border-line">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPracticeMode('odd50');
-                    setChecked(false);
-                  }}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${
-                    practiceMode === 'odd50' ? 'bg-sage text-white' : 'text-muted'
-                  }`}
-                >
-                  {t('Làm nhanh 50% câu lẻ', 'Quick 50% odd')}
-                </button>
+              <div className="inline-flex rounded-full bg-subtle p-1 border border-line">
                 <button
                   type="button"
                   onClick={() => {
                     setPracticeMode('full100');
                     setChecked(false);
+                    setRedrillIds([]);
                   }}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                  className={`px-3 py-1 rounded-full text-xs font-display font-bold ${
                     practiceMode === 'full100' ? 'bg-sage text-white' : 'text-muted'
                   }`}
                 >
                   100% ({activeUnit.exercises.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPracticeMode('odd50');
+                    setChecked(false);
+                    setRedrillIds([]);
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-display font-bold ${
+                    practiceMode === 'odd50' ? 'bg-sage text-white' : 'text-muted'
+                  }`}
+                >
+                  {t('Nhanh 50%', 'Quick 50%')}
                 </button>
               </div>
             </div>
@@ -478,11 +563,10 @@ export const GrammarPage: React.FC = () => {
               {displayedExercises.map((ex, idx) => {
                 const userVal = answers[ex.id] ?? '';
                 const right = isAnswerCorrect(ex, userVal);
-
                 return (
                   <div
                     key={ex.id}
-                    className={`rounded-xl border p-3.5 space-y-2.5 ${
+                    className={`rounded-2xl border p-3.5 space-y-2.5 ${
                       !checked
                         ? 'bg-subtle/60 border-line'
                         : right
@@ -493,7 +577,6 @@ export const GrammarPage: React.FC = () => {
                     <p className="text-sm font-medium text-ink">
                       {idx + 1}. {ex.prompt}
                     </p>
-
                     {ex.type === 'choice' && ex.options ? (
                       <div className="flex flex-wrap gap-2">
                         {ex.options.map((opt) => {
@@ -513,7 +596,7 @@ export const GrammarPage: React.FC = () => {
                                 setAnswers((prev) => ({ ...prev, [ex.id]: opt }));
                                 if (checked) setChecked(false);
                               }}
-                              className={`px-3 py-1.5 rounded-lg text-xs border transition-colors ${cls}`}
+                              className={`px-3 py-1.5 rounded-xl text-xs border transition-colors ${cls}`}
                             >
                               {opt}
                             </button>
@@ -524,7 +607,7 @@ export const GrammarPage: React.FC = () => {
                       <input
                         type="text"
                         className="input-field max-w-sm text-sm py-2"
-                        placeholder="Gõ đáp án..."
+                        placeholder={t('Gõ đáp án...', 'Type answer...')}
                         value={userVal}
                         onChange={(e) => {
                           setAnswers((prev) => ({ ...prev, [ex.id]: e.target.value }));
@@ -532,7 +615,6 @@ export const GrammarPage: React.FC = () => {
                         }}
                       />
                     )}
-
                     {checked && (
                       <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
                         <div className="space-y-0.5 flex-1">
@@ -545,10 +627,10 @@ export const GrammarPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleSaveExerciseToErrorLog(ex)}
-                            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-coral-border text-coral font-medium hover:bg-coral-soft"
+                            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-coral-border text-coral font-bold"
                           >
                             <BookmarkPlus className="w-3.5 h-3.5" />
-                            Lưu lỗi này
+                            {t('Lưu lỗi', 'Save')}
                           </button>
                         )}
                       </div>
@@ -565,74 +647,168 @@ export const GrammarPage: React.FC = () => {
                   onClick={() => {
                     setAnswers({});
                     setChecked(false);
-                    setLearnedThisUnit(false);
+                    setRedrillIds([]);
+                    setRedrillPassed(false);
                   }}
                   className="btn-secondary text-xs"
                 >
+                  <RotateCcw className="w-3.5 h-3.5" />
                   {t('Làm lại', 'Retry')}
                 </button>
               )}
               <button type="button" onClick={handleCheckExercises} className="btn-primary text-xs">
-                {t('Chấm điểm ngay (Bước 2: Chữa)', 'Check answers (Step 2: Review)')}
+                {t('Chấm điểm ngay', 'Check answers')}
               </button>
             </div>
           </div>
 
-          {/* Personal 2-sentence output */}
-          <form onSubmit={handleSavePersonalSentences} className="space-y-3 pt-4 border-t border-line">
-            <div>
-              <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
-                <Plus className="w-4 h-4 text-blush" />
-                {t(
-                  `Tự viết 2 câu về bản thân áp dụng ${activeUnit.unitRange}`,
-                  `Write 2 personal sentences using ${activeUnit.unitRange}`
-                )}
-              </h3>
-              <p className="text-xs text-muted mt-0.5">
-                {t(
-                  'Câu tự viết sẽ được lưu vào ngân hàng câu của Unit này và tự động đưa vào Sổ lỗi sai để ôn lại.',
-                  'Saved sentences go to this unit’s sentence bank and your Error Log for 2-min warmups.'
-                )}
-              </p>
+          {/* MANDATORY ERROR RE-DRILL LOOP */}
+          {redrillExercises.length > 0 && !redrillPassed && (
+            <div className="rounded-3xl bg-coral-soft/65 border-2 border-coral-border p-4 sm:p-5 space-y-3.5 animate-cozy-pop">
+              <div>
+                <span className="inline-block text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-coral text-white mb-1">
+                  Error Re-drill · Bắt buộc đúng 100%
+                </span>
+                <h3 className="text-sm font-extrabold text-ink">
+                  {t(
+                    `Sửa lại ${redrillExercises.length} câu vừa làm sai để mở khóa hoàn thành Unit`,
+                    `Fix all ${redrillExercises.length} missed exercises (100% required to master unit)`
+                  )}
+                </h3>
+              </div>
+
+              <div className="space-y-2.5">
+                {redrillExercises.map((ex, i) => (
+                  <div key={ex.id} className="rounded-2xl bg-surface border border-coral-border p-3.5 space-y-2">
+                    <p className="text-sm font-medium text-ink">
+                      {i + 1}. {ex.prompt}
+                    </p>
+                    {ex.type === 'choice' && ex.options ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {ex.options.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setRedrillAnswers((prev) => ({ ...prev, [ex.id]: opt }))}
+                            className={`px-3 py-1.5 rounded-xl text-xs border ${
+                              redrillAnswers[ex.id] === opt
+                                ? 'bg-coral text-white border-coral font-bold'
+                                : 'bg-subtle border-line text-ink'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <input
+                        type="text"
+                        className="input-field max-w-sm py-2 text-sm"
+                        placeholder="Gõ lại đáp án đúng..."
+                        value={redrillAnswers[ex.id] ?? ''}
+                        onChange={(e) => setRedrillAnswers((prev) => ({ ...prev, [ex.id]: e.target.value }))}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end">
+                <button type="button" onClick={handleCheckRedrill} className="btn-primary bg-coral border-coral-deep text-xs">
+                  {t('Kiểm tra vòng Re-drill (100%)', 'Verify Re-drill (100%)')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* MANDATORY 50–80 WORD PARAGRAPH OUTPUT WITH STRUCTURE HIGHLIGHTING */}
+          <form onSubmit={handleSaveParagraphOutput} className="space-y-3 pt-4 border-t border-line">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+                  <PenLine className="w-4 h-4 text-blush" />
+                  {t(
+                    `Output bắt buộc: Viết đoạn 50–80 chữ dùng ≥3 cấu trúc của ${activeUnit.unitRange}`,
+                    `Mandatory Output: Write a 50–80w paragraph using ≥3 patterns from ${activeUnit.unitRange}`
+                  )}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-display font-bold">
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border ${
+                    paragraphStats.wordCount >= 50 && paragraphStats.wordCount <= 90
+                      ? 'bg-sage-soft border-sage-border text-sage'
+                      : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                  }`}
+                >
+                  {paragraphStats.wordCount}/50–80 {t('từ', 'words')}
+                </span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border ${
+                    paragraphStats.matchedPatterns.length >= 3
+                      ? 'bg-sage-soft border-sage-border text-sage'
+                      : 'bg-blush-soft border-blush-border text-blush'
+                  }`}
+                >
+                  {paragraphStats.matchedPatterns.length}/3 {t('cấu trúc', 'patterns')}
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <input
-                type="text"
-                className="input-field"
-                placeholder={t('Câu 1 về công việc, lịch ca hoặc thói quen của bạn...', 'Sentence 1 about your work, shift, or daily habit...')}
-                value={sentence1}
-                onChange={(e) => setSentence1(e.target.value)}
-              />
-              <input
-                type="text"
-                className="input-field"
-                placeholder={t('Câu 2 áp dụng cùng cấu trúc vừa học...', 'Sentence 2 applying the same structure...')}
-                value={sentence2}
-                onChange={(e) => setSentence2(e.target.value)}
-              />
+            {/* Target structure chips (auto-lit in sage when detected in user's paragraph!) */}
+            <div className="flex flex-wrap gap-1.5">
+              {targetKeywords.slice(0, 8).map((kw) => {
+                const cleanKw = kw.trim();
+                const hit = paragraphStats.matchedPatterns.includes(cleanKw);
+                return (
+                  <span
+                    key={cleanKw}
+                    className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border transition-colors ${
+                      hit
+                        ? 'bg-sage text-white border-sage font-semibold'
+                        : 'bg-subtle text-muted border-line'
+                    }`}
+                  >
+                    {cleanKw}
+                  </span>
+                );
+              })}
             </div>
+
+            <textarea
+              rows={4}
+              className="input-field leading-relaxed"
+              placeholder={t(
+                'Viết 1 đoạn ngắn 50–80 chữ về ca làm việc, thói quen hoặc mục tiêu của bạn áp dụng các cấu trúc trên...',
+                'Write a 50–80 word paragraph about your shift, habits, or goals applying at least 3 highlighted structures...'
+              )}
+              value={paragraphText}
+              onChange={(e) => setParagraphText(e.target.value)}
+            />
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="btn-primary bg-blush text-white text-xs"
-                disabled={!sentence1.trim() && !sentence2.trim()}
+                className="btn-blush text-xs"
+                disabled={paragraphStats.wordCount < 20}
               >
                 <Send className="w-3.5 h-3.5" />
-                {t('Lưu vào ngân hàng câu', 'Save to sentence bank')}
+                {t('Lưu đoạn Output & chốt Unit', 'Save Output Paragraph')}
               </button>
             </div>
 
-            {activeUnit.personalSentences.length > 0 && (
-              <div className="rounded-xl bg-blush-soft/55 border border-blush-border p-3 space-y-1.5">
-                <div className="text-xs font-semibold text-blush">
-                  Câu bạn đã viết ({activeUnit.personalSentences.length})
+            {(activeUnit.paragraphOutputs?.length ?? 0) > 0 && (
+              <div className="rounded-2xl bg-blush-soft/55 border border-blush-border p-3.5 space-y-2">
+                <div className="text-xs font-display font-bold text-blush">
+                  {t(`Đoạn Output đã lưu (${activeUnit.paragraphOutputs?.length})`, `Saved Output Paragraphs (${activeUnit.paragraphOutputs?.length})`)}
                 </div>
-                {activeUnit.personalSentences.map((s) => (
-                  <p key={s} className="text-sm text-ink">
-                    • {s}
-                  </p>
+                {activeUnit.paragraphOutputs!.slice(0, 3).map((p, idx) => (
+                  <div key={idx} className="text-xs sm:text-sm text-ink bg-surface/80 rounded-xl p-2.5 border border-blush-border/60">
+                    <div className="text-[11px] text-muted mb-1">
+                      {p.createdAt.slice(0, 10)} · {p.wordCount} từ · {p.matchedCount} cấu trúc
+                    </div>
+                    {p.text}
+                  </div>
                 ))}
               </div>
             )}
@@ -640,7 +816,7 @@ export const GrammarPage: React.FC = () => {
         </section>
       )}
 
-      <QuickLinksStrip context="grammar" title="Tài liệu PDF & NotebookLM Ngữ pháp" />
+      <QuickLinksStrip context="grammar" title={t('Tài liệu PDF & NotebookLM Ngữ pháp', 'Grammar PDFs & NotebookLM')} />
     </div>
   );
 };

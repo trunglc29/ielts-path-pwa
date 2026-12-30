@@ -7,6 +7,7 @@ import type {
   AppSettings,
   DayType,
   GrammarUnit,
+  IntensityMode,
   LevelGateState,
   MockScore,
   ReviewCycleLog,
@@ -17,6 +18,7 @@ import type {
   VocabCard
 } from '../types/models';
 import {
+  calculateCumulativeHours,
   calculateStreak,
   getLocalDateString,
   getYesterdayDateString,
@@ -26,9 +28,11 @@ import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
 
 export interface FocusTimerState {
   label: string;
+  stepId?: string;
   totalSeconds: number;
   remainingSeconds: number;
   running: boolean;
+  autoChain: boolean;
 }
 
 interface ToastMessage {
@@ -45,7 +49,12 @@ interface AppContextValue {
   yesterdayRecord: ShiftDayRecord | undefined;
   shiftContext: ReturnType<typeof resolveShiftContext>;
   streak: number;
+  cumulativeHours: ReturnType<typeof calculateCumulativeHours>;
   needsBackupReminder: boolean;
+  // Zen Focus Mode
+  zenMode: boolean;
+  setZenMode: (val: boolean) => void;
+  toggleZenMode: () => void;
   // LevelGate engine
   gateState: LevelGateState;
   levelGate: StageGateStatus;
@@ -61,17 +70,21 @@ interface AppContextValue {
   setTodayShift: (shift: ShiftCode) => Promise<void>;
   setTomorrowShift: (shift: ShiftCode) => void;
   setTodayDayType: (dayType: DayType) => Promise<void>;
+  setIntensityMode: (mode: IntensityMode) => Promise<void>;
+  toggleK3FeelingGood: () => Promise<void>;
   toggleDeepMode: () => Promise<void>;
   toggleStepCompleted: (stepId: string, minutes: number) => Promise<void>;
   markStepCompleted: (stepId: string, minutes: number) => Promise<void>;
-  recordVocabActivity: (isNewCard: boolean) => Promise<void>;
+  recordVocabActivity: (isNewCard: boolean, isAgain?: boolean) => Promise<void>;
+  logImmersionMinutes: (minutes: number) => Promise<void>;
   setActiveTrack: (track: TrackId) => void;
-  // Focus timer
+  // Focus timer (auto-chaining across steps)
   timer: FocusTimerState;
-  startTimer: (minutes: number, label: string) => void;
+  startTimer: (minutes: number, label: string, stepId?: string) => void;
   toggleTimer: () => void;
   resetTimer: () => void;
   adjustTimerMinutes: (minutes: number) => void;
+  toggleAutoChain: () => void;
   // Toast & Warmup
   showToast: (text: string, tone?: 'sage' | 'blush' | 'coral') => void;
   toasts: ToastMessage[];
@@ -87,12 +100,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [todayStr, setTodayStr] = useState(() => getLocalDateString());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [warmupOpen, setWarmupOpen] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
 
   const [timer, setTimer] = useState<FocusTimerState>({
     label: 'Phiên tập trung',
-    totalSeconds: 15 * 60,
-    remainingSeconds: 15 * 60,
-    running: false
+    totalSeconds: 20 * 60,
+    remainingSeconds: 20 * 60,
+    running: false,
+    autoChain: true
   });
 
   const toastIdRef = useRef(1);
@@ -105,7 +120,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3400);
   }, []);
 
-  // Apply light/dark class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'dark') {
@@ -115,11 +129,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', settings.theme === 'dark' ? '#151A17' : '#4E7E63');
+      meta.setAttribute('content', settings.theme === 'dark' ? '#161B18' : '#4E7E63');
     }
   }, [settings.theme]);
 
-  // Bootstrap DB & Daily Rollover
   useEffect(() => {
     let active = true;
     (async () => {
@@ -151,23 +164,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  // Focus timer ticking
-  useEffect(() => {
-    if (!timer.running) return;
-    const id = window.setInterval(() => {
-      setTimer((prev) => {
-        if (!prev.running) return prev;
-        if (prev.remainingSeconds <= 1) {
-          showToast(`Hoàn thành chặng: ${prev.label}`, 'sage');
-          return { ...prev, remainingSeconds: 0, running: false };
-        }
-        return { ...prev, remainingSeconds: prev.remainingSeconds - 1 };
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [timer.running, showToast]);
-
-  // Live IndexedDB queries feeding ShiftEngine + LevelGate
   const allShiftDays = useLiveQuery(() => db.shiftDays.toArray(), [], [] as ShiftDayRecord[]);
   const allVocab = useLiveQuery(() => db.vocabCards.toArray(), [], [] as VocabCard[]);
   const allGrammar = useLiveQuery(() => db.grammarUnits.toArray(), [], [] as GrammarUnit[]);
@@ -191,18 +187,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const yesterdayStr = useMemo(() => getYesterdayDateString(), [todayStr]);
-
-  const todayRecord = useMemo(
-    () => allShiftDays.find((d) => d.date === todayStr),
-    [allShiftDays, todayStr]
-  );
-  const yesterdayRecord = useMemo(
-    () => allShiftDays.find((d) => d.date === yesterdayStr),
-    [allShiftDays, yesterdayStr]
-  );
+  const todayRecord = useMemo(() => allShiftDays.find((d) => d.date === todayStr), [allShiftDays, todayStr]);
+  const yesterdayRecord = useMemo(() => allShiftDays.find((d) => d.date === yesterdayStr), [allShiftDays, yesterdayStr]);
 
   const uiLang: UiLang = settings.uiLang ?? 'vi';
-
   const t = useCallback((vi: string, en: string) => (uiLang === 'en' ? en : vi), [uiLang]);
 
   const shiftContext = useMemo(
@@ -213,21 +201,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         tomorrowShift: settings.tomorrowShift,
         dayType: todayRecord?.dayType ?? settings.todayDayType,
         deepMode: todayRecord?.deepMode ?? false,
+        intensityMode: todayRecord?.intensityMode ?? settings.intensityMode ?? 'fast-track',
+        k3FeelingGood: todayRecord?.k3FeelingGood ?? false,
         lang: uiLang
       }),
     [
       todayRecord?.shift,
       todayRecord?.dayType,
       todayRecord?.deepMode,
+      todayRecord?.intensityMode,
+      todayRecord?.k3FeelingGood,
       yesterdayRecord?.shift,
       settings.todayShift,
       settings.tomorrowShift,
       settings.todayDayType,
+      settings.intensityMode,
       uiLang
     ]
   );
 
+  // Auto-chaining Focus Timer tick
+  useEffect(() => {
+    if (!timer.running) return;
+    const id = window.setInterval(() => {
+      setTimer((prev) => {
+        if (!prev.running) return prev;
+        if (prev.remainingSeconds <= 1) {
+          if (prev.autoChain && prev.stepId) {
+            const idx = shiftContext.steps.findIndex((s) => s.id === prev.stepId);
+            const next = idx >= 0 ? shiftContext.steps[idx + 1] : undefined;
+            if (next) {
+              showToast(
+                uiLang === 'en'
+                  ? `Finished "${prev.label}" → Auto-chaining next step: ${next.title}`
+                  : `Xong chặng "${prev.label}" → Tự nối sang: ${next.title}`,
+                'sage'
+              );
+              return {
+                ...prev,
+                label: next.title,
+                stepId: next.id,
+                totalSeconds: next.minutes * 60,
+                remainingSeconds: next.minutes * 60,
+                running: true
+              };
+            }
+          }
+          showToast(
+            uiLang === 'en' ? `Completed timer: ${prev.label}` : `Hoàn thành chặng: ${prev.label}`,
+            'sage'
+          );
+          return { ...prev, remainingSeconds: 0, running: false };
+        }
+        return { ...prev, remainingSeconds: prev.remainingSeconds - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timer.running, shiftContext.steps, showToast, uiLang]);
+
   const streak = useMemo(() => calculateStreak(allShiftDays, todayStr), [allShiftDays, todayStr]);
+  const cumulativeHours = useMemo(() => calculateCumulativeHours(allShiftDays), [allShiftDays]);
 
   const updateGateState = useCallback(async (patch: Partial<LevelGateState>) => {
     const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };
@@ -274,6 +307,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   }, [uiLang, setUiLang, showToast]);
 
+  const toggleZenMode = useCallback(() => {
+    setZenMode((v) => !v);
+  }, []);
+
   const setTodayShift = useCallback(
     async (shift: ShiftCode) => {
       updateSettings({ todayShift: shift });
@@ -285,10 +322,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedAt: new Date().toISOString()
       });
       if (shift === 'K3') {
-        showToast('Đã chuyển sang Ca đêm K3 (khóa từ mới = 0 ở mọi giai đoạn)', 'coral');
+        showToast(
+          uiLang === 'en'
+            ? 'Switched to Night Shift K3 (0 new words by default)'
+            : 'Ca đêm K3 nhẹ nhàng thôi — mặc định khóa từ mới = 0',
+          'coral'
+        );
       }
     },
-    [settings, todayStr, updateSettings, showToast]
+    [settings, todayStr, updateSettings, showToast, uiLang]
   );
 
   const setTomorrowShift = useCallback(
@@ -310,6 +352,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [settings, todayStr, updateSettings]
   );
+
+  const setIntensityMode = useCallback(
+    async (mode: IntensityMode) => {
+      const nextLimit = mode === 'fast-track' ? 25 : 15;
+      updateSettings({ intensityMode: mode, dailyNewLimit: nextLimit });
+      const existing = await dataService.ensureTodayShiftRecord(todayStr, { ...settings, intensityMode: mode });
+      await db.shiftDays.put({
+        ...existing,
+        intensityMode: mode,
+        updatedAt: new Date().toISOString()
+      });
+      showToast(
+        mode === 'fast-track'
+          ? t('Bật Fast-Track (75–90p/ngày · 25–30 từ mới)', 'Switched to Intensive Fast-Track (75–90m/day)')
+          : t('Bật Standard (40p nhẹ nhàng giữ chuỗi)', 'Switched to Standard (40m steady pace)'),
+        mode === 'fast-track' ? 'sage' : 'blush'
+      );
+    },
+    [settings, todayStr, updateSettings, showToast, t]
+  );
+
+  const toggleK3FeelingGood = useCallback(async () => {
+    const existing = await dataService.ensureTodayShiftRecord(todayStr, settings);
+    const nextVal = !existing.k3FeelingGood;
+    await db.shiftDays.put({
+      ...existing,
+      k3FeelingGood: nextVal,
+      updatedAt: new Date().toISOString()
+    });
+    showToast(
+      nextVal
+        ? t('Đã mở tối đa +5 từ mới cho ca đêm K3 hôm nay', 'Unlocked up to +5 new words for tonight’s K3')
+        : t('Đã khóa lại 0 từ mới cho ca đêm K3', 'Relocked K3 to 0 new words'),
+      nextVal ? 'sage' : 'coral'
+    );
+  }, [settings, todayStr, showToast, t]);
 
   const toggleDeepMode = useCallback(async () => {
     const existing = await dataService.ensureTodayShiftRecord(todayStr, settings);
@@ -341,10 +419,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (!has && completedSession) {
-        showToast('Đã hoàn thành trọn phiên học hôm nay. Streak được giữ vững!', 'sage');
+        showToast(
+          t('Hôm nay giữ chuỗi an toàn! Cây mầm đã nở hoa rồi.', 'Today’s session done! Your sprout bloomed.'),
+          'sage'
+        );
       }
     },
-    [settings, todayStr, shiftContext.steps, showToast]
+    [settings, todayStr, shiftContext.steps, showToast, t]
   );
 
   const markStepCompleted = useCallback(
@@ -357,12 +438,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const recordVocabActivity = useCallback(
-    async (isNewCard: boolean) => {
+    async (isNewCard: boolean, isAgain = false) => {
       const existing = await dataService.ensureTodayShiftRecord(todayStr, settings);
       await db.shiftDays.put({
         ...existing,
         newVocabToday: existing.newVocabToday + (isNewCard ? 1 : 0),
         reviewedVocabToday: existing.reviewedVocabToday + 1,
+        updatedAt: new Date().toISOString()
+      });
+
+      // Record daily Anki-style Review Heatmap count
+      const hist = await db.reviewHistory.get(todayStr);
+      await db.reviewHistory.put({
+        date: todayStr,
+        count: (hist?.count ?? 0) + 1,
+        againCount: (hist?.againCount ?? 0) + (isAgain ? 1 : 0),
+        goodCount: (hist?.goodCount ?? 0) + (isAgain ? 0 : 1),
+        updatedAt: new Date().toISOString()
+      });
+    },
+    [settings, todayStr]
+  );
+
+  const logImmersionMinutes = useCallback(
+    async (minutes: number) => {
+      const existing = await dataService.ensureTodayShiftRecord(todayStr, settings);
+      await db.shiftDays.put({
+        ...existing,
+        immersionMinutes: (existing.immersionMinutes ?? 0) + minutes,
         updatedAt: new Date().toISOString()
       });
     },
@@ -376,14 +479,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [updateSettings]
   );
 
-  const startTimer = useCallback((minutes: number, label: string) => {
+  const startTimer = useCallback((minutes: number, label: string, stepId?: string) => {
     const secs = Math.max(60, Math.round(minutes * 60));
-    setTimer({
+    setTimer((prev) => ({
+      ...prev,
       label,
+      stepId,
       totalSeconds: secs,
       remainingSeconds: secs,
       running: true
-    });
+    }));
   }, []);
 
   const toggleTimer = useCallback(() => {
@@ -411,6 +516,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const toggleAutoChain = useCallback(() => {
+    setTimer((prev) => ({ ...prev, autoChain: !prev.autoChain }));
+  }, []);
+
   const needsBackupReminder = useMemo(() => {
     if (!settings.lastBackupAt) {
       return allShiftDays.length >= 7;
@@ -428,7 +537,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         yesterdayRecord,
         shiftContext,
         streak,
+        cumulativeHours,
         needsBackupReminder,
+        zenMode,
+        setZenMode,
+        toggleZenMode,
         gateState,
         levelGate,
         updateGateState,
@@ -442,16 +555,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setTodayShift,
         setTomorrowShift,
         setTodayDayType,
+        setIntensityMode,
+        toggleK3FeelingGood,
         toggleDeepMode,
         toggleStepCompleted,
         markStepCompleted,
         recordVocabActivity,
+        logImmersionMinutes,
         setActiveTrack,
         timer,
         startTimer,
         toggleTimer,
         resetTimer,
         adjustTimerMinutes,
+        toggleAutoChain,
         showToast,
         toasts,
         warmupOpen,

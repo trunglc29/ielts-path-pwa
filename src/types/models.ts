@@ -4,6 +4,8 @@ export type ShiftCode = 'K1' | 'K2' | 'K3' | 'OFF';
 
 export type DayType = 'A' | 'B';
 
+export type IntensityMode = 'fast-track' | 'standard';
+
 export type ThemeMode = 'light' | 'dark';
 
 export type UiLang = 'en' | 'vi';
@@ -20,7 +22,19 @@ export type ErrorTag =
 
 export type ErrorTab = 'mistake' | 'dictation' | 'chunk' | 'sentence';
 
-export type MistakeReason = 'vocab' | 'paraphrase' | 'misread' | 'time';
+export type MistakeReason = 'vocab' | 'paraphrase' | 'misread' | 'final-sound' | 'time';
+
+export type IdeaTopic =
+  | 'Work'
+  | 'Education'
+  | 'Technology'
+  | 'Environment'
+  | 'Health'
+  | 'Society'
+  | 'Economy'
+  | 'Media'
+  | 'Transport'
+  | 'Culture';
 
 export interface ScriptExtra {
   hanzi?: string;
@@ -29,26 +43,39 @@ export interface ScriptExtra {
   strokeHint?: string;
 }
 
+/** FSRS-compatible card state persisted alongside legacy SM-2 fields for safe migration */
+export interface FsrsCardState {
+  due: string; // ISO string
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps?: number;
+  reps: number;
+  lapses: number;
+  state: number; // 0=New, 1=Learning, 2=Review, 3=Relearning
+  last_review?: string;
+}
+
 export interface VocabCard {
   id: string;
   trackId: TrackId;
   requiredStage?: StageId;
-  book: number; // 1 or 2 for 4000 Essential English Words
-  unit: number; // 1..30
+  book: number;
+  unit: number;
   word: string;
-  pronunciation: string; // IPA for English, Pinyin for Chinese
-  pos: string; // n., v., adj., adv., phrase
+  pronunciation: string;
+  pos: string;
   meaningVi: string;
   example: string;
-  /** Full original context sentence (e.g., from Reading/Dictation) with target word marked via **word** */
   contextSentence?: string;
   clozeSentence: string;
   clozeAnswer: string;
   tags: string[];
   scriptExtra?: ScriptExtra;
-  // SM-2 SRS fields
+  // Legacy SM-2 fields (kept for backward compatibility)
   easeFactor: number;
-  interval: number; // days
+  interval: number;
   repetitions: number;
   dueDate: string; // YYYY-MM-DD
   lapses: number;
@@ -56,6 +83,10 @@ export interface VocabCard {
   isNew: boolean;
   lastReviewedAt?: string;
   createdAt: string;
+  // Modern ts-fsrs + Anki workflow fields
+  fsrs?: FsrsCardState;
+  buriedUntil?: string; // YYYY-MM-DD
+  leech?: boolean;
 }
 
 export interface GrammarExercise {
@@ -75,20 +106,24 @@ export interface GrammarUnit {
   requiredStage?: StageId;
   groupId: 'tenses' | 'articles' | 'relatives' | 'modals-passive' | 'advanced';
   groupName: string;
-  unitRange: string; // e.g. "Units 1–2"
+  unitRange: string;
   title: string;
   titleVi: string;
   summaryVi: string;
   formulas: string[];
   keyRulesVi: string[];
   commonMistakeVi: string;
+  /** Target structure keywords auto-highlighted in mandatory 50-80 word paragraph output */
+  targetPatterns?: string[];
   exercises: GrammarExercise[];
   diagnosticCategory?: 'tenses' | 'articles';
   weakFlag: boolean;
-  bestScore?: number; // 0..100
+  bestScore?: number;
   completedMode?: 'odd50' | 'full100';
+  mastered?: boolean; // true only after passing Error Re-drill 100%
   lastPracticedAt?: string;
   personalSentences: string[];
+  paragraphOutputs?: Array<{ text: string; wordCount: number; matchedCount: number; createdAt: string }>;
 }
 
 export interface DiagnosticQuestion {
@@ -120,9 +155,11 @@ export interface SpeakingPrompt {
   trackId: TrackId;
   stage: StageId;
   requiredStage?: StageId;
+  part?: 1 | 2 | 3;
   level: string;
   category: string;
   prompt: string;
+  cueBullets?: string[];
   modelAnswer: string;
   keyChunks: string[];
   tipsVi: string;
@@ -160,10 +197,13 @@ export interface WritingChecklist {
 export interface WritingEntry {
   id: string;
   trackId: TrackId;
+  taskType?: 'stage1' | 'task1' | 'task2';
+  visualAssetId?: string;
   prompt: string;
   content: string;
-  stretchContent?: string; // Stage 3 Safe -> Stretch Upgrade draft
+  stretchContent?: string;
   wordCount: number;
+  durationSeconds?: number;
   checklist: WritingChecklist;
   bandSelfCheck?: { tr: number; cc: number; lr: number; gra: number };
   createdAt: string;
@@ -186,9 +226,12 @@ export interface ShiftDayRecord {
   date: string; // YYYY-MM-DD (primary key)
   shift: ShiftCode;
   dayType: DayType;
-  deepMode: boolean; // optional 60m on OFF days
+  intensityMode?: IntensityMode;
+  k3FeelingGood?: boolean; // Optional +5 new words on K3 if user feels well
+  deepMode: boolean;
   completedStepIds: string[];
   studyMinutes: number;
+  immersionMinutes?: number;
   newVocabToday: number;
   reviewedVocabToday: number;
   completedSession: boolean;
@@ -197,14 +240,13 @@ export interface ShiftDayRecord {
 
 export interface MockScore {
   id: string;
-  date: string; // YYYY-MM-DD
+  date: string;
   label: string;
   listening: number;
   reading: number;
   writing: number;
   speaking: number;
   overall: number;
-  /** Optional percentage score on Study4/YouPass Reading/Listening (>=50% unlocks Stage 2) */
   study4Percent?: number;
   note: string;
 }
@@ -226,7 +268,51 @@ export interface AudioAsset {
   createdAt: string;
 }
 
-/** Persistent Level-Gated Unlocking overrides & checklist state */
+/** Local Task 1 visual charts/maps/processes stored offline in IndexedDB */
+export interface VisualAsset {
+  id: string;
+  title: string;
+  chartType: 'line' | 'bar' | 'pie' | 'table' | 'map' | 'process';
+  mimeType: string;
+  blob: Blob;
+  createdAt: string;
+}
+
+/** Native real-human audio/video & immersion log entries */
+export interface ImmersionItem {
+  id: string;
+  trackId: TrackId;
+  title: string;
+  source: 'YouTube' | 'Podcast' | 'DOL' | 'Study4' | 'Local MP3';
+  url?: string;
+  audioAssetId?: string;
+  transcript?: string;
+  minutes: number;
+  date: string; // YYYY-MM-DD
+  createdAt: string;
+}
+
+/** IELTS Idea Bank card (10 core topics) */
+export interface IdeaCard {
+  id: string;
+  trackId: TrackId;
+  topic: IdeaTopic;
+  mainPoint: string;
+  explanation: string;
+  example: string;
+  collocations: [string, string, string];
+  createdAt: string;
+}
+
+/** Per-day FSRS review log count for Anki-style Heatmap */
+export interface ReviewHistoryDay {
+  date: string; // YYYY-MM-DD
+  count: number;
+  againCount: number;
+  goodCount: number;
+  updatedAt: string;
+}
+
 export interface LevelGateState {
   id: 'singleton';
   stage2Override: boolean;
@@ -237,7 +323,6 @@ export interface LevelGateState {
   updatedAt: string;
 }
 
-/** Tracks the mandatory 4-step loop (Do -> Review -> Learn -> Repeat) across exercises & tests */
 export interface ReviewCycleLog {
   id: string;
   trackId: TrackId;
@@ -260,7 +345,6 @@ export interface ReviewCycleLog {
   updatedAt: string;
 }
 
-/** 80/20 Lean Material Guardrail items */
 export interface MaterialSource {
   id: string;
   title: string;
@@ -271,7 +355,6 @@ export interface MaterialSource {
   url?: string;
 }
 
-/** Stage 2 Natural Collocations & Stage 3 C1-C2 Academic Phrases */
 export interface AcademicPhrase {
   id: string;
   trackId: TrackId;
@@ -290,18 +373,24 @@ export interface AppSettings {
   uiLang: UiLang;
   activeTrack: TrackId;
   zhUnlocked: boolean;
-  dailyNewLimit: number; // default 15 (K3 ALWAYS forces 0 at every stage)
+  intensityMode: IntensityMode; // default 'fast-track'
+  desiredRetention: number; // default 0.92 for ts-fsrs
+  hardcoreRecall: boolean; // default true
+  dailyNewLimit: number; // 25 for fast-track, 15 for standard
   book2UnlockedManually: boolean;
   activeStage: StageId;
   diagnosticCompleted: boolean;
   diagnosticScore?: number;
   lastBackupAt?: string;
+  lastCloudSyncAt?: string;
   lastRolloverDate?: string;
   tomorrowShift: ShiftCode;
   todayShift: ShiftCode;
   tomorrowDayType?: DayType;
   todayDayType: DayType;
   preferredVoiceName?: string;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }
 
 export interface BackupPayload {
@@ -319,9 +408,12 @@ export interface BackupPayload {
   shiftDays: ShiftDayRecord[];
   mockScores: MockScore[];
   externalLinks: ExternalLinkItem[];
-  // Version 2 additions (optional for backward compatibility with v1 backups)
   levelGateState?: LevelGateState;
   reviewCycleLogs?: ReviewCycleLog[];
   materialSources?: MaterialSource[];
   academicPhrases?: AcademicPhrase[];
+  // Version 3 additions
+  immersionItems?: ImmersionItem[];
+  ideaCards?: IdeaCard[];
+  reviewHistory?: ReviewHistoryDay[];
 }

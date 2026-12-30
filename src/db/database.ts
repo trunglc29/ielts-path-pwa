@@ -6,13 +6,17 @@ import type {
   ErrorLogItem,
   ExternalLinkItem,
   GrammarUnit,
+  IdeaCard,
+  ImmersionItem,
   LevelGateState,
   MaterialSource,
   MockScore,
   ReadingPassage,
   ReviewCycleLog,
+  ReviewHistoryDay,
   ShiftDayRecord,
   SpeakingPrompt,
+  VisualAsset,
   VocabCard,
   WritingEntry
 } from '../types/models';
@@ -29,16 +33,20 @@ export class IeltsPathDB extends Dexie {
   mockScores!: Table<MockScore, string>;
   externalLinks!: Table<ExternalLinkItem, string>;
   audioAssets!: Table<AudioAsset, string>;
-  // v2 Level-Gated Learning tables
+  // v2 Level-Gated tables
   levelGateState!: Table<LevelGateState, string>;
   reviewCycleLogs!: Table<ReviewCycleLog, string>;
   materialSources!: Table<MaterialSource, string>;
   academicPhrases!: Table<AcademicPhrase, string>;
+  // v3 Intensive Fast-Track tables
+  visualAssets!: Table<VisualAsset, string>;
+  immersionItems!: Table<ImmersionItem, string>;
+  ideaCards!: Table<IdeaCard, string>;
+  reviewHistory!: Table<ReviewHistoryDay, string>;
 
   constructor() {
     super('IeltsPathDB_v1');
 
-    // v1 schema (preserved verbatim for safe upgrade)
     this.version(1).stores({
       vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
       grammarUnits: 'id, trackId, stage, groupId, weakFlag',
@@ -53,7 +61,6 @@ export class IeltsPathDB extends Dexie {
       audioAssets: 'id, createdAt'
     });
 
-    // v2 non-destructive migration adding levelGateState, reviewCycleLogs, materialSources, academicPhrases
     this.version(2).stores({
       vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
       grammarUnits: 'id, trackId, stage, groupId, weakFlag',
@@ -70,6 +77,29 @@ export class IeltsPathDB extends Dexie {
       reviewCycleLogs: 'id, trackId, stage, sourceType, completed, createdAt',
       materialSources: 'id, requiredStage, status',
       academicPhrases: 'id, trackId, requiredStage, category'
+    });
+
+    // v3 non-destructive migration preserving all v1/v2 data
+    this.version(3).stores({
+      vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
+      grammarUnits: 'id, trackId, stage, groupId, weakFlag',
+      dictationLessons: 'id, trackId, stage, level',
+      speakingPrompts: 'id, trackId, stage, level',
+      readingPassages: 'id, trackId, stage, level',
+      writingEntries: 'id, trackId, createdAt',
+      errorLogs: 'id, trackId, tab, tag, createdAt',
+      shiftDays: 'date, shift, completedSession',
+      mockScores: 'id, date',
+      externalLinks: 'id, category',
+      audioAssets: 'id, createdAt',
+      levelGateState: 'id',
+      reviewCycleLogs: 'id, trackId, stage, sourceType, completed, createdAt',
+      materialSources: 'id, requiredStage, status',
+      academicPhrases: 'id, trackId, requiredStage, category',
+      visualAssets: 'id, chartType, createdAt',
+      immersionItems: 'id, trackId, date, source',
+      ideaCards: 'id, trackId, topic, createdAt',
+      reviewHistory: 'date'
     });
   }
 }

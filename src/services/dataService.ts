@@ -16,6 +16,11 @@ import {
   SEED_ACADEMIC_PHRASES,
   SEED_MATERIAL_SOURCES
 } from '../data/seedLevelGate';
+import {
+  IELTS_PART2_PROMPTS,
+  SEED_IDEA_CARDS,
+  SEED_IMMERSION_ITEMS
+} from '../data/seedIntensive';
 import type {
   AppSettings,
   BackupPayload,
@@ -30,7 +35,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   uiLang: 'vi',
   activeTrack: 'en-ielts',
   zhUnlocked: false,
-  dailyNewLimit: 15,
+  intensityMode: 'fast-track',
+  desiredRetention: 0.92,
+  hardcoreRecall: true,
+  dailyNewLimit: 25,
   book2UnlockedManually: false,
   activeStage: 1,
   diagnosticCompleted: false,
@@ -40,10 +48,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastRolloverDate: getLocalDateString()
 };
 
-/**
- * Clean Data Service Layer over IndexedDB (Dexie v2) + localStorage.
- * Backward-compatible with v1 backups and safe for non-destructive migrations.
- */
 export const dataService = {
   loadSettings(): AppSettings {
     try {
@@ -60,10 +64,6 @@ export const dataService = {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   },
 
-  /**
-   * Idempotent initialization of Stage 1 starter data + v2 LevelGate tables
-   * without overwriting any existing user progress.
-   */
   async ensureSeeded(): Promise<void> {
     const [
       vocabCount,
@@ -76,7 +76,9 @@ export const dataService = {
       scoreCount,
       gateRow,
       materialCount,
-      phraseCount
+      phraseCount,
+      ideaCount,
+      immersionCount
     ] = await Promise.all([
       db.vocabCards.count(),
       db.grammarUnits.count(),
@@ -88,14 +90,22 @@ export const dataService = {
       db.mockScores.count(),
       db.levelGateState.get('singleton'),
       db.materialSources.count(),
-      db.academicPhrases.count()
+      db.academicPhrases.count(),
+      db.ideaCards.count(),
+      db.immersionItems.count()
     ]);
 
     const ops: Promise<unknown>[] = [];
     if (vocabCount === 0) ops.push(db.vocabCards.bulkPut(buildSeedVocabCards()));
     if (grammarCount === 0) ops.push(db.grammarUnits.bulkPut(SEED_GRAMMAR_UNITS));
     if (dictationCount === 0) ops.push(db.dictationLessons.bulkPut(SEED_DICTATION_LESSONS));
-    if (speakingCount === 0) ops.push(db.speakingPrompts.bulkPut(SEED_SPEAKING_PROMPTS));
+    if (speakingCount === 0) {
+      ops.push(db.speakingPrompts.bulkPut([...SEED_SPEAKING_PROMPTS, ...IELTS_PART2_PROMPTS]));
+    } else {
+      // Ensure Part 2 prompts exist for upgraded users
+      const p2 = await db.speakingPrompts.get('spk-p2-1');
+      if (!p2) ops.push(db.speakingPrompts.bulkPut(IELTS_PART2_PROMPTS));
+    }
     if (readingCount === 0) ops.push(db.readingPassages.bulkPut(SEED_READING_PASSAGES));
     if (errorCount === 0) ops.push(db.errorLogs.bulkPut(SEED_ERROR_LOGS));
     if (linkCount === 0) ops.push(db.externalLinks.bulkPut(SEED_EXTERNAL_LINKS));
@@ -103,6 +113,8 @@ export const dataService = {
     if (!gateRow) ops.push(db.levelGateState.put({ ...DEFAULT_LEVEL_GATE_STATE }));
     if (materialCount === 0) ops.push(db.materialSources.bulkPut(SEED_MATERIAL_SOURCES));
     if (phraseCount === 0) ops.push(db.academicPhrases.bulkPut(SEED_ACADEMIC_PHRASES));
+    if (ideaCount === 0) ops.push(db.ideaCards.bulkPut(SEED_IDEA_CARDS));
+    if (immersionCount === 0) ops.push(db.immersionItems.bulkPut(SEED_IMMERSION_ITEMS));
 
     if (ops.length > 0) {
       await Promise.all(ops);
@@ -144,9 +156,12 @@ export const dataService = {
       date: dateStr,
       shift: settings.todayShift,
       dayType: settings.todayDayType,
+      intensityMode: settings.intensityMode,
+      k3FeelingGood: false,
       deepMode: false,
       completedStepIds: [],
       studyMinutes: 0,
+      immersionMinutes: 0,
       newVocabToday: 0,
       reviewedVocabToday: 0,
       completedSession: false,
@@ -172,7 +187,10 @@ export const dataService = {
       levelGateState,
       reviewCycleLogs,
       materialSources,
-      academicPhrases
+      academicPhrases,
+      immersionItems,
+      ideaCards,
+      reviewHistory
     ] = await Promise.all([
       db.vocabCards.toArray(),
       db.grammarUnits.toArray(),
@@ -187,17 +205,22 @@ export const dataService = {
       db.levelGateState.get('singleton'),
       db.reviewCycleLogs.toArray(),
       db.materialSources.toArray(),
-      db.academicPhrases.toArray()
+      db.academicPhrases.toArray(),
+      db.immersionItems.toArray(),
+      db.ideaCards.toArray(),
+      db.reviewHistory.toArray()
     ]);
 
     const exportedAt = new Date().toISOString();
-    this.saveSettings({ ...settings, lastBackupAt: exportedAt });
+    // Strip Supabase Anon Key out of portable JSON export? Keep URL, keep user safe:
+    const safeSettings: AppSettings = { ...settings, lastBackupAt: exportedAt };
+    this.saveSettings(safeSettings);
 
     return {
-      version: 2,
+      version: 3,
       exportedAt,
       app: 'fluentpath-pwa',
-      settings: { ...settings, lastBackupAt: exportedAt },
+      settings: safeSettings,
       vocabCards,
       grammarUnits,
       dictationLessons,
@@ -211,7 +234,10 @@ export const dataService = {
       levelGateState: levelGateState ?? { ...DEFAULT_LEVEL_GATE_STATE },
       reviewCycleLogs,
       materialSources,
-      academicPhrases
+      academicPhrases,
+      immersionItems,
+      ideaCards,
+      reviewHistory
     };
   },
 
@@ -239,7 +265,10 @@ export const dataService = {
           db.levelGateState,
           db.reviewCycleLogs,
           db.materialSources,
-          db.academicPhrases
+          db.academicPhrases,
+          db.immersionItems,
+          db.ideaCards,
+          db.reviewHistory
         ],
         async () => {
           await Promise.all([
@@ -253,7 +282,10 @@ export const dataService = {
             db.shiftDays.clear(),
             db.mockScores.clear(),
             db.externalLinks.clear(),
-            db.reviewCycleLogs.clear()
+            db.reviewCycleLogs.clear(),
+            db.immersionItems.clear(),
+            db.ideaCards.clear(),
+            db.reviewHistory.clear()
           ]);
           if (payload.vocabCards?.length) await db.vocabCards.bulkPut(payload.vocabCards);
           if (payload.grammarUnits?.length) await db.grammarUnits.bulkPut(payload.grammarUnits);
@@ -269,6 +301,9 @@ export const dataService = {
           if (payload.reviewCycleLogs?.length) await db.reviewCycleLogs.bulkPut(payload.reviewCycleLogs);
           if (payload.materialSources?.length) await db.materialSources.bulkPut(payload.materialSources);
           if (payload.academicPhrases?.length) await db.academicPhrases.bulkPut(payload.academicPhrases);
+          if (payload.immersionItems?.length) await db.immersionItems.bulkPut(payload.immersionItems);
+          if (payload.ideaCards?.length) await db.ideaCards.bulkPut(payload.ideaCards);
+          if (payload.reviewHistory?.length) await db.reviewHistory.bulkPut(payload.reviewHistory);
         }
       );
       if (payload.settings) {
@@ -279,11 +314,11 @@ export const dataService = {
         (payload.grammarUnits?.length ?? 0) +
         (payload.errorLogs?.length ?? 0) +
         (payload.shiftDays?.length ?? 0) +
-        (payload.reviewCycleLogs?.length ?? 0);
+        (payload.ideaCards?.length ?? 0);
       return { importedCount };
     }
 
-    // Smart merge mode
+    // Smart merge by timestamp
     if (payload.vocabCards?.length) {
       const existingMap = new Map((await db.vocabCards.toArray()).map((c) => [c.id, c]));
       const merged = payload.vocabCards.map((inc) => {
@@ -304,7 +339,7 @@ export const dataService = {
         if (!cur) return inc;
         const sentences = Array.from(new Set([...(cur.personalSentences ?? []), ...(inc.personalSentences ?? [])]));
         const bestScore = Math.max(cur.bestScore ?? 0, inc.bestScore ?? 0) || undefined;
-        return { ...cur, ...inc, bestScore, personalSentences: sentences };
+        return { ...cur, ...inc, bestScore, mastered: Boolean(cur.mastered || inc.mastered), personalSentences: sentences };
       });
       await db.grammarUnits.bulkPut(merged);
       importedCount += merged.length;
@@ -320,6 +355,7 @@ export const dataService = {
           ...inc,
           completedStepIds: Array.from(new Set([...cur.completedStepIds, ...inc.completedStepIds])),
           studyMinutes: Math.max(cur.studyMinutes, inc.studyMinutes),
+          immersionMinutes: Math.max(cur.immersionMinutes ?? 0, inc.immersionMinutes ?? 0),
           newVocabToday: Math.max(cur.newVocabToday, inc.newVocabToday),
           reviewedVocabToday: Math.max(cur.reviewedVocabToday, inc.reviewedVocabToday),
           completedSession: cur.completedSession || inc.completedSession
@@ -327,6 +363,22 @@ export const dataService = {
       });
       await db.shiftDays.bulkPut(merged);
       importedCount += merged.length;
+    }
+
+    if (payload.reviewHistory?.length) {
+      const existingMap = new Map((await db.reviewHistory.toArray()).map((h) => [h.date, h]));
+      const merged = payload.reviewHistory.map((inc) => {
+        const cur = existingMap.get(inc.date);
+        if (!cur) return inc;
+        return {
+          date: inc.date,
+          count: Math.max(cur.count, inc.count),
+          againCount: Math.max(cur.againCount, inc.againCount),
+          goodCount: Math.max(cur.goodCount, inc.goodCount),
+          updatedAt: Date.parse(inc.updatedAt) >= Date.parse(cur.updatedAt) ? inc.updatedAt : cur.updatedAt
+        };
+      });
+      await db.reviewHistory.bulkPut(merged);
     }
 
     if (payload.dictationLessons?.length) await db.dictationLessons.bulkPut(payload.dictationLessons);
@@ -351,6 +403,11 @@ export const dataService = {
         return cur ? { ...cur, ...inc, usageCount: Math.max(cur.usageCount, inc.usageCount) } : inc;
       });
       await db.academicPhrases.bulkPut(merged);
+    }
+    if (payload.immersionItems?.length) await db.immersionItems.bulkPut(payload.immersionItems);
+    if (payload.ideaCards?.length) {
+      await db.ideaCards.bulkPut(payload.ideaCards);
+      importedCount += payload.ideaCards.length;
     }
     if (payload.levelGateState) {
       const cur = (await db.levelGateState.get('singleton')) ?? { ...DEFAULT_LEVEL_GATE_STATE };

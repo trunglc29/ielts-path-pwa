@@ -1,4 +1,4 @@
-import type { DayType, ShiftCode, ShiftDayRecord, UiLang } from '../types/models';
+import type { DayType, IntensityMode, ShiftCode, ShiftDayRecord, UiLang } from '../types/models';
 
 export interface ShiftMeta {
   code: ShiftCode;
@@ -46,8 +46,8 @@ export const SHIFT_META: Record<ShiftCode, ShiftMeta> = {
     shortLabelEn: 'K3',
     hours: '23:30–07:30',
     hoursEn: '23:30–07:30',
-    recommendedWindow: 'Trước ca hoặc nghỉ giữa ca (15–20p)',
-    recommendedWindowEn: 'Before shift or mid-shift break (15–20m)',
+    recommendedWindow: 'Trước ca hoặc nghỉ giữa ca (25–30p)',
+    recommendedWindowEn: 'Before shift or break (25–30m)',
     isNight: true
   },
   OFF: {
@@ -58,8 +58,8 @@ export const SHIFT_META: Record<ShiftCode, ShiftMeta> = {
     shortLabelEn: 'Off',
     hours: 'Linh hoạt cả ngày',
     hoursEn: 'Flexible all day',
-    recommendedWindow: '09:00–11:00 hoặc 19:30–21:00',
-    recommendedWindowEn: '09:00–11:00 or 19:30–21:00',
+    recommendedWindow: '08:30–11:00 & 19:30–21:00',
+    recommendedWindowEn: '08:30–11:00 & 19:30–21:00',
     isNight: false
   }
 };
@@ -114,10 +114,13 @@ export function resolveShiftContext(params: {
   tomorrowShift: ShiftCode;
   dayType: DayType;
   deepMode: boolean;
+  intensityMode?: IntensityMode;
+  k3FeelingGood?: boolean;
   lang?: UiLang;
 }) {
   const now = params.now ?? new Date();
   const lang: UiLang = params.lang ?? 'vi';
+  const intensity: IntensityMode = params.intensityMode ?? 'fast-track';
   const en = lang === 'en';
   const calendarToday = getLocalDateString(now);
   const overnight = isOvernightWindow(now);
@@ -129,21 +132,29 @@ export function resolveShiftContext(params: {
   let recommendedWindow = en
     ? SHIFT_META[effectiveShift].recommendedWindowEn
     : SHIFT_META[effectiveShift].recommendedWindow;
-  let recoveryNote: string | null = null;
 
+  if (effectiveShift === 'K3' && intensity === 'standard') {
+    recommendedWindow = en ? 'Before shift or break (15–20m)' : 'Trước ca hoặc nghỉ giữa ca (15–20p)';
+  }
+
+  let recoveryNote: string | null = null;
   if (inOvernightK3Carryover) {
     recoveryNote = en
-      ? 'You are inside the 00:00–07:30 window of yesterday’s K3 night shift. Low-energy 15–20m maintenance mode stays active so heavy lessons do not trigger early.'
-      : 'Đang trong khung 00:00–07:30 của ca đêm K3 hôm qua. App giữ chế độ bảo dưỡng 15–20p để không nhảy sai lịch học nặng.';
+      ? 'You are inside the 00:00–07:30 window of yesterday’s K3 night shift. Light K3 mode stays active so heavy lessons do not trigger early.'
+      : 'Đang trong khung 00:00–07:30 của ca đêm K3 hôm qua. App giữ chế độ K3 nhẹ nhàng để không nhảy sai lịch học nặng.';
   } else if (isPostK3K2) {
     recommendedWindow = en ? '11:00–14:00 (after morning recovery sleep)' : '11:00–14:00 (sau khi ngủ bù sáng)';
     recoveryNote = en
-      ? 'Yesterday was night shift K3 — prioritize morning recovery sleep and shift your 40m session to 11:00–14:00 before K2.'
-      : 'Hôm qua bạn đi ca đêm K3 — ưu tiên ngủ bù buổi sáng, dời khung học 40p xuống 11:00–14:00 trước khi vào K2.';
+      ? 'Yesterday was night shift K3 — prioritize morning recovery sleep and start studying around 11:00–14:00 before K2.'
+      : 'Hôm qua bạn đi ca đêm K3 — ưu tiên ngủ bù buổi sáng, dời khung học xuống 11:00–14:00 trước khi vào K2.';
   } else if (effectiveShift === 'K3') {
-    recoveryNote = en
-      ? 'Night Shift K3 mode: new vocabulary is locked to 0 and heavy Grammar/Reading/Writing tasks are hidden. Finishing 2 light steps still protects your Streak.'
-      : 'Chế độ Ca đêm K3: tự động khóa từ mới về 0 và ẩn bài Ngữ pháp/Đọc/Viết nặng. Hoàn thành 2 bước nhẹ vẫn giữ trọn Streak.';
+    recoveryNote = params.k3FeelingGood && intensity === 'fast-track'
+      ? en
+        ? 'Night Shift K3 ("Feeling good" ON): up to 5 new FSRS words unlocked, prioritizing due reviews + 5m error drill + 12m real audio.'
+        : 'Ca đêm K3 (đang bật "Hôm nay khỏe"): mở tối đa 5 từ mới, vẫn ưu tiên dọn sạch review FSRS + 5p lỗi cũ + nghe audio thật.'
+      : en
+        ? 'Night Shift K3: new words locked to 0 by default. Clear FSRS reviews + light listening to keep your Streak effortless.'
+        : 'Ca đêm K3: mặc định khóa từ mới về 0. Dọn sạch thẻ review FSRS + nghe nhẹ vẫn giữ trọn Streak.';
   }
 
   const tomorrowBanner = getTomorrowPrepBanner(params.tomorrowShift, effectiveShift, lang);
@@ -152,6 +163,8 @@ export function resolveShiftContext(params: {
     shift: effectiveShift,
     dayType: params.dayType,
     deepMode: effectiveShift === 'OFF' && params.deepMode,
+    intensityMode: intensity,
+    k3FeelingGood: Boolean(params.k3FeelingGood),
     lang
   });
 
@@ -160,6 +173,7 @@ export function resolveShiftContext(params: {
   return {
     calendarToday,
     effectiveShift,
+    intensityMode: intensity,
     inOvernightK3Carryover,
     isPostK3K2,
     recommendedWindow,
@@ -190,8 +204,8 @@ export function getTomorrowPrepBanner(
   if (tomorrow === 'K3') {
     return {
       text: en
-        ? 'Tomorrow is Night Shift K3 (23:30): keep today’s session concise and save energy for an afternoon nap.'
-        : 'Ngày mai trực ca đêm K3 (23:30): học gọn trong hôm nay, giữ sức và nghỉ trưa trước ca đêm.',
+        ? 'Tomorrow is Night Shift K3 (23:30): keep today’s session focused and save energy for an afternoon nap.'
+        : 'Ngày mai trực ca đêm K3 (23:30): hoàn thành gọn hôm nay, giữ sức và nghỉ trưa trước ca đêm.',
       tone: 'coral'
     };
   }
@@ -200,18 +214,18 @@ export function getTomorrowPrepBanner(
       text:
         today === 'K3'
           ? en
-            ? 'Tomorrow shifts to K2: sleep in tomorrow morning first, then study 40m around 11:00–14:00.'
-            : 'Ngày mai sang K2: sáng mai cứ ngủ bù trước, dời khung học 40p xuống 11:00–14:00.'
+            ? 'Tomorrow shifts to K2: sleep in tomorrow morning first, then study around 11:00–14:00.'
+            : 'Ngày mai sang K2: sáng mai cứ ngủ bù trước, dời khung học xuống 11:00–14:00.'
           : en
-            ? 'Tomorrow is Afternoon Shift K2 (15:30): you have a calm 08:30–14:00 morning window to study.'
-            : 'Ngày mai đi K2 (15:30): bạn có trọn buổi sáng 08:30–14:00 để học thoải mái.',
+            ? 'Tomorrow is Afternoon Shift K2 (15:30): you have a calm 08:30–14:00 morning window.'
+            : 'Ngày mai đi K2 (15:30): bạn có trọn buổi sáng 08:30–14:00 để học sâu thoải mái.',
       tone: 'sage'
     };
   }
   return {
     text: en
-      ? 'Tomorrow is your Day Off: you can toggle Deep Study 60m or review your weekly Error Log.'
-      : 'Ngày mai là Ngày nghỉ: có thể bật chế độ Học sâu 60p hoặc tổng ôn lỗi sai trong tuần.',
+      ? 'Tomorrow is your Day Off: great day for a timed Mini-Test + Deep Review & weekly garden harvest.'
+      : 'Ngày mai là Ngày nghỉ: lý tưởng cho chặng Mini-Test bấm giờ + Chữa đề sâu & thu hoạch vườn tuần.',
     tone: 'sage'
   };
 }
@@ -220,18 +234,162 @@ export function buildDailySteps(opts: {
   shift: ShiftCode;
   dayType: DayType;
   deepMode: boolean;
+  intensityMode?: IntensityMode;
+  k3FeelingGood?: boolean;
   lang?: UiLang;
 }): StudyStepPlan[] {
   const en = opts.lang === 'en';
+  const mode: IntensityMode = opts.intensityMode ?? 'fast-track';
 
+  /* ---------- INTENSIVE FAST-TRACK MODE (DEFAULT) ---------- */
+  if (mode === 'fast-track') {
+    if (opts.shift === 'K3') {
+      return [
+        {
+          id: 'ft-k3-errors',
+          order: 1,
+          title: en ? '5m Active Error Typing' : 'Gõ sửa lỗi cũ (5p)',
+          subtitle: en
+            ? 'Type corrections for 4–5 recurring errors to lock in accuracy.'
+            : 'Gõ lại câu sửa đúng của 4–5 lỗi hay gặp nhất.',
+          minutes: 5,
+          route: '/errors?warmup=1',
+          accent: 'blush',
+          actionLabel: en ? 'Type drill' : 'Gõ sửa lỗi'
+        },
+        {
+          id: 'ft-k3-srs',
+          order: 2,
+          title: opts.k3FeelingGood
+            ? en ? 'FSRS Reviews + Max 5 New Words' : 'Dọn sạch review FSRS (+tối đa 5 từ mới)'
+            : en ? 'Clear FSRS Due Reviews (0 new words)' : 'Dọn sạch review FSRS (0 từ mới)',
+          subtitle: en
+            ? 'Keep desired retention 92% sharp without overloading your night shift.'
+            : 'Giữ chuẩn nhớ 92% của FSRS mà không làm nặng đầu trong ca đêm.',
+          minutes: 10,
+          route: '/vocab',
+          accent: 'coral',
+          actionLabel: en ? 'Clear FSRS' : 'Ôn FSRS',
+          linkContext: 'vocab'
+        },
+        {
+          id: 'ft-k3-audio',
+          order: 3,
+          title: en ? 'Real Native Audio Listening' : 'Nghe audio người thật (12p)',
+          subtitle: en
+            ? 'Relaxed listening to native podcast / DOL / BBC audio (counts toward Immersion).'
+            : 'Nghe thả lỏng Podcast / DOL / YouTube giọng thật (tính vào giờ Immersion).',
+          minutes: 12,
+          route: '/practice?tab=immersion',
+          accent: 'sage',
+          actionLabel: en ? 'Open audio' : 'Nghe thật',
+          linkContext: 'dictation'
+        }
+      ];
+    }
+
+    const baseFastTrack: StudyStepPlan[] = [
+      {
+        id: 'ft-warmup',
+        order: 1,
+        title: en ? 'Hardcore Error Correction Typing' : 'Gõ sửa lỗi cũ (Hardcore Recall)',
+        subtitle: en
+          ? 'Actively type the corrected form of past mistakes & leeches (no passive peeking).'
+          : 'Tự gõ lại câu sửa đúng từ Sổ lỗi sai & thẻ Leech — không chỉ lật xem thụ động.',
+        minutes: 5,
+        route: '/errors?warmup=1',
+        accent: 'blush',
+        actionLabel: en ? 'Start 5m' : 'Gõ sửa lỗi'
+      },
+      {
+        id: 'ft-srs',
+        order: 2,
+        title: en ? 'FSRS Vocabulary (25–30 new words)' : 'SRS Từ vựng ts-fsrs (25–30 từ mới)',
+        subtitle: en
+          ? 'Clear due FSRS reviews + learn 25–30 new words with Hardcore Cloze typing.'
+          : 'Dọn thẻ FSRS đến hạn (retention 92%) + nạp 25–30 từ mới với gõ đục lỗ chủ động.',
+        minutes: 20,
+        route: '/vocab',
+        accent: 'sage',
+        actionLabel: en ? 'Open FSRS' : 'Vào FSRS',
+        linkContext: 'vocab'
+      },
+      {
+        id: 'ft-dictation-ipa',
+        order: 3,
+        title: en ? 'Strict Dictation + IPA & Shadowing' : 'Dictation chặt + IPA / Shadowing',
+        subtitle: en
+          ? 'Strict check (-s/-ed/articles/punctuation) at 1.0x–1.25x + 1 Vietnamese IPA trap drill.'
+          : 'Chép chính tả chấm chặt (-s/-ed/mạo từ/dấu câu) + luyện 1 nhóm lỗi phát âm IPA.',
+        minutes: 20,
+        route: '/practice?tab=dictation',
+        accent: 'sage',
+        actionLabel: en ? 'Dictation' : 'Luyện nghe',
+        linkContext: 'dictation'
+      },
+      {
+        id: 'ft-grammar-output',
+        order: 4,
+        title:
+          opts.dayType === 'A'
+            ? en ? '100% Grammar + Re-drill + Timed Writing' : 'Grammar 100% (Re-drill) + Viết bấm giờ'
+            : en ? '100% Grammar + Re-drill + Pressure Speaking' : 'Grammar 100% (Re-drill) + Nói áp lực',
+        subtitle:
+          opts.dayType === 'A'
+            ? en
+              ? 'Finish 100% exercises, re-drill every mistake to 100%, then write a 50–80w / timed paragraph.'
+              : 'Làm 100% bài tập, sửa vòng Re-drill đạt 100%, viết đoạn 50–80 chữ hoặc bấm giờ thi.'
+            : en
+              ? 'Finish 100% exercises + re-drill, then record a No-Script timed Speaking answer.'
+              : 'Hoàn tất 100% bài tập + Re-drill, sau đó luyện nói không nhìn kịch bản có bấm giờ.',
+        minutes: 30,
+        route: opts.dayType === 'A' ? '/grammar' : '/practice?tab=speaking',
+        accent: 'coral',
+        actionLabel: opts.dayType === 'A' ? (en ? 'Grammar' : 'Vào Grammar') : (en ? 'Speak now' : 'Nói áp lực'),
+        linkContext: 'grammar'
+      },
+      {
+        id: 'ft-immersion-ideas',
+        order: 5,
+        title: en ? 'Native Input & IELTS Idea Bank' : 'Native Input & Sổ Ý Tưởng (Idea Bank)',
+        subtitle: en
+          ? 'Log real-human audio/reading minutes (≥20m/day) and capture 1 Idea Card + 3 collocations.'
+          : 'Ghi nhận phút nghe/đọc tiếng Anh thật và lưu 1 thẻ Ý tưởng + 3 collocations tự nhiên.',
+        minutes: 10,
+        route: '/practice?tab=ideas',
+        accent: 'blush',
+        actionLabel: en ? 'Idea Bank' : 'Mở Idea Bank',
+        linkContext: 'reading'
+      }
+    ];
+
+    if (opts.shift === 'OFF') {
+      baseFastTrack.push({
+        id: 'ft-off-minitest',
+        order: 6,
+        title: en ? 'Timed Mini-Test + Deep Review + Weekly Garden' : 'Mini-Test bấm giờ + Chữa sâu + Tổng kết tuần',
+        subtitle: en
+          ? 'Run a timed Reading/Listening/Writing exam simulation and complete 1 full Deep Review sheet.'
+          : 'Luyện đề bấm giờ (Speed Reading / Exam Mode) + điền trọn Phiếu chữa đề sâu.',
+        minutes: 30,
+        route: '/progress',
+        accent: 'sage',
+        actionLabel: en ? 'Mini-Test' : 'Vào Mini-Test'
+      });
+    }
+
+    return baseFastTrack;
+  }
+
+  /* ---------- STANDARD MODE (40m / K3 15-20m fallback for tired days) ---------- */
   if (opts.shift === 'K3') {
     return [
       {
         id: 'k3-srs-due',
         order: 1,
-        title: en ? 'Due SRS Review Only (0 new words)' : 'Ôn thẻ SRS đến hạn (0 từ mới)',
+        title: en ? 'Due FSRS Review Only (0 new words)' : 'Ôn thẻ FSRS đến hạn (0 từ mới)',
         subtitle: en
-          ? 'Review due flashcards only to keep memory fresh — zero new words on night shift.'
+          ? 'Review due flashcards only — zero new words on night shift.'
           : 'Chỉ ôn lại thẻ đã học để giữ trí nhớ, không nạp thêm từ mới trong ca đêm.',
         minutes: 8,
         route: '/vocab',
@@ -264,20 +422,20 @@ export function buildDailySteps(opts: {
         order: 1,
         title: en ? '2-Min Error Log Warmup' : 'Ôn nhanh Sổ lỗi sai',
         subtitle: en
-          ? 'Flash through past mistakes and useful chunks to prime your accuracy.'
+          ? 'Flash through past mistakes and useful chunks to prime accuracy.'
           : 'Lướt nhanh thẻ lỗi sai & cụm từ hay nhầm để khởi động não.',
         minutes: 2,
         route: '/errors?warmup=1',
         accent: 'blush',
-        actionLabel: en ? 'Start Warmup' : 'Chạy Flash Warmup'
+        actionLabel: en ? 'Start Warmup' : 'Khởi động 2p'
       },
       {
         id: 'a-srs',
         order: 2,
-        title: en ? 'SRS Vocabulary (4000 Essential Words)' : 'Từ vựng SRS (4000 Essential Words)',
+        title: en ? 'SRS Vocabulary (15–20 new words)' : 'Từ vựng SRS (15–20 từ mới)',
         subtitle: en
-          ? 'Review due cards + learn 15–20 new words with flip cards and spelling check.'
-          : 'Ôn thẻ đến hạn + học 15–20 từ mới Book 1 bằng lật thẻ & gõ chính tả.',
+          ? 'Review due cards + learn 15–20 new words with FSRS.'
+          : 'Ôn thẻ đến hạn + học 15–20 từ mới Book 1 với FSRS.',
         minutes: deepBonus ? 18 : 13,
         route: '/vocab',
         accent: 'sage',
@@ -300,20 +458,19 @@ export function buildDailySteps(opts: {
       {
         id: 'a-grammar',
         order: 4,
-        title: en ? 'Core Grammar + 2 Personal Sentences' : 'Ngữ pháp trọng tâm + viết 2 câu cá nhân',
+        title: en ? 'Core Grammar + Output' : 'Ngữ pháp trọng tâm + Viết đoạn ngắn',
         subtitle: en
-          ? '1 English Grammar in Use unit (50% odd mode) + write 2 personal sentences.'
-          : '1 mục English Grammar in Use (chọn 50% câu lẻ) + tự viết 2 câu về bản thân.',
+          ? '1 English Grammar in Use unit + personal output.'
+          : '1 mục English Grammar in Use + tự viết áp dụng cấu trúc.',
         minutes: deepBonus ? 20 : 10,
         route: '/grammar',
         accent: 'coral',
-        actionLabel: en ? 'Open Grammar' : 'Mở Grammar Studio',
+        actionLabel: en ? 'Open Grammar' : 'Mở Grammar',
         linkContext: 'grammar'
       }
     ];
   }
 
-  // Day B
   return [
     {
       id: 'b-warmup',
@@ -325,15 +482,15 @@ export function buildDailySteps(opts: {
       minutes: 2,
       route: '/errors?warmup=1',
       accent: 'blush',
-      actionLabel: en ? 'Start Warmup' : 'Chạy Flash Warmup'
+      actionLabel: en ? 'Start Warmup' : 'Khởi động 2p'
     },
     {
       id: 'b-srs',
       order: 2,
-      title: en ? 'SRS Vocabulary (4000 Essential Words)' : 'Từ vựng SRS (4000 Essential Words)',
+      title: en ? 'SRS Vocabulary (15–20 new words)' : 'Từ vựng SRS (15–20 từ mới)',
       subtitle: en
-        ? 'Review due cards + learn 15–20 new words with SM-2 spaced repetition.'
-        : 'Ôn thẻ đến hạn + nạp 15–20 từ mới theo thuật toán SM-2.',
+        ? 'Review due cards + learn 15–20 new words with FSRS.'
+        : 'Ôn thẻ đến hạn + nạp 15–20 từ mới theo thuật toán FSRS.',
       minutes: deepBonus ? 18 : 13,
       route: '/vocab',
       accent: 'sage',
@@ -346,24 +503,24 @@ export function buildDailySteps(opts: {
       title: en ? 'Short Reading (A2+ → B1)' : 'Đọc tin ngắn A2+ → B1',
       subtitle: en
         ? 'Read short passages in-app (tap any word to capture context) or open DOL News.'
-        : 'Đọc hiểu bài ngắn trên app (chạm từ để lưu SRS) hoặc mục Tin tức trên DOL.',
+        : 'Đọc hiểu bài ngắn trên app (chạm từ lưu ngữ cảnh) hoặc Tin tức DOL.',
       minutes: deepBonus ? 20 : 15,
       route: '/practice?tab=reading',
       accent: 'blush',
-      actionLabel: en ? 'Read now' : 'Đọc bài hôm nay',
+      actionLabel: en ? 'Read now' : 'Đọc bài',
       linkContext: 'reading'
     },
     {
       id: 'b-speaking',
       order: 4,
-      title: en ? 'Shadowing / Speak 3–4 Short Sentences' : 'Shadowing / tự nói 3–4 câu ngắn',
+      title: en ? 'Shadowing & Speaking' : 'Shadowing & Luyện nói',
       subtitle: en
-        ? 'Listen to model speech, record your voice, and play back to refine rhythm.'
-        : 'Nghe mẫu, ghi âm trực tiếp và nghe lại để chỉnh phát âm & nhịp ngắt.',
+        ? 'Listen to model speech, record your voice, and play back.'
+        : 'Nghe mẫu, ghi âm trực tiếp và nghe lại để chỉnh nhịp ngắt.',
       minutes: deepBonus ? 20 : 10,
       route: '/practice?tab=speaking',
       accent: 'blush',
-      actionLabel: en ? 'Open Speaking' : 'Mở phòng Shadowing',
+      actionLabel: en ? 'Open Speaking' : 'Luyện nói',
       linkContext: 'speaking'
     }
   ];
@@ -384,4 +541,22 @@ export function calculateStreak(records: ShiftDayRecord[], todayStr = getLocalDa
     cursor = addDays(cursor, -1);
   }
   return streak;
+}
+
+/** Total cumulative real study + immersion hours toward the 500–800h mastery roadmap */
+export function calculateCumulativeHours(records: ShiftDayRecord[]): {
+  totalMinutes: number;
+  totalHours: number;
+  immersionMinutes: number;
+  targetMinHours: number;
+  targetMaxHours: number;
+  progressPct: number;
+} {
+  const totalMinutes = records.reduce((sum, r) => sum + (r.studyMinutes || 0) + (r.immersionMinutes || 0), 0);
+  const immersionMinutes = records.reduce((sum, r) => sum + (r.immersionMinutes || 0), 0);
+  const totalHours = Number((totalMinutes / 60).toFixed(1));
+  const targetMinHours = 500;
+  const targetMaxHours = 800;
+  const progressPct = Math.min(100, Math.round((totalHours / targetMinHours) * 100));
+  return { totalMinutes, totalHours, immersionMinutes, targetMinHours, targetMaxHours, progressPct };
 }

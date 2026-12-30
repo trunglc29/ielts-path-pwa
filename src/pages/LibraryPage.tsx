@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
@@ -6,17 +6,31 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Cloud,
+  CloudDownload,
+  CloudUpload,
   Download,
   FileJson,
   FileSpreadsheet,
   Globe,
   Lock,
+  LogOut,
+  Mail,
   ShieldCheck,
+  Sparkles,
   Unlock,
   Upload
 } from 'lucide-react';
 import { db } from '../db/database';
 import { dataService } from '../services/dataService';
+import {
+  getSupabaseUserEmail,
+  isSupabaseConfigured,
+  pullBackupFromSupabase,
+  pushBackupToSupabase,
+  sendSupabaseMagicLink,
+  signOutSupabase
+} from '../services/supabaseSync';
 import { useApp } from '../context/AppContext';
 import type {
   AcademicPhrase,
@@ -213,6 +227,85 @@ export const LibraryPage: React.FC = () => {
 
   // Collapsible manual LevelGate override drawer (tucked cleanly in Settings)
   const [overrideOpen, setOverrideOpen] = useState(false);
+
+  // Optional Supabase Cloud Sync state (zero-error offline-first when unconfigured)
+  const [sbUrl, setSbUrl] = useState(settings.supabaseUrl ?? '');
+  const [sbKey, setSbKey] = useState(settings.supabaseAnonKey ?? '');
+  const [sbEmail, setSbEmail] = useState('');
+  const [sbUserEmail, setSbUserEmail] = useState<string | null>(null);
+  const [sbBusy, setSbBusy] = useState(false);
+  const [sbSqlOpen, setSbSqlOpen] = useState(false);
+
+  const supabaseReady = isSupabaseConfigured({ supabaseUrl: sbUrl, supabaseAnonKey: sbKey });
+
+  useEffect(() => {
+    if (!isSupabaseConfigured(settings)) {
+      setSbUserEmail(null);
+      return;
+    }
+    getSupabaseUserEmail(settings)
+      .then((em) => setSbUserEmail(em))
+      .catch(() => setSbUserEmail(null));
+  }, [settings.supabaseUrl, settings.supabaseAnonKey]);
+
+  const handleSaveSupabaseConfig = () => {
+    updateSettings({ supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() });
+    showToast(
+      sbUrl.trim() && sbKey.trim()
+        ? 'Đã lưu cấu hình Supabase Cloud Sync!'
+        : 'Đã tắt cấu hình Supabase (app chạy 100% cục bộ).',
+      'sage'
+    );
+  };
+
+  const handleSendMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sbEmail.trim()) return;
+    setSbBusy(true);
+    try {
+      const merged = { ...settings, supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() };
+      updateSettings({ supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() });
+      await sendSupabaseMagicLink(merged, sbEmail.trim());
+      showToast('Đã gửi Email Magic Link! Mở hộp thư và bấm vào link trên máy này để đăng nhập.', 'sage');
+    } catch (err) {
+      showToast(`Lỗi gửi Magic Link: ${(err as Error).message}`, 'coral');
+    } finally {
+      setSbBusy(false);
+    }
+  };
+
+  const handleCloudPush = async () => {
+    setSbBusy(true);
+    try {
+      const payload = await dataService.exportBackup();
+      const updatedAt = await pushBackupToSupabase(settings, payload);
+      updateSettings({ lastCloudSyncAt: updatedAt, lastBackupAt: updatedAt });
+      showToast('Đã đẩy toàn bộ tiến độ lên Supabase Cloud thành công!', 'sage');
+    } catch (err) {
+      showToast(`Lỗi Push Cloud: ${(err as Error).message}`, 'coral');
+    } finally {
+      setSbBusy(false);
+    }
+  };
+
+  const handleCloudPull = async () => {
+    setSbBusy(true);
+    try {
+      const remote = await pullBackupFromSupabase(settings);
+      if (!remote) {
+        showToast('Chưa có bản sao lưu nào trên Cloud cho tài khoản này.', 'blush');
+        return;
+      }
+      const res = await dataService.importBackup(remote.payload, 'merge');
+      const reloaded = dataService.loadSettings();
+      updateSettings({ ...reloaded, lastCloudSyncAt: remote.updatedAt });
+      showToast(`Đã kéo & gộp thông minh ${res.importedCount} bản ghi từ Supabase Cloud!`, 'sage');
+    } catch (err) {
+      showToast(`Lỗi Pull Cloud: ${(err as Error).message}`, 'coral');
+    } finally {
+      setSbBusy(false);
+    }
+  };
 
   const activeMaterials = useMemo(() => materials.filter((m) => m.status === 'active'), [materials]);
   const shelfMaterials = useMemo(() => materials.filter((m) => m.status === 'shelf'), [materials]);
@@ -647,6 +740,126 @@ export const LibraryPage: React.FC = () => {
         </div>
       </section>
 
+      {/* 2B. Optional Supabase Cloud Sync (Offline-First PC <-> Android) */}
+      <section className="card p-5 space-y-4 border-sage-border">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-sage" />
+              {t('Cloud Sync tự động PC ↔ Android (Supabase — Tùy chọn)', 'Optional Cloud Sync (Supabase Offline-First)')}
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              {t(
+                'IndexedDB luôn là bộ nhớ chính (học mượt khi mất mạng). Nếu không điền Supabase, app vẫn chạy 100% cục bộ không báo lỗi.',
+                'IndexedDB stays your offline-first store. Leave blank to stay 100% local with zero errors.'
+              )}
+            </p>
+          </div>
+          <span
+            className={`text-[11px] font-display font-bold px-2.5 py-1 rounded-full border ${
+              sbUserEmail
+                ? 'bg-sage-soft border-sage-border text-sage'
+                : 'bg-subtle border-line text-muted'
+            }`}
+          >
+            {sbUserEmail ? `Đã nối: ${sbUserEmail}` : t('Chế độ cục bộ (Offline)', 'Local-Only Mode')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input
+            type="url"
+            className="input-field py-2 text-xs font-mono"
+            placeholder="Supabase Project URL (https://xxx.supabase.co)"
+            value={sbUrl}
+            onChange={(e) => setSbUrl(e.target.value)}
+          />
+          <input
+            type="password"
+            className="input-field py-2 text-xs font-mono"
+            placeholder="Supabase Anon Public Key"
+            value={sbKey}
+            onChange={(e) => setSbKey(e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={handleSaveSupabaseConfig} className="btn-secondary text-xs py-1.5">
+            {t('Lưu cấu hình Supabase', 'Save Supabase keys')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSbSqlOpen((v) => !v)}
+            className="text-xs font-semibold text-sage hover:underline"
+          >
+            {sbSqlOpen ? 'Ẩn file supabase_schema.sql' : 'Xem mẫu supabase_schema.sql (dán 1 lần)'}
+          </button>
+        </div>
+
+        {sbSqlOpen && (
+          <pre className="rounded-2xl bg-subtle border border-line p-3 text-[11px] font-mono text-ink overflow-x-auto leading-relaxed">
+{`create table if not exists public.fluentpath_backups (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.fluentpath_backups enable row level security;
+create policy "owner_rw" on public.fluentpath_backups
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);`}
+          </pre>
+        )}
+
+        {supabaseReady && !sbUserEmail && (
+          <form onSubmit={handleSendMagicLink} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-line">
+            <input
+              type="email"
+              required
+              className="input-field py-2 text-xs flex-1"
+              placeholder="Nhập email nhận Magic Link đăng nhập không cần mật khẩu..."
+              value={sbEmail}
+              onChange={(e) => setSbEmail(e.target.value)}
+            />
+            <button type="submit" disabled={sbBusy} className="btn-primary text-xs py-2 shrink-0">
+              <Mail className="w-3.5 h-3.5" />
+              Gửi Magic Link
+            </button>
+          </form>
+        )}
+
+        {sbUserEmail && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={sbBusy} onClick={handleCloudPush} className="btn-primary text-xs py-2">
+                <CloudUpload className="w-3.5 h-3.5" />
+                Push lên Cloud
+              </button>
+              <button type="button" disabled={sbBusy} onClick={handleCloudPull} className="btn-secondary text-xs py-2">
+                <CloudDownload className="w-3.5 h-3.5" />
+                Pull & Smart Merge
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOutSupabase(settings);
+                setSbUserEmail(null);
+                showToast('Đã đăng xuất Supabase Cloud', 'blush');
+              }}
+              className="text-xs text-muted hover:text-coral inline-flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Đăng xuất
+            </button>
+          </div>
+        )}
+
+        {settings.lastCloudSyncAt && (
+          <div className="text-[11px] text-muted font-mono">
+            Đồng bộ Cloud gần nhất: {settings.lastCloudSyncAt.slice(0, 16).replace('T', ' ')} UTC
+          </div>
+        )}
+      </section>
+
       {/* 3. Anki / CSV / TSV Vocabulary Importer */}
       <section className="card p-5 space-y-4">
         <div className="space-y-1">
@@ -947,6 +1160,42 @@ export const LibraryPage: React.FC = () => {
           </div>
         </div>
 
+        {/* FSRS Engine Parameters (desiredRetention + Hardcore Recall) */}
+        <div className="rounded-2xl bg-blush-soft/45 border border-blush-border p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="space-y-1">
+            <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-blush" />
+              {t('Độ chắc trí nhớ FSRS (desiredRetention)', 'FSRS Desired Retention')}
+            </span>
+            <select
+              className="input-field py-2 text-xs"
+              value={settings.desiredRetention ?? 0.92}
+              onChange={(e) => {
+                updateSettings({ desiredRetention: Number(e.target.value) });
+                showToast(`Đã cập nhật FSRS desiredRetention = ${Math.round(Number(e.target.value) * 100)}%`, 'sage');
+              }}
+            >
+              <option value={0.88}>88% — Nhẹ nhàng hơn, ít thẻ ôn</option>
+              <option value={0.9}>90% — Chuẩn Anki cân bằng</option>
+              <option value={0.92}>92% — Mặc định Fast-Track (nhớ cực chắc)</option>
+              <option value={0.95}>95% — Rất gắt (ôn dày hơn)</option>
+            </select>
+          </label>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-surface/85 border border-line px-3 py-2.5">
+            <div>
+              <div className="text-xs font-bold text-ink">Hardcore Recall (Gõ Cloze bắt buộc)</div>
+              <p className="text-[11px] text-muted">Mặc định ép gõ đúng từ/câu sửa trước khi chấm điểm SRS.</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={settings.hardcoreRecall ?? true}
+              onChange={(e) => updateSettings({ hardcoreRecall: e.target.checked })}
+              className="accent-[#4E7E63] w-4 h-4 shrink-0"
+            />
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="rounded-xl bg-subtle border border-line p-3.5 space-y-1.5">
             <span className="text-xs font-semibold text-ink">
@@ -957,9 +1206,9 @@ export const LibraryPage: React.FC = () => {
               value={settings.dailyNewLimit}
               onChange={(e) => updateSettings({ dailyNewLimit: Number(e.target.value) })}
             >
-              {[10, 15, 20, 25].map((n) => (
+              {[15, 20, 25, 30].map((n) => (
                 <option key={n} value={n}>
-                  {t(`${n} từ mới / ngày (Ca K3 vẫn khóa = 0 ở mọi stage)`, `${n} new words / day (K3 always locked to 0)`)}
+                  {t(`${n} từ mới / ngày (Ca K3 mặc định = 0)`, `${n} new words / day (K3 defaults to 0)`)}
                 </option>
               ))}
             </select>
