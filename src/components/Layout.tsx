@@ -20,7 +20,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { APP_NAME } from '../i18n/translations';
+import { APP_NAME, APP_VERSION } from '../i18n/translations';
 import { ShiftBadgeIcon } from './CozyArt';
 import { WarmupModal } from './WarmupModal';
 import { RecoveryPolishModal } from './RecoveryPolishModal';
@@ -320,6 +320,14 @@ export const Layout: React.FC = () => {
               <RefreshCw className={`w-3 h-3 text-muted ${syncStatus === 'syncing' ? 'animate-spin text-sage' : ''}`} />
             </button>
           )}
+
+          {/* Compact Build Version Footer (helps verify PC & Android match the exact same PWA release) */}
+          <div className="flex items-center justify-between px-1.5 pt-0.5 text-[10px] font-mono text-muted">
+            <span>{APP_NAME}</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-subtle border border-line font-semibold text-ink/80">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
       </aside>
       )}
@@ -333,7 +341,12 @@ export const Layout: React.FC = () => {
             alt={APP_NAME}
             className="w-8 h-8 rounded-xl object-cover border border-sage-border shrink-0"
           />
-          <span className="font-display font-extrabold text-[15px] truncate">{currentPageTitle}</span>
+          <div className="min-w-0 flex items-center gap-1.5">
+            <span className="font-display font-extrabold text-[15px] truncate">{currentPageTitle}</span>
+            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md bg-subtle border border-line text-muted shrink-0">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">

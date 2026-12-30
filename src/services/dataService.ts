@@ -26,7 +26,8 @@ import { DEFAULT_RPG_STATE } from '../utils/rpgEngine';
 import type {
   AppSettings,
   BackupPayload,
-  ShiftDayRecord
+  ShiftDayRecord,
+  SyncMetaState
 } from '../types/models';
 import { getLocalDateString } from '../utils/shiftEngine';
 
@@ -106,6 +107,40 @@ export const dataService = {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   },
 
+  async getSyncMeta(): Promise<SyncMetaState> {
+    const existing = await db.syncMeta.get('singleton');
+    if (existing) {
+      return {
+        id: 'singleton',
+        starterErrorLogSeeded: Boolean(existing.starterErrorLogSeeded),
+        deletedErrorLogIds: Array.isArray(existing.deletedErrorLogIds) ? existing.deletedErrorLogIds : [],
+        updatedAt: existing.updatedAt || new Date().toISOString()
+      };
+    }
+    return {
+      id: 'singleton',
+      starterErrorLogSeeded: false,
+      deletedErrorLogIds: [],
+      updatedAt: new Date().toISOString()
+    };
+  },
+
+  async deleteErrorLogWithTombstone(id: string): Promise<void> {
+    const nowIso = new Date().toISOString();
+    await db.transaction('rw', [db.errorLogs, db.syncMeta], async () => {
+      await db.errorLogs.delete(id);
+      const cur = await db.syncMeta.get('singleton');
+      const prevIds = Array.isArray(cur?.deletedErrorLogIds) ? cur.deletedErrorLogIds : [];
+      const nextIds = prevIds.includes(id) ? prevIds : [...prevIds, id];
+      await db.syncMeta.put({
+        id: 'singleton',
+        starterErrorLogSeeded: true,
+        deletedErrorLogIds: nextIds,
+        updatedAt: nowIso
+      });
+    });
+  },
+
   async ensureSeeded(): Promise<void> {
     const [
       vocabCount,
@@ -114,6 +149,7 @@ export const dataService = {
       speakingCount,
       readingCount,
       errorCount,
+      shiftDaysCount,
       linkCount,
       scoreCount,
       gateRow,
@@ -122,7 +158,8 @@ export const dataService = {
       ideaCount,
       immersionCount,
       rpgRow,
-      questCount
+      questCount,
+      syncMetaRow
     ] = await Promise.all([
       db.vocabCards.count(),
       db.grammarUnits.count(),
@@ -130,6 +167,7 @@ export const dataService = {
       db.speakingPrompts.count(),
       db.readingPassages.count(),
       db.errorLogs.count(),
+      db.shiftDays.count(),
       db.externalLinks.count(),
       db.mockScores.count(),
       db.levelGateState.get('singleton'),
@@ -138,8 +176,14 @@ export const dataService = {
       db.ideaCards.count(),
       db.immersionItems.count(),
       db.rpgState.get('singleton'),
-      db.questNodes.count()
+      db.questNodes.count(),
+      db.syncMeta.get('singleton')
     ]);
+
+    const deletedIds = Array.isArray(syncMetaRow?.deletedErrorLogIds) ? syncMetaRow.deletedErrorLogIds : [];
+    const deletedSet = new Set(deletedIds);
+    const alreadyHadAppData = vocabCount > 0 || shiftDaysCount > 0 || errorCount > 0;
+    const starterSeeded = Boolean(syncMetaRow?.starterErrorLogSeeded);
 
     const ops: Promise<unknown>[] = [];
     if (vocabCount === 0) ops.push(db.vocabCards.bulkPut(buildSeedVocabCards()));
@@ -152,7 +196,28 @@ export const dataService = {
       if (!p2) ops.push(db.speakingPrompts.bulkPut(IELTS_PART2_PROMPTS));
     }
     if (readingCount === 0) ops.push(db.readingPassages.bulkPut(SEED_READING_PASSAGES));
-    if (errorCount === 0) ops.push(db.errorLogs.bulkPut(SEED_ERROR_LOGS));
+
+    // Seed starter Error Logs STRICTLY ONCE on a brand-new install (never on empty after user delete or migration!)
+    if (!starterSeeded) {
+      const nowIso = new Date().toISOString();
+      if (!alreadyHadAppData && errorCount === 0) {
+        const filteredStarters = SEED_ERROR_LOGS.filter((e) => !deletedSet.has(e.id));
+        if (filteredStarters.length > 0) {
+          ops.push(db.errorLogs.bulkPut(filteredStarters));
+        }
+      }
+      ops.push(
+        db.syncMeta.put({
+          id: 'singleton',
+          starterErrorLogSeeded: true,
+          deletedErrorLogIds: deletedIds,
+          updatedAt: nowIso
+        })
+      );
+    } else if (deletedIds.length > 0) {
+      // Enforce existing tombstones defensively
+      ops.push(db.errorLogs.bulkDelete(deletedIds));
+    }
     if (linkCount === 0) ops.push(db.externalLinks.bulkPut(SEED_EXTERNAL_LINKS));
     if (scoreCount === 0) ops.push(db.mockScores.bulkPut(SEED_MOCK_SCORES));
     if (!gateRow) ops.push(db.levelGateState.put({ ...DEFAULT_LEVEL_GATE_STATE }));
@@ -231,7 +296,7 @@ export const dataService = {
           await db.ideaCards.put(SEED_IDEA_CARDS[0]);
         }
 
-        const existingErr7 = await db.errorLogs.get('err-7');
+        const existingErr7 = deletedSet.has('err-7') ? undefined : await db.errorLogs.get('err-7');
         if (existingErr7 && /shift K1/i.test(existingErr7.rightText)) {
           await db.errorLogs.put({ ...SEED_ERROR_LOGS[SEED_ERROR_LOGS.length - 1], reviewCount: existingErr7.reviewCount });
         }
@@ -322,7 +387,8 @@ export const dataService = {
       levelHistory,
       questNodes,
       questionTypeStats,
-      readingHighlights
+      readingHighlights,
+      syncMetaRow
     ] = await Promise.all([
       db.vocabCards.toArray(),
       db.grammarUnits.toArray(),
@@ -345,17 +411,27 @@ export const dataService = {
       db.levelHistory.toArray(),
       db.questNodes.toArray(),
       db.questionTypeStats.toArray(),
-      db.readingHighlights.toArray()
+      db.readingHighlights.toArray(),
+      db.syncMeta.get('singleton')
     ]);
 
     const exportedAt = new Date().toISOString();
+    const syncMeta: SyncMetaState = {
+      id: 'singleton',
+      starterErrorLogSeeded: syncMetaRow?.starterErrorLogSeeded ?? true,
+      deletedErrorLogIds: Array.isArray(syncMetaRow?.deletedErrorLogIds) ? syncMetaRow.deletedErrorLogIds : [],
+      updatedAt: syncMetaRow?.updatedAt ?? exportedAt
+    };
+    const deletedSet = new Set(syncMeta.deletedErrorLogIds);
+    const cleanErrorLogs = errorLogs.filter((e) => !deletedSet.has(e.id));
+
     // Never leak GitHub PAT or Supabase keys inside exported JSON or Gist content.
     // Also excludes binary audioAssets & visualAssets (kept locally in IndexedDB).
     const portableSettings = sanitizeSettingsForExport(settings, exportedAt);
     this.saveSettings({ ...settings, lastBackupAt: exportedAt });
 
     return {
-      version: 5,
+      version: 6,
       exportedAt,
       app: 'fluentpath-pwa',
       settings: portableSettings,
@@ -365,7 +441,7 @@ export const dataService = {
       speakingPrompts,
       readingPassages,
       writingEntries,
-      errorLogs,
+      errorLogs: cleanErrorLogs,
       shiftDays,
       mockScores,
       externalLinks,
@@ -380,7 +456,10 @@ export const dataService = {
       levelHistory,
       questNodes,
       questionTypeStats,
-      readingHighlights
+      readingHighlights,
+      syncMeta,
+      starterErrorLogSeeded: syncMeta.starterErrorLogSeeded,
+      deletedErrorLogIds: syncMeta.deletedErrorLogIds
     };
   },
 
@@ -391,7 +470,23 @@ export const dataService = {
 
     let importedCount = 0;
 
+    // Gather incoming Error Log deletion tombstones & one-time seed flag from either syncMeta or top-level fields
+    const incomingDeletedIds = Array.from(
+      new Set([
+        ...(Array.isArray(payload.syncMeta?.deletedErrorLogIds) ? payload.syncMeta.deletedErrorLogIds : []),
+        ...(Array.isArray(payload.deletedErrorLogIds) ? payload.deletedErrorLogIds : [])
+      ])
+    );
+    const incomingSeeded = Boolean(payload.syncMeta?.starterErrorLogSeeded || payload.starterErrorLogSeeded);
+
     if (mode === 'replace') {
+      const replaceTombstoneSet = new Set(incomingDeletedIds);
+      const replaceSyncMeta: SyncMetaState = {
+        id: 'singleton',
+        starterErrorLogSeeded: true,
+        deletedErrorLogIds: incomingDeletedIds,
+        updatedAt: payload.syncMeta?.updatedAt || payload.exportedAt || new Date().toISOString()
+      };
       await db.transaction(
         'rw',
         [
@@ -416,7 +511,8 @@ export const dataService = {
           db.levelHistory,
           db.questNodes,
           db.questionTypeStats,
-          db.readingHighlights
+          db.readingHighlights,
+          db.syncMeta
         ],
         async () => {
           await Promise.all([
@@ -445,7 +541,11 @@ export const dataService = {
           if (payload.speakingPrompts?.length) await db.speakingPrompts.bulkPut(payload.speakingPrompts);
           if (payload.readingPassages?.length) await db.readingPassages.bulkPut(payload.readingPassages);
           if (payload.writingEntries?.length) await db.writingEntries.bulkPut(payload.writingEntries);
-          if (payload.errorLogs?.length) await db.errorLogs.bulkPut(payload.errorLogs);
+          if (payload.errorLogs?.length) {
+            const clean = payload.errorLogs.filter((e) => !replaceTombstoneSet.has(e.id));
+            if (clean.length > 0) await db.errorLogs.bulkPut(clean);
+          }
+          await db.syncMeta.put(replaceSyncMeta);
           if (payload.shiftDays?.length) await db.shiftDays.bulkPut(payload.shiftDays);
           if (payload.mockScores?.length) await db.mockScores.bulkPut(payload.mockScores);
           if (payload.externalLinks?.length) await db.externalLinks.bulkPut(payload.externalLinks);
@@ -576,18 +676,38 @@ export const dataService = {
     if (payload.readingPassages?.length) await db.readingPassages.bulkPut(payload.readingPassages);
     if (payload.writingEntries?.length) await db.writingEntries.bulkPut(payload.writingEntries);
 
+    // STEP 1 (Tombstone-First Smart Merge): Union deletedErrorLogIds from local + remote BEFORE merging errorLogs!
+    const curSyncMeta = await db.syncMeta.get('singleton');
+    const localDeletedIds = Array.isArray(curSyncMeta?.deletedErrorLogIds) ? curSyncMeta.deletedErrorLogIds : [];
+    const mergedDeletedIds = Array.from(new Set([...localDeletedIds, ...incomingDeletedIds]));
+    const tombstoneSet = new Set(mergedDeletedIds);
+    const mergedSeeded = Boolean(curSyncMeta?.starterErrorLogSeeded || incomingSeeded || true);
+    await db.syncMeta.put({
+      id: 'singleton',
+      starterErrorLogSeeded: mergedSeeded,
+      deletedErrorLogIds: mergedDeletedIds,
+      updatedAt: new Date().toISOString()
+    });
+    if (mergedDeletedIds.length > 0) {
+      await db.errorLogs.bulkDelete(mergedDeletedIds);
+    }
+
     if (payload.errorLogs?.length) {
       const existingMap = new Map((await db.errorLogs.toArray()).map((e) => [e.id, e]));
-      const merged = payload.errorLogs.map((inc) => {
-        const cur = existingMap.get(inc.id);
-        if (!cur) return inc;
-        const incTime = Math.max(parseIsoMs(inc.lastReviewedAt), parseIsoMs(inc.createdAt));
-        const curTime = Math.max(parseIsoMs(cur.lastReviewedAt), parseIsoMs(cur.createdAt));
-        const base = incTime >= curTime ? { ...cur, ...inc } : { ...inc, ...cur };
-        return { ...base, reviewCount: Math.max(cur.reviewCount ?? 0, inc.reviewCount ?? 0) };
-      });
-      await db.errorLogs.bulkPut(merged);
-      importedCount += merged.length;
+      const merged = payload.errorLogs
+        .filter((inc) => !tombstoneSet.has(inc.id))
+        .map((inc) => {
+          const cur = existingMap.get(inc.id);
+          if (!cur) return inc;
+          const incTime = Math.max(parseIsoMs(inc.lastReviewedAt), parseIsoMs(inc.createdAt));
+          const curTime = Math.max(parseIsoMs(cur.lastReviewedAt), parseIsoMs(cur.createdAt));
+          const base = incTime >= curTime ? { ...cur, ...inc } : { ...inc, ...cur };
+          return { ...base, reviewCount: Math.max(cur.reviewCount ?? 0, inc.reviewCount ?? 0) };
+        });
+      if (merged.length > 0) {
+        await db.errorLogs.bulkPut(merged);
+        importedCount += merged.length;
+      }
     }
 
     if (payload.mockScores?.length) await db.mockScores.bulkPut(payload.mockScores);

@@ -21,6 +21,7 @@ import type {
   RpgProfileState,
   ShiftDayRecord,
   SpeakingPrompt,
+  SyncMetaState,
   VisualAsset,
   VocabCard,
   WritingEntry
@@ -55,6 +56,8 @@ export class IeltsPathDB extends Dexie {
   // v5 Study4 / YouPass Toolkit tables (Question-Type Diagnostics + 2-Color Highlights)
   questionTypeStats!: Table<QuestionTypeStatRecord, string>;
   readingHighlights!: Table<ReadingHighlight, string>;
+  // v6 Sync Metadata & Error Log Deletion Tombstones
+  syncMeta!: Table<SyncMetaState, string>;
 
   constructor() {
     super('IeltsPathDB_v1');
@@ -166,6 +169,35 @@ export class IeltsPathDB extends Dexie {
       questNodes: 'id, chapter, order, status',
       questionTypeStats: 'id, skill, questionType, updatedAt',
       readingHighlights: 'id, trackId, sourceType, sourceId, updatedAt'
+    });
+
+    // v6 non-destructive migration for starterErrorLogSeeded flag & deletedErrorLogIds tombstones
+    this.version(6).stores({
+      vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
+      grammarUnits: 'id, trackId, stage, groupId, weakFlag',
+      dictationLessons: 'id, trackId, stage, level',
+      speakingPrompts: 'id, trackId, stage, level',
+      readingPassages: 'id, trackId, stage, level',
+      writingEntries: 'id, trackId, createdAt',
+      errorLogs: 'id, trackId, tab, tag, createdAt',
+      shiftDays: 'date, shift, completedSession',
+      mockScores: 'id, date',
+      externalLinks: 'id, category',
+      audioAssets: 'id, createdAt',
+      levelGateState: 'id',
+      reviewCycleLogs: 'id, trackId, stage, sourceType, completed, createdAt',
+      materialSources: 'id, requiredStage, status',
+      academicPhrases: 'id, trackId, requiredStage, category',
+      visualAssets: 'id, chartType, createdAt',
+      immersionItems: 'id, trackId, date, source',
+      ideaCards: 'id, trackId, topic, createdAt',
+      reviewHistory: 'date',
+      rpgState: 'id',
+      levelHistory: 'date',
+      questNodes: 'id, chapter, order, status',
+      questionTypeStats: 'id, skill, questionType, updatedAt',
+      readingHighlights: 'id, trackId, sourceType, sourceId, updatedAt',
+      syncMeta: 'id'
     });
   }
 }

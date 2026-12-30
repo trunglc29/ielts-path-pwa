@@ -859,7 +859,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       db.levelHistory,
       db.questNodes,
       db.questionTypeStats,
-      db.readingHighlights
+      db.readingHighlights,
+      db.syncMeta
     ];
 
     const onCreate = () => {

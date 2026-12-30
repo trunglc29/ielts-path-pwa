@@ -53,6 +53,7 @@ import {
   WARRIOR_THEMES
 } from '../utils/botanicalThemes';
 import { SkinModeToggle } from '../components/WarriorIllustrations';
+import { APP_VERSION } from '../i18n/translations';
 
 function parseDelimitedText(text: string): { delimiter: string; rows: string[][] } {
   const lines = text
@@ -1272,7 +1273,10 @@ create policy "owner_rw" on public.fluentpath_backups
                   </strong>
                   {warriorTheme === 'auto' && ` (${t('Tự động theo ca', 'Auto by shift')})`}
                 </span>
-                <span>{t('0 animation nền · 0 backdrop-blur · Zen Mode ưu tiên #1', '0 bg animation · 0 backdrop-blur · Zen Focus #1')}</span>
+                <span>
+                  {t('Phiên bản:', 'Build:')}{' '}
+                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
+                </span>
               </div>
             </>
           ) : (
@@ -1368,7 +1372,10 @@ create policy "owner_rw" on public.fluentpath_backups
                   </strong>
                   {botanicalTheme === 'auto' && ` (${t('Tự động theo ca', 'Auto by shift')})`}
                 </span>
-                <span>{t('Tắt hoàn toàn chuyển động nền & backdrop-blur', 'Zero background animation & zero backdrop-blur')}</span>
+                <span>
+                  {t('Phiên bản:', 'Build:')}{' '}
+                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
+                </span>
               </div>
             </>
           )}

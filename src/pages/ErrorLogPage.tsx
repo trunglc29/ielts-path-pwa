@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Sparkles, Trash2, Volume2 } from 'lucide-react';
 import { db } from '../db/database';
+import { dataService } from '../services/dataService';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from '../components/CozyArt';
 import { WarriorDoneSticker } from '../components/WarriorIllustrations';
@@ -112,8 +113,8 @@ export const ErrorLogPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await db.errorLogs.delete(id);
-    showToast(t('Đã xóa mục khỏi Sổ lỗi sai', 'Removed from Error Log'), 'sage');
+    await dataService.deleteErrorLogWithTombstone(id);
+    showToast(t('Đã xóa vĩnh viễn mục khỏi Sổ lỗi sai', 'Permanently removed from Error Log'), 'sage');
   };
 
   return (

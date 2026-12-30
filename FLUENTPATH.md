@@ -4,8 +4,8 @@
 - **Ứng dụng:** **FluentPath** — Personal English Learning PWA (`A2 → B1 → 6.5 → IELTS 7.5+`, có cổng ẩn `8.0 Stretch` và track `zh-hsk`), phong cách **Illustrated Botanical Stationery 100% tĩnh** (tiết kiệm pin Android, không sao nhãng), tối ưu PC & Android (`375px–430px`), chạy **Offline-First**.
 - **Repo & Live URL:** `trunglc29/ielts-path-pwa` · https://trunglc29.github.io/ielts-path-pwa/
 - **Core Stack:** React `18.3`, TypeScript `5.7`, Vite `5.4`, Tailwind CSS `3.4`, `react-router-dom` `6.28` (`HashRouter`), `lucide-react` `0.469`.
-- **Lưu trữ & Đồng bộ:** `dexie` `4.0` + `dexie-react-hooks` (IndexedDB `IeltsPathDB_v1`, schema **v5**), `localStorage` cho settings cục bộ, đồng bộ ngầm qua **Private GitHub Gist** + ghép nối QR cục bộ (`qrcode`, `jsqr`), tùy chọn phụ `@supabase/supabase-js`.
-- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, Workbox precache), Web Speech API (TTS/Recognition), MediaRecorder API.
+- **Lưu trữ & Đồng bộ:** `dexie` `4.0` + `dexie-react-hooks` (IndexedDB `IeltsPathDB_v1`, schema **v6** có `syncMeta` lưu `starterErrorLogSeeded` + tombstone `deletedErrorLogIds`), `localStorage` cho settings cục bộ, đồng bộ ngầm qua **Private GitHub Gist** + ghép nối QR cục bộ (`qrcode`, `jsqr`), tùy chọn phụ `@supabase/supabase-js`.
+- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, `skipWaiting: true`, `clientsClaim: true`, tự kiểm tra & reload khi có SW mới + badge phiên bản `v1.6`), Web Speech API (TTS/Recognition), MediaRecorder API.
 - **Build & Deploy:** `npm run build` (`tsc && vite build`, `base: './'`) → xuất `./dist` → GitHub Actions (`.github/workflows/deploy.yml`) tự build `npm ci && npm run build` và deploy lên GitHub Pages khi push nhánh `main`.
 
 ## 2. Bản đồ thư mục & các file quan trọng nhất

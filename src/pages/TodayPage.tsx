@@ -200,9 +200,6 @@ export const TodayPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* 1-Tap Dual-Skin Switcher right at top corner of Dashboard */}
-          <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} compact />
-
           <button
             type="button"
             onClick={() => navigate('/progress')}
@@ -228,8 +225,10 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Compact Theme Picker Strip (6 Botanical Themes OR 2 Crimson Vanguard Palettes — 100% Static, Device-Local) */}
+      {/* Prominent 1-Tap Dual-Skin Switcher + Palette Strip (PC & Android, Device-Local) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
+        <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
+
         {isWarrior ? (
           <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface border border-line p-1 shadow-cozy">
             <button
@@ -309,10 +308,6 @@ export const TodayPage: React.FC = () => {
             })}
           </div>
         )}
-
-        <span className="text-[10px] font-display font-bold px-2.5 py-1 rounded-full bg-subtle border border-line text-muted">
-          {t('100% Tĩnh · Siêu tiết kiệm pin', '100% Static · Ultra-Low Battery')}
-        </span>
       </div>
 
       {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}

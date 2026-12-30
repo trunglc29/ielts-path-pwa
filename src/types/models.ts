@@ -533,6 +533,13 @@ export interface RpgStats {
   acc: number; // Accuracy + Error Log cleanliness
 }
 
+export interface SyncMetaState {
+  id: 'singleton';
+  starterErrorLogSeeded: boolean;
+  deletedErrorLogIds: string[];
+  updatedAt: string;
+}
+
 export interface BackupPayload {
   version: number;
   exportedAt: string;
@@ -563,4 +570,8 @@ export interface BackupPayload {
   // Version 5 Study4/YouPass Toolkit additions (Synced via Private GitHub Gist)
   questionTypeStats?: QuestionTypeStatRecord[];
   readingHighlights?: ReadingHighlight[];
+  // Version 6 Error Log one-time seed flag & deletion tombstones (Synced via Private GitHub Gist)
+  syncMeta?: SyncMetaState;
+  starterErrorLogSeeded?: boolean;
+  deletedErrorLogIds?: string[];
 }
