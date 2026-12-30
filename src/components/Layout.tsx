@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   AlertCircle,
+  BatteryCharging,
   BookOpen,
   CalendarCheck,
   Compass,
@@ -9,6 +10,7 @@ import {
   Flame,
   Headphones,
   Layers,
+  Leaf,
   Maximize2,
   Minimize2,
   Moon,
@@ -24,6 +26,7 @@ import { APP_NAME } from '../i18n/translations';
 import { ShiftBadgeIcon } from './CozyArt';
 import { WarmupModal } from './WarmupModal';
 import { RecoveryPolishModal } from './RecoveryPolishModal';
+import { NatureAtmosphereBackdrop } from './NatureAtmosphereBackdrop';
 
 function formatClock(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -51,9 +54,28 @@ export const Layout: React.FC = () => {
     warmupOpen,
     setWarmupOpen,
     recoveryOpen,
-    setRecoveryOpen
+    setRecoveryOpen,
+    resolvedAtmosphere,
+    effectiveMotionEnabled,
+    ecoModeActive,
+    isTabVisible,
+    toggleMotionEnabled
   } = useApp();
   const location = useLocation();
+
+  // Auto-Zen Study Lock: freeze all background nature motion inside active study sessions
+  const studyLocked =
+    ['/vocab', '/grammar', '/practice'].some((p) => location.pathname.startsWith(p)) ||
+    warmupOpen ||
+    recoveryOpen ||
+    zenMode;
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('study-lock', studyLocked);
+    return () => {
+      document.documentElement.classList.remove('study-lock');
+    };
+  }, [studyLocked]);
 
   const primaryNav = [
     { to: '/', label: t('Hôm nay', 'Today'), short: t('Hôm nay', 'Today'), icon: CalendarCheck, tone: 'sage' as const, end: true },
@@ -98,10 +120,17 @@ export const Layout: React.FC = () => {
             : t('Đồng bộ ngay', 'Sync now');
 
   return (
-    <div className="min-h-dvh text-ink flex flex-col lg:flex-row">
+    <div className="min-h-dvh text-ink flex flex-col lg:flex-row relative">
+      {/* Living Botanical Nature Atmosphere (auto-unmounts in Eco Mode or Study Lock) */}
+      <NatureAtmosphereBackdrop
+        atmosphere={resolvedAtmosphere}
+        activeMotion={effectiveMotionEnabled && isTabVisible}
+        studyLocked={studyLocked}
+      />
+
       {/* Zen Focus Mode Floating Compact Bar */}
       {zenMode && (
-        <div className="fixed top-3 right-3 z-40 flex items-center gap-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-sage-border shadow-cozy-float px-3 py-1.5">
+        <div className="eco-solid-nav fixed top-3 right-3 z-40 flex items-center gap-1.5 rounded-full bg-surface/95 backdrop-blur-md border border-sage-border shadow-cozy-float px-3 py-1.5">
           <button
             type="button"
             onClick={toggleTimer}
@@ -125,7 +154,7 @@ export const Layout: React.FC = () => {
 
       {/* Desktop Left Sidebar (Hidden in Zen Focus Mode) */}
       {!zenMode && (
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-surface/95 backdrop-blur-sm border-r border-line px-4 py-5 justify-between">
+      <aside className="eco-solid-nav hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 z-20 bg-surface/95 backdrop-blur-sm border-r border-line px-4 py-5 justify-between">
         <div className="space-y-6">
           {/* Brand */}
           <div className="flex items-center justify-between px-1 gap-2">
@@ -155,16 +184,32 @@ export const Layout: React.FC = () => {
                 {uiLang === 'en' ? 'EN' : 'VI'}
               </button>
               <button
+                onClick={toggleMotionEnabled}
+                className={`p-1.5 rounded-xl border transition-colors ${
+                  ecoModeActive
+                    ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                    : 'bg-sage-soft border-sage-border text-sage'
+                }`}
+                title={
+                  ecoModeActive
+                    ? t('Đang bật Tiết kiệm pin (Eco Mode) — bấm để bật Sống động', 'Eco Battery-Saver ON — click for Living Motion')
+                    : t('Đang bật Sống động — bấm để bật Tiết kiệm pin (Eco)', 'Living Motion ON — click for Eco Battery-Saver')
+                }
+                aria-label="Toggle motion and battery eco mode"
+              >
+                {ecoModeActive ? <BatteryCharging className="w-4 h-4" strokeWidth={2} /> : <Leaf className="w-4 h-4" strokeWidth={2} />}
+              </button>
+              <button
                 onClick={toggleTheme}
                 className="p-1.5 rounded-xl text-muted hover:text-ink hover:bg-subtle transition-colors"
                 title={
-                  settings.theme === 'dark'
-                    ? t('Chuyển sang giao diện sáng', 'Switch to Light Mode')
-                    : t('Chuyển sang giao diện tối (ca đêm K3)', 'Switch to Dark Mode (K3 night shift)')
+                  resolvedAtmosphere === 'night'
+                    ? t('Chuyển sang ánh sáng ban ngày', 'Switch to Daytime Atmosphere')
+                    : t('Chuyển sang Rừng đêm (ca đêm K3)', 'Switch to Starry Forest Night Mode')
                 }
                 aria-label="Toggle theme"
               >
-                {settings.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
+                {resolvedAtmosphere === 'night' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
               </button>
             </div>
           </div>
@@ -298,7 +343,7 @@ export const Layout: React.FC = () => {
 
       {/* Mobile Top Header (375px - 1023px, hidden in Zen Focus Mode) */}
       {!zenMode && (
-      <header className="lg:hidden sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-line/80 px-3.5 h-14 flex items-center justify-between gap-2">
+      <header className="eco-solid-nav lg:hidden sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-line/80 px-3 h-14 flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-2 min-w-0">
           <img
             src="./icons/icon-192.png"
@@ -384,18 +429,31 @@ export const Layout: React.FC = () => {
           </NavLink>
 
           <button
+            onClick={toggleMotionEnabled}
+            className={`p-1.5 rounded-xl border transition-colors ${
+              ecoModeActive
+                ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                : 'bg-sage-soft border-sage-border text-sage'
+            }`}
+            aria-label="Toggle Eco Mode"
+            title={ecoModeActive ? t('Tiết kiệm pin (Eco)', 'Eco Mode ON') : t('Sống động (Motion ON)', 'Living Motion ON')}
+          >
+            {ecoModeActive ? <BatteryCharging className="w-4 h-4" strokeWidth={2} /> : <Leaf className="w-4 h-4" strokeWidth={2} />}
+          </button>
+
+          <button
             onClick={toggleTheme}
-            className="p-2 rounded-xl bg-surface border border-line text-muted"
+            className="p-1.5 rounded-xl bg-surface border border-line text-muted"
             aria-label="Toggle theme"
           >
-            {settings.theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
+            {resolvedAtmosphere === 'night' ? <Sun className="w-4 h-4" strokeWidth={2} /> : <Moon className="w-4 h-4" strokeWidth={2} />}
           </button>
         </div>
       </header>
       )}
 
       {/* Main Study Canvas */}
-      <main className={`flex-1 ${zenMode ? 'pb-12 pt-10' : 'lg:pl-64 pb-28 lg:pb-12'}`}>
+      <main className={`relative z-10 flex-1 ${zenMode ? 'pb-12 pt-10' : 'lg:pl-64 pb-28 lg:pb-12'}`}>
         <div className={`${zenMode ? 'max-w-[920px]' : 'max-w-[840px]'} mx-auto px-4 sm:px-6 pt-5 sm:pt-7`}>
           <Outlet />
         </div>
@@ -405,7 +463,7 @@ export const Layout: React.FC = () => {
       {!zenMode && (
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-safe pointer-events-none">
         <nav
-          className="pointer-events-auto max-w-md mx-auto mb-2 rounded-3xl bg-surface/92 backdrop-blur-md border border-line/90 shadow-cozy-float px-1.5 py-1.5"
+          className="eco-solid-nav pointer-events-auto max-w-md mx-auto mb-2 rounded-3xl bg-surface/92 backdrop-blur-md border border-line/90 shadow-cozy-float px-1.5 py-1.5"
           aria-label="Mobile navigation"
         >
           <div className="grid grid-cols-5 gap-0.5">

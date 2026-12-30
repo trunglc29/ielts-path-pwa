@@ -7,6 +7,8 @@ export type DayType = 'A' | 'B';
 export type IntensityMode = 'fast-track' | 'standard';
 
 export type ThemeMode = 'light' | 'dark';
+export type AtmosphereMode = 'auto' | 'morning' | 'golden' | 'night';
+export type ResolvedAtmosphere = 'morning' | 'golden' | 'night';
 
 export type UiLang = 'en' | 'vi';
 
@@ -398,6 +400,10 @@ export interface AppSettings {
   gistAutoSync?: boolean;
   lastGistSyncAt?: string;
   settingsUpdatedAt?: string;
+  // Living Botanical Stationery (Device-local ONLY — never synced to GitHub Gist!)
+  atmosphereMode?: AtmosphereMode;
+  motionEnabled?: boolean;
+  autoEcoBelow20?: boolean;
 }
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';

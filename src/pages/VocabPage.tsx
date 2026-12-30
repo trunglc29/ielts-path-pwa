@@ -827,7 +827,7 @@ export const VocabPage: React.FC = () => {
                       speakText(currentCard.word, { lang: ttsLang });
                     }
                   }}
-                  className={`card flip-face p-5 sm:p-7 space-y-5 cursor-pointer select-none ${revealed ? 'pointer-events-none' : ''}`}
+                  className={`card flip-face flip-face-front p-5 sm:p-7 space-y-5 cursor-pointer select-none ${revealed ? 'pointer-events-none' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="px-3 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border font-display font-bold">

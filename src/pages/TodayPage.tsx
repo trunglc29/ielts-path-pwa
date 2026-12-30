@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertCircle,
   ArrowRight,
+  BatteryCharging,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -12,10 +13,14 @@ import {
   Download,
   Flame,
   Layers,
+  Leaf,
   Maximize2,
+  MoonStar,
   Shield,
   ShieldAlert,
   Sparkles,
+  Sun,
+  Sunset,
   TrendingDown,
   TrendingUp,
   Wrench,
@@ -33,9 +38,10 @@ import {
   SproutProgressArt
 } from '../components/CozyArt';
 import { formatStudyDate } from '../i18n/translations';
-import type { ShiftCode } from '../types/models';
+import type { AtmosphereMode, ShiftCode } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 import { getScholarAvatarTier } from '../utils/rpgEngine';
+import { ATMOSPHERE_META } from '../utils/atmosphere';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
 
@@ -59,6 +65,12 @@ export const TodayPage: React.FC = () => {
     rpgStats,
     campfireShieldActive,
     inactivityNotice,
+    atmosphereMode,
+    effectiveMotionEnabled,
+    ecoModeActive,
+    lowBatteryEco,
+    setAtmosphereMode,
+    toggleMotionEnabled,
     setTodayShift,
     setTomorrowShift,
     setTodayDayType,
@@ -202,6 +214,62 @@ export const TodayPage: React.FC = () => {
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
         </div>
+      </div>
+
+      {/* Compact Living Atmosphere & Battery Eco Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface/90 border border-line p-1 shadow-cozy">
+          {(
+            [
+              { id: 'auto' as AtmosphereMode, icon: Sparkles },
+              { id: 'morning' as AtmosphereMode, icon: Sun },
+              { id: 'golden' as AtmosphereMode, icon: Sunset },
+              { id: 'night' as AtmosphereMode, icon: MoonStar }
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = atmosphereMode === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setAtmosphereMode(item.id)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                  active
+                    ? item.id === 'golden'
+                      ? 'bg-butter-soft text-butter-deep dark:text-butter border border-butter-border'
+                      : item.id === 'night'
+                        ? 'bg-blush-soft text-blush border border-blush-border'
+                        : 'bg-sage-soft text-sage border border-sage-border'
+                    : 'text-muted hover:text-ink border border-transparent'
+                }`}
+              >
+                <Icon className="w-3 h-3 shrink-0" />
+                <span>{uiLang === 'en' ? ATMOSPHERE_META[item.id].shortEn : ATMOSPHERE_META[item.id].shortVi}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleMotionEnabled}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-display font-bold border transition-all active:scale-95 ${
+            ecoModeActive
+              ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+              : 'bg-sage-soft border-sage-border text-sage'
+          }`}
+          title={t('Cài đặt riêng cho thiết bị này (không đồng bộ Gist)', 'Device-local setting (not synced to Gist)')}
+        >
+          {ecoModeActive ? <BatteryCharging className="w-3.5 h-3.5" /> : <Leaf className="w-3.5 h-3.5" />}
+          <span>
+            {lowBatteryEco
+              ? t('Eco tự động (<20% pin)', 'Auto Eco (<20%)')
+              : ecoModeActive
+                ? t('Tiết kiệm pin (Eco)', 'Battery Eco')
+                : t('Sống động', 'Living Motion')}
+          </span>
+        </button>
       </div>
 
       {/* Inactivity Warning / Decay Notice Banner */}
@@ -497,8 +565,17 @@ export const TodayPage: React.FC = () => {
 
       {/* K3 Campfire Mode Dedicated Cozy Night Banner */}
       {isK3 && (
-        <section className="card p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
-          <CampfireNightArt className="w-14 h-14 shrink-0" />
+        <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
+          <div className="relative shrink-0">
+            {effectiveMotionEnabled && (
+              <span
+                className="animate-campfire-halo pointer-events-none absolute -inset-2 rounded-full"
+                style={{ background: 'radial-gradient(circle, rgba(242,160,104,0.38) 0%, rgba(242,160,104,0) 70%)' }}
+                aria-hidden="true"
+              />
+            )}
+            <CampfireNightArt className="relative w-14 h-14 shrink-0" />
+          </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-display font-extrabold text-coral">

@@ -78,6 +78,7 @@ export const ProgressPage: React.FC = () => {
     levelHistory,
     memoryShield,
     rpgStats,
+    effectiveMotionEnabled,
     setRecoveryOpen,
     updateGateState,
     saveReviewCycle,
@@ -1103,7 +1104,10 @@ export const ProgressPage: React.FC = () => {
                     : 'bg-subtle/75 border-line'
               }`}
             >
-              <SproutProgressArt percent={wk.pct} className="w-12 h-12" />
+              <SproutProgressArt
+                percent={wk.pct}
+                className={`w-12 h-12 ${effectiveMotionEnabled && wk.pct >= 100 ? 'animate-plant-sway' : ''}`}
+              />
               <div className="text-[10px] font-display font-bold text-ink truncate w-full">{wk.label}</div>
               <div className="text-[10px] text-muted">
                 {wk.activeDays}/7 {t('ngày', 'd')} · {Math.round((wk.totalMinutes / 60) * 10) / 10}h

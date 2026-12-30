@@ -22,6 +22,7 @@ import { useApp } from '../context/AppContext';
 import { QUEST_CHAPTERS, QUEST_NODES } from '../data/seedQuestMap';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
 import { ScholarAvatarArt } from '../components/CozyArt';
+import { ClearedBloomBadge, QuestMapScenery, RustyWitheredBadge } from '../components/QuestMapScenery';
 import type { QuestNodeDefinition, QuestNodeKind, StageId } from '../types/models';
 
 const KIND_ICON: Record<QuestNodeKind, React.FC<{ className?: string }>> = {
@@ -51,6 +52,7 @@ export const QuestMapPage: React.FC = () => {
     activeQuestDef,
     memoryShield,
     weeklyLevelDelta,
+    resolvedAtmosphere,
     setZenMode,
     setRecoveryOpen
   } = useApp();
@@ -213,9 +215,11 @@ export const QuestMapPage: React.FC = () => {
 
       {/* Main 2-Column PC / Single-Column 1-Hand Android Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,310px] gap-5 items-start">
-        {/* Winding Stepping-Stone Trail */}
-        <section className="card p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+        {/* Winding Stepping-Stone Trail with Living Botanical Scenery */}
+        <section className="card relative overflow-hidden p-5 sm:p-6 space-y-4">
+          <QuestMapScenery chapter={selectedChapter} atmosphere={resolvedAtmosphere} />
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
             <div>
               <h2 className="text-sm font-extrabold text-ink">
                 {uiLang === 'en'
@@ -294,10 +298,17 @@ export const QuestMapPage: React.FC = () => {
                         {def.isBoss ? 'BOSS' : `Lv.${def.levelNumber}`}
                       </span>
 
-                      {/* Rusty wrench badge */}
+                      {/* Cleared blooming flower badge */}
+                      {status === 'cleared' && !prog?.crackedStar && (
+                        <span className="absolute -top-2 -right-2">
+                          <ClearedBloomBadge />
+                        </span>
+                      )}
+
+                      {/* Rusty withered leaf badge */}
                       {status === 'rusty' && (
-                        <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-coral text-white flex items-center justify-center border-2 border-surface">
-                          <Wrench className="w-3 h-3" />
+                        <span className="absolute -top-2 -right-2">
+                          <RustyWitheredBadge />
                         </span>
                       )}
 

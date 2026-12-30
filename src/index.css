@@ -2,70 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg: 252 248 244; /* #FCF8F4 warm planner cream */
-  --surface: 255 255 255; /* #FFFFFF crisp paper sheet */
-  --surface-subtle: 247 241 235; /* #F7F1EB soft warm inset */
-  --border: 236 229 223; /* #ECE5DF warm hairline */
-  --ink: 42 50 45; /* #2A322D readable deep ink (>= 11:1 on white) */
-  --ink-muted: 96 108 100; /* #606C64 (>= 5.1:1 on white) */
+:root,
+html[data-atmosphere='morning'] {
+  --bg: 251 248 241; /* #FBF8F1 morning sun cream */
+  --bg-gradient: linear-gradient(155deg, #FBF8F1 0%, #F4F7EF 52%, #EEF5EE 100%);
+  --surface: 255 253 249; /* #FFFDF9 crisp sunlit paper */
+  --surface-subtle: 245 242 234; /* #F5F2EA soft inset */
+  --border: 233 228 219; /* #E9E4DB warm botanical hairline */
+  --ink: 40 48 43; /* #28302B (>= 11:1 contrast) */
+  --ink-muted: 92 106 97; /* #5C6A61 (>= 5.2:1 contrast) */
 
   --sage: 78 126 99; /* #4E7E63 */
-  --sage-deep: 60 102 78; /* #3C664E tactile button base */
+  --sage-deep: 60 102 78; /* #3C664E */
   --sage-soft: 233 243 236; /* #E9F3EC */
   --sage-border: 196 220 205; /* #C4DCCD */
 
   --blush: 206 129 147; /* #CE8193 */
-  --blush-deep: 179 102 121; /* #B36679 */
-  --blush-soft: 253 240 244; /* #FDF0F4 */
-  --blush-border: 238 206 215; /* #EECED7 */
+  --blush-deep: 179 102 121;
+  --blush-soft: 253 240 244;
+  --blush-border: 238 206 215;
 
   --coral: 206 110 110; /* #CE6E6E */
-  --coral-deep: 178 86 86; /* #B25656 */
-  --coral-soft: 254 240 240; /* #FEF0F0 */
-  --coral-border: 239 205 205; /* #EFCDCD */
+  --coral-deep: 178 86 86;
+  --coral-soft: 254 240 240;
+  --coral-border: 239 205 205;
 
   --butter: 212 163 89; /* #D4A359 */
-  --butter-deep: 184 136 65; /* #B88841 */
-  --butter-soft: 253 246 231; /* #FDF6E7 */
-  --butter-border: 239 222 187; /* #EFDEBB */
+  --butter-deep: 174 126 55;
+  --butter-soft: 253 246 231;
+  --butter-border: 239 222 187;
 
   --dot-color: rgba(78, 126, 99, 0.055);
   --shadow-cozy: 0 6px 20px -10px rgba(78, 126, 99, 0.12), 0 2px 6px -2px rgba(78, 126, 99, 0.05);
   --shadow-float: 0 12px 28px -8px rgba(42, 50, 45, 0.14), 0 2px 8px -2px rgba(78, 126, 99, 0.08);
 }
 
-.dark {
-  --bg: 22 27 24; /* #161B18 warm night forest */
-  --surface: 32 39 35; /* #202723 */
-  --surface-subtle: 38 47 42; /* #262F2A */
-  --border: 46 56 51; /* #2E3833 */
-  --ink: 232 238 234; /* #E8EEEA */
-  --ink-muted: 158 172 163; /* #9EACA3 */
+/* Golden Hour (Warm honey - soft peach - stationery cream for K2 / afternoon) */
+html[data-atmosphere='golden'] {
+  --bg: 253 246 238; /* #FDF6EE warm honey paper */
+  --bg-gradient: linear-gradient(155deg, #FDF6EE 0%, #FBF0E9 55%, #F9ECE8 100%);
+  --surface: 255 253 249; /* #FFFDF9 */
+  --surface-subtle: 249 239 230; /* #F9EFE6 */
+  --border: 238 224 212; /* #EEE0D4 */
+  --ink: 44 43 40; /* #2C2B28 (>= 11:1 contrast) */
+  --ink-muted: 102 98 92; /* #66625C (>= 5.2:1 contrast) */
+  --dot-color: rgba(212, 163, 89, 0.07);
+}
+
+/* Starry Forest (Low-blue-light calm nocturnal forest for Dark Mode / K3 Night Shift) */
+.dark,
+html[data-atmosphere='night'] {
+  --bg: 17 24 21; /* #111815 deep starry forest */
+  --bg-gradient: linear-gradient(160deg, #111815 0%, #141E19 52%, #18231E 100%);
+  --surface: 29 38 33; /* #1D2621 solid calm night sheet */
+  --surface-subtle: 36 47 41; /* #242F29 */
+  --border: 48 61 54; /* #303D36 */
+  --ink: 234 240 236; /* #EAF0EC (>= 12:1 contrast) */
+  --ink-muted: 162 178 168; /* #A2B2A8 (>= 5.6:1 contrast) */
 
   --sage: 130 181 151; /* #82B597 */
   --sage-deep: 98 148 119;
-  --sage-soft: 31 46 38;
-  --sage-border: 50 75 62;
+  --sage-soft: 28 45 36;
+  --sage-border: 48 75 60;
 
   --blush: 224 156 174; /* #E09CAE */
   --blush-deep: 194 125 144;
-  --blush-soft: 47 33 39;
-  --blush-border: 77 52 61;
+  --blush-soft: 47 32 39;
+  --blush-border: 77 51 61;
 
-  --coral: 223 138 138; /* #DF8A8A */
+  --coral: 225 140 140; /* #E18C8C */
   --coral-deep: 194 109 109;
-  --coral-soft: 48 33 33;
-  --coral-border: 79 51 51;
+  --coral-soft: 48 32 32;
+  --coral-border: 80 51 51;
 
-  --butter: 226 186 123; /* #E2BA7B */
+  --butter: 230 190 126; /* #E6BE7E */
   --butter-deep: 194 152 89;
-  --butter-soft: 46 39 27;
-  --butter-border: 77 65 44;
+  --butter-soft: 46 38 26;
+  --butter-border: 78 65 44;
 
-  --dot-color: rgba(158, 184, 168, 0.045);
-  --shadow-cozy: 0 6px 20px -10px rgba(0, 0, 0, 0.35), 0 2px 6px -2px rgba(0, 0, 0, 0.22);
-  --shadow-float: 0 14px 30px -8px rgba(0, 0, 0, 0.48), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+  --dot-color: rgba(162, 186, 171, 0.045);
+  --shadow-cozy: 0 6px 20px -10px rgba(0, 0, 0, 0.38), 0 2px 6px -2px rgba(0, 0, 0, 0.24);
+  --shadow-float: 0 14px 30px -8px rgba(0, 0, 0, 0.52), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
 }
 
 html {
@@ -79,10 +96,17 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: rgb(var(--bg));
-  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px), var(--bg-gradient);
+  background-size: 20px 20px, 100% 100%;
+  background-attachment: scroll;
   color: rgb(var(--ink));
   overflow-x: hidden;
+}
+
+/* Auto-Zen Study Lock: calm flat paper backdrop during active study sessions */
+html.study-lock body {
+  background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
 }
 
 h1,
@@ -135,6 +159,154 @@ h3,
 
 .flip-face-back {
   transform: rotateY(180deg);
+}
+
+/* ============ ECO / BATTERY-SAVER MODE (Motion OFF) ============ */
+/* Removes 100% of animations, disables GPU-heavy backdrop-filter blur, uses crisp solid paper surfaces & instant card flip */
+html.eco-mode *,
+html.eco-mode *::before,
+html.eco-mode *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+html.eco-mode .backdrop-blur-md,
+html.eco-mode .backdrop-blur-sm,
+html.eco-mode .backdrop-blur-xs {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.eco-mode .eco-solid-nav {
+  background-color: #FFFDF9 !important;
+}
+
+html.eco-mode.dark .eco-solid-nav,
+html.eco-mode[data-atmosphere='night'] .eco-solid-nav {
+  background-color: #1D2621 !important;
+}
+
+html.eco-mode .flip-scene {
+  perspective: none;
+}
+
+html.eco-mode .flip-card-inner {
+  transform-style: flat;
+  transition: none;
+}
+
+html.eco-mode .flip-card-inner.is-flipped {
+  transform: none;
+}
+
+html.eco-mode .flip-card-inner:not(.is-flipped) .flip-face-back {
+  display: none;
+}
+
+html.eco-mode .flip-card-inner.is-flipped .flip-face-front {
+  display: none;
+}
+
+html.eco-mode .flip-card-inner.is-flipped .flip-face-back {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+}
+
+/* ============ LIVING BOTANICAL MOTION KEYFRAMES (Pure GPU-cheap transform/opacity) ============ */
+@keyframes komorebiPulse {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate3d(0, 0, 0) rotate(-26deg);
+  }
+  50% {
+    opacity: 0.15;
+    transform: translate3d(-10px, 6px, 0) rotate(-25deg);
+  }
+}
+
+@keyframes dustFloat {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translate3d(10px, -16px, 0);
+  }
+}
+
+@keyframes fireflyDrift {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    opacity: 0.6;
+    transform: translate3d(-12px, -18px, 0) scale(1.15);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes gentlePlantSway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes campfireHalo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.06);
+  }
+}
+
+.animate-komorebi {
+  animation: komorebiPulse 12s ease-in-out infinite;
+}
+
+.animate-dust {
+  animation: dustFloat 13s ease-in-out infinite;
+}
+
+.animate-firefly {
+  animation: fireflyDrift 10s ease-in-out infinite;
+}
+
+.animate-star {
+  animation: starTwinkle 7.5s ease-in-out infinite;
+}
+
+.animate-plant-sway {
+  transform-origin: bottom center;
+  animation: gentlePlantSway 10s ease-in-out infinite;
+}
+
+.animate-campfire-halo {
+  animation: campfireHalo 5.5s ease-in-out infinite;
 }
 
 /* Subtle tactile checkbox pop & pastel confetti spark (< 600ms) */

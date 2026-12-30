@@ -23,6 +23,7 @@ import {
 } from '../data/seedIntensive';
 import { buildInitialQuestProgress } from '../data/seedQuestMap';
 import { DEFAULT_RPG_STATE } from '../utils/rpgEngine';
+import { detectDefaultMotionEnabled } from '../utils/atmosphere';
 import type {
   AppSettings,
   BackupPayload,
@@ -46,9 +47,16 @@ function parseIsoMs(iso?: string): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
-/** Strips sensitive local credentials before exporting to JSON backup or Private GitHub Gist */
+/** Strips sensitive local credentials & device-specific Eco/Motion prefs before exporting to JSON or Private GitHub Gist */
 export function sanitizeSettingsForExport(settings: AppSettings, exportedAt: string): AppSettings {
-  const { gistToken: _gt, supabaseAnonKey: _sk, ...safe } = settings;
+  const {
+    gistToken: _gt,
+    supabaseAnonKey: _sk,
+    motionEnabled: _me,
+    autoEcoBelow20: _ae,
+    atmosphereMode: _am,
+    ...safe
+  } = settings;
   return {
     ...safe,
     lastBackupAt: exportedAt
@@ -71,7 +79,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tomorrowShift: 'K1',
   todayDayType: 'A',
   lastRolloverDate: getLocalDateString(),
-  gistAutoSync: true
+  gistAutoSync: true,
+  atmosphereMode: 'auto',
+  motionEnabled: detectDefaultMotionEnabled(),
+  autoEcoBelow20: true
 };
 
 export const dataService = {
@@ -376,12 +387,15 @@ export const dataService = {
         this.saveSettings({
           ...DEFAULT_SETTINGS,
           ...payload.settings,
-          // Preserve local device sync credentials on replace
+          // Preserve local device sync credentials & Eco/Motion battery settings on replace
           gistToken: cur.gistToken,
           gistId: cur.gistId,
           gistAutoSync: cur.gistAutoSync,
           supabaseUrl: cur.supabaseUrl,
-          supabaseAnonKey: cur.supabaseAnonKey
+          supabaseAnonKey: cur.supabaseAnonKey,
+          motionEnabled: cur.motionEnabled,
+          autoEcoBelow20: cur.autoEcoBelow20,
+          atmosphereMode: cur.atmosphereMode
         });
       }
       importedCount =
@@ -605,12 +619,15 @@ export const dataService = {
           : {}),
         diagnosticCompleted: cur.diagnosticCompleted || payload.settings.diagnosticCompleted,
         diagnosticScore: Math.max(cur.diagnosticScore ?? 0, payload.settings.diagnosticScore ?? 0) || undefined,
-        // Never overwrite local device auth tokens from remote payload
+        // Never overwrite local device auth tokens or Eco/Motion settings from remote payload
         gistToken: cur.gistToken,
         gistId: cur.gistId,
         gistAutoSync: cur.gistAutoSync,
         supabaseUrl: cur.supabaseUrl,
         supabaseAnonKey: cur.supabaseAnonKey,
+        motionEnabled: cur.motionEnabled,
+        autoEcoBelow20: cur.autoEcoBelow20,
+        atmosphereMode: cur.atmosphereMode,
         lastBackupAt: new Date().toISOString()
       });
     }

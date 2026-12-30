@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
+  BatteryCharging,
   BookMarked,
   CheckCircle2,
   ChevronDown,
@@ -13,11 +14,15 @@ import {
   FileJson,
   FileSpreadsheet,
   Globe,
+  Leaf,
   Lock,
   LogOut,
   Mail,
+  MoonStar,
   ShieldCheck,
   Sparkles,
+  Sun,
+  Sunset,
   Unlock,
   Upload
 } from 'lucide-react';
@@ -35,6 +40,7 @@ import { GistSyncPanel } from '../components/GistSyncPanel';
 import { useApp } from '../context/AppContext';
 import type {
   AcademicPhrase,
+  AtmosphereMode,
   BackupPayload,
   DictationLesson,
   GrammarUnit,
@@ -45,6 +51,7 @@ import type {
 } from '../types/models';
 import { getLocalDateString } from '../utils/shiftEngine';
 import { buildBoldContextSentence } from '../utils/levelGate';
+import { ATMOSPHERE_META } from '../utils/atmosphere';
 
 function parseDelimitedText(text: string): { delimiter: string; rows: string[][] } {
   const lines = text
@@ -198,8 +205,27 @@ const SAMPLE_JSON_TEMPLATES = {
 };
 
 export const LibraryPage: React.FC = () => {
-  const { settings, uiLang, t, setUiLang, gateState, levelGate, updateGateState, updateSettings, setActiveTrack, showToast } =
-    useApp();
+  const {
+    settings,
+    uiLang,
+    t,
+    setUiLang,
+    gateState,
+    levelGate,
+    updateGateState,
+    updateSettings,
+    setActiveTrack,
+    atmosphereMode,
+    resolvedAtmosphere,
+    motionEnabled,
+    ecoModeActive,
+    lowBatteryEco,
+    batteryPct,
+    setAtmosphereMode,
+    toggleMotionEnabled,
+    setAutoEcoBelow20,
+    showToast
+  } = useApp();
 
   const materials = useLiveQuery(() => db.materialSources.toArray(), [], [] as MaterialSource[]);
 
@@ -1129,11 +1155,99 @@ create policy "owner_rw" on public.fluentpath_backups
         </div>
       </section>
 
-      {/* 5. Study Settings, Interface Language, Track Switcher (zh-hsk), and Hidden LevelGate Manual Override */}
+      {/* 5. Appearance, Battery Eco Mode (Device-Local), Language, Track Switcher & Overrides */}
       <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          {t('Cài đặt giao diện, ngôn ngữ & Mở khóa sớm', 'Interface Language, Track Switcher & Overrides')}
+          {t('Giao diện, Pin (Eco Mode), Ngôn ngữ & Mở khóa sớm', 'Appearance, Battery Eco Mode, Language & Overrides')}
+        </div>
+
+        {/* Living Botanical Atmosphere & Battery-Saving Eco Controls (Device-Local ONLY) */}
+        <div className="rounded-2xl bg-subtle/80 border border-line p-4 space-y-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
+                {ecoModeActive ? <BatteryCharging className="w-4 h-4 text-butter-deep dark:text-butter" /> : <Leaf className="w-4 h-4 text-sage" />}
+                {t('Không gian ánh sáng & Chuyển động tiết kiệm pin', 'Living Atmosphere & Battery Eco Mode')}
+              </div>
+              <p className="text-[11px] text-muted mt-0.5">
+                {t(
+                  'Lưu riêng trên thiết bị này (KHÔNG đồng bộ lên Gist) — bạn có thể tắt chuyển động trên Android để tiết kiệm pin trong khi PC vẫn giữ Sống động.',
+                  'Saved locally on this device only (NOT synced to Gist) — run Battery Eco on Android while keeping Living Motion on PC.'
+                )}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleMotionEnabled}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
+                ecoModeActive
+                  ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                  : 'bg-sage-soft border-sage-border text-sage'
+              }`}
+            >
+              {ecoModeActive ? <BatteryCharging className="w-3.5 h-3.5" /> : <Leaf className="w-3.5 h-3.5" />}
+              {ecoModeActive
+                ? t('Tiết kiệm pin (Motion OFF)', 'Battery Eco (Motion OFF)')
+                : t('Sống động (Motion ON)', 'Living Motion (ON)')}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {(
+              [
+                { id: 'auto' as AtmosphereMode, icon: Sparkles },
+                { id: 'morning' as AtmosphereMode, icon: Sun },
+                { id: 'golden' as AtmosphereMode, icon: Sunset },
+                { id: 'night' as AtmosphereMode, icon: MoonStar }
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = atmosphereMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setAtmosphereMode(opt.id)}
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-xs font-display font-bold border transition-colors ${
+                    active
+                      ? 'bg-sage-soft border-sage text-sage'
+                      : 'bg-surface border-line text-muted hover:text-ink'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{uiLang === 'en' ? ATMOSPHERE_META[opt.id].shortEn : ATMOSPHERE_META[opt.id].shortVi}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+            <label className="inline-flex items-center gap-2 cursor-pointer text-ink">
+              <input
+                type="checkbox"
+                checked={settings.autoEcoBelow20 ?? true}
+                onChange={(e) => setAutoEcoBelow20(e.target.checked)}
+                className="accent-[#4E7E63] w-4 h-4"
+              />
+              <span>
+                {t('Tự tắt chuyển động khi pin dưới 20%', 'Auto-disable motion when battery < 20%')}
+                {batteryPct !== null && (
+                  <span className="ml-1.5 text-[11px] font-mono text-muted">({batteryPct}%)</span>
+                )}
+              </span>
+            </label>
+
+            <span className="text-[11px] text-muted">
+              {t('Ánh sáng hiện tại:', 'Active:')}{' '}
+              <strong className="text-ink">
+                {uiLang === 'en' ? ATMOSPHERE_META[resolvedAtmosphere].labelEn : ATMOSPHERE_META[resolvedAtmosphere].labelVi}
+              </strong>
+              {lowBatteryEco && ` · ${t('Đang bảo vệ pin', 'Low-battery Eco')}`}
+              {!motionEnabled && ` · ${t('Tắt blur & lật thẻ tức thì', 'No blur · Instant flip')}`}
+            </span>
+          </div>
         </div>
 
         {/* Full UI Language Selector (keeps Vietnamese translations & explanations intact) */}
