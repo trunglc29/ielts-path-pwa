@@ -24,7 +24,7 @@ interface RecoveryPolishModalProps {
  * Scoring >= 85% restores Active Level at 1.5x speed and polishes all Rusty/Cracked nodes.
  */
 export const RecoveryPolishModal: React.FC<RecoveryPolishModalProps> = ({ onClose }) => {
-  const { settings, todayStr, t, rpgState, memoryShield, polishRustyKnowledge } = useApp();
+  const { settings, todayStr, t, isWarrior, rpgState, memoryShield, polishRustyKnowledge } = useApp();
 
   const vocabCards = useLiveQuery(
     () => db.vocabCards.where('trackId').equals(settings.activeTrack).toArray(),
@@ -133,10 +133,14 @@ export const RecoveryPolishModal: React.FC<RecoveryPolishModalProps> = ({ onClos
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border">
               <Wrench className="w-3 h-3" />
-              {t('Recovery Boost 1.5x · Đánh bóng kiến thức', '1.5x Recovery Boost · Knowledge Polish')}
+              {isWarrior
+                ? t('Recovery Boost 1.5x · Tái chiếm cứ điểm', '1.5x Recovery Boost · Retake Stronghold')
+                : t('Recovery Boost 1.5x · Đánh bóng kiến thức', '1.5x Recovery Boost · Knowledge Polish')}
             </span>
             <h2 className="text-lg font-extrabold text-ink mt-1">
-              {t('Hồi Lv nhanh & Làm sáng ải Rỉ sét', 'Fast Level Recovery & Polish Rusty Nodes')}
+              {isWarrior
+                ? t('Tái chiếm cứ điểm & Hồi Lv nhanh', 'Retake Besieged Strongholds & Fast Recovery')
+                : t('Hồi Lv nhanh & Làm sáng ải Rỉ sét', 'Fast Level Recovery & Polish Rusty Nodes')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
               {t(
@@ -228,10 +232,8 @@ export const RecoveryPolishModal: React.FC<RecoveryPolishModalProps> = ({ onClos
 
             {feedback !== 'idle' && (
               <div
-                className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold border ${
-                  feedback === 'ok'
-                    ? 'bg-sage-soft border-sage-border text-sage'
-                    : 'bg-coral-soft border-coral-border text-coral'
+                className={`rounded-2xl px-3.5 py-2.5 text-xs font-semibold ${
+                  feedback === 'ok' ? 'grade-correct-box' : 'grade-wrong-box'
                 }`}
               >
                 {feedback === 'ok'

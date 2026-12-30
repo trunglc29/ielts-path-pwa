@@ -339,7 +339,7 @@ const AiPromptActionBar: React.FC<{
 /* ---------------- 1. STRICT DICTATION & EXAM LISTENING STUDIO ---------------- */
 
 const DictationStudio: React.FC = () => {
-  const { settings, t, levelGate, markStepCompleted, saveReviewCycle, completeQuestNode, adjustActiveLevel, shiftContext, setWarmupOpen, showToast } = useApp();
+  const { settings, t, zenMode, levelGate, markStepCompleted, saveReviewCycle, completeQuestNode, adjustActiveLevel, shiftContext, setWarmupOpen, showToast } = useApp();
   const allLessons = useLiveQuery(
     () => db.dictationLessons.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -861,7 +861,7 @@ const DictationStudio: React.FC = () => {
                 <span>{t('Băng Cassette · Audio người thật', 'Cassette Deck · Uploaded Native Audio')}</span>
                 <span className="font-mono text-[10px] text-muted">HI-FI · STATIC</span>
               </div>
-              <CassetteWaveformArt className="w-full h-6 opacity-85" />
+              {!zenMode && <CassetteWaveformArt className="w-full h-6 opacity-85" />}
               <audio controls src={customAudioUrl} className="w-full h-9" />
             </div>
           ) : (
@@ -896,7 +896,7 @@ const DictationStudio: React.FC = () => {
                   ))}
                 </div>
               </div>
-              <CassetteWaveformArt className="w-full h-6 opacity-85" />
+              {!zenMode && <CassetteWaveformArt className="w-full h-6 opacity-85" />}
             </div>
           )}
 
@@ -967,12 +967,12 @@ const DictationStudio: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink">
                   <span>
                     {t('Độ chính xác:', 'Accuracy:')}{' '}
-                    <span className={diffResult.accuracy >= 85 ? 'text-sage' : 'text-coral'}>
+                    <span className={diffResult.accuracy >= 85 ? 'grade-correct-text' : 'grade-wrong-text'}>
                       {diffResult.accuracy}%
                     </span>
                   </span>
                   {strictMode && diffResult.strictIssueCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-coral-soft text-coral text-[11px]">
+                    <span className="px-2 py-0.5 rounded-full grade-wrong-box text-[11px]">
                       {diffResult.strictIssueCount}{' '}
                       {t('lỗi Strict (-s/-ed/mạo từ/dấu câu)', 'Strict misses (-s/-ed/articles/punct)')}
                     </span>
@@ -1005,16 +1005,14 @@ const DictationStudio: React.FC = () => {
                         setPickedMeaning('');
                       }
                     }}
-                    className={`px-2 py-0.5 rounded-xl cursor-pointer transition-opacity hover:opacity-80 inline-flex items-center gap-1 ${
-                      tok.status === 'correct'
-                        ? 'bg-sage-soft text-sage-deep dark:text-sage font-semibold'
-                        : 'bg-coral-soft text-coral-deep dark:text-coral font-semibold underline decoration-coral/70'
+                    className={`px-2 py-0.5 rounded-xl cursor-pointer transition-opacity hover:opacity-80 inline-flex items-center gap-1 font-semibold ${
+                      tok.status === 'correct' ? 'grade-correct-chip' : 'grade-wrong-chip'
                     }`}
                     title={tok.strictReason || t('Chạm từ này để lưu kèm cả câu ngữ cảnh vào SRS', 'Tap word to save with full context to SRS')}
                   >
                     <span>{tok.expected}</span>
                     {tok.strictReason && (
-                      <span className="text-[10px] no-underline px-1.5 py-0.2 rounded-full bg-surface/80 text-coral">
+                      <span className="text-[10px] no-underline px-1.5 py-0.2 rounded-full bg-surface/90 grade-wrong-text">
                         {tok.strictReason}
                       </span>
                     )}

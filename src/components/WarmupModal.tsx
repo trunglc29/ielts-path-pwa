@@ -4,6 +4,7 @@ import { Check, Eye, Keyboard, Sparkles, Volume2, X } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from './CozyArt';
+import { WarriorDoneSticker } from './WarriorIllustrations';
 import { speakText } from '../utils/tts';
 import type { ErrorLogItem } from '../types/models';
 
@@ -16,7 +17,7 @@ function normalizeCompare(str: string): string {
 }
 
 export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { settings, t, markStepCompleted, shiftContext, adjustActiveLevel, showToast } = useApp();
+  const { settings, t, isWarrior, markStepCompleted, shiftContext, adjustActiveLevel, showToast } = useApp();
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -139,7 +140,11 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         {!current ? (
           <div className="py-5 text-center space-y-3">
-            <CozyDoneSticker className="w-16 h-16 mx-auto" />
+            {isWarrior ? (
+              <WarriorDoneSticker className="w-16 h-16 mx-auto" />
+            ) : (
+              <CozyDoneSticker className="w-16 h-16 mx-auto" />
+            )}
             <p className="text-sm text-muted max-w-xs mx-auto">
               {t(
                 'Lưu lỗi để nhớ lâu hơn — thêm vài lỗi hay gặp vào Sổ lỗi sai rồi quay lại khởi động nhé.',
@@ -159,10 +164,15 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </span>
                 <span>{t(`Đã ôn ${current.reviewCount} lần`, `Reviewed ${current.reviewCount}×`)}</span>
               </div>
-              <p className="text-base font-semibold text-coral pt-1">
-                {current.tab === 'mistake' || current.tab === 'dictation'
-                  ? `${t('Câu/từ sai', 'Fix this')}: ${current.wrongText}`
-                  : current.wrongText}
+              <p className="text-base font-semibold pt-1">
+                {current.tab === 'mistake' || current.tab === 'dictation' ? (
+                  <>
+                    <span className="text-muted text-xs mr-1.5">{t('Câu/từ sai', 'Fix this')}:</span>
+                    <span className={isWarrior ? 'grade-wrong-strike' : 'text-coral'}>{current.wrongText}</span>
+                  </>
+                ) : (
+                  <span className="text-ink">{current.wrongText}</span>
+                )}
               </p>
               {current.noteVi && !revealed && (
                 <p className="text-xs text-muted">{t('Gợi ý:', 'Hint:')} {current.noteVi}</p>
@@ -196,10 +206,8 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               <div className="space-y-2.5">
                 {feedback !== 'idle' && (
                   <div
-                    className={`rounded-2xl px-3.5 py-2 text-xs font-semibold border ${
-                      feedback === 'correct'
-                        ? 'bg-sage-soft border-sage-border text-sage'
-                        : 'bg-coral-soft border-coral-border text-coral'
+                    className={`rounded-2xl px-3.5 py-2 text-xs font-semibold ${
+                      feedback === 'correct' ? 'grade-correct-box' : 'grade-wrong-box'
                     }`}
                   >
                     {feedback === 'correct'
@@ -207,12 +215,12 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       : t(`Bạn gõ: "${typedAnswer}" — hãy xem kỹ đáp án chuẩn bên dưới.`, `You typed: "${typedAnswer}" — compare carefully below.`)}
                   </div>
                 )}
-                <div className="rounded-2xl bg-sage-soft border border-sage-border p-4 space-y-2">
+                <div className="rounded-2xl grade-correct-box p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-base font-bold text-sage">{current.rightText}</p>
+                    <p className="text-base font-bold grade-correct-text">{current.rightText}</p>
                     <button
                       onClick={() => speakText(current.rightText)}
-                      className="p-2 rounded-full bg-surface border border-sage-border text-sage shrink-0"
+                      className="p-2 rounded-full bg-surface border border-line grade-correct-text shrink-0"
                       aria-label="Listen"
                     >
                       <Volume2 className="w-4 h-4" strokeWidth={2} />

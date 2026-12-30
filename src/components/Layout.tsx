@@ -53,7 +53,8 @@ export const Layout: React.FC = () => {
     setWarmupOpen,
     recoveryOpen,
     setRecoveryOpen,
-    isDarkTheme
+    isDarkTheme,
+    isWarrior
   } = useApp();
   const location = useLocation();
 
@@ -68,11 +69,21 @@ export const Layout: React.FC = () => {
     { to: '/vocab', label: t('Từ vựng SRS', 'SRS Vocab'), short: t('Từ vựng', 'Vocab'), icon: Layers, tone: 'sage' as const },
     { to: '/grammar', label: t('Ngữ pháp', 'Grammar'), short: t('Ngữ pháp', 'Grammar'), icon: BookOpen, tone: 'butter' as const },
     { to: '/practice', label: t('Luyện 4 kỹ năng', '4-Skill Practice'), short: t('4 kỹ năng', '4 Skills'), icon: Headphones, tone: 'blush' as const },
-    { to: '/errors', label: t('Sổ lỗi sai', 'Error Log'), short: t('Sổ lỗi', 'Errors'), icon: AlertCircle, tone: 'coral' as const }
+    {
+      to: '/errors',
+      label: isWarrior ? t('Báo cáo thương vong', 'Casualty Report') : t('Sổ lỗi sai', 'Error Log'),
+      short: isWarrior ? t('Báo lỗi', 'Report') : t('Sổ lỗi', 'Errors'),
+      icon: AlertCircle,
+      tone: 'coral' as const
+    }
   ];
 
   const secondaryNav = [
-    { to: '/map', label: t('Bản đồ Ải (Quest Map)', 'Quest Map'), icon: Compass },
+    {
+      to: '/map',
+      label: isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải (Quest Map)', 'Quest Map'),
+      icon: Compass
+    },
     { to: '/progress', label: t('Lộ trình & Tiến độ', 'Roadmap & Progress'), icon: TrendingUp },
     { to: '/library', label: t('Kho nội dung & Sao lưu', 'Library & Backup'), icon: Database }
   ];
@@ -171,9 +182,13 @@ export const Layout: React.FC = () => {
                 onClick={toggleTheme}
                 className="p-1.5 rounded-xl bg-subtle border border-line text-muted hover:text-ink hover:border-sage transition-colors"
                 title={
-                  isDarkTheme
-                    ? t('Chuyển sang chủ đề Sáng (Sương Mai)', 'Switch to Light Theme (Morning Pine)')
-                    : t('Chuyển sang chủ đề Tối (Rừng Đêm K3)', 'Switch to Dark Theme (Starry Campfire)')
+                  isWarrior
+                    ? isDarkTheme
+                      ? t('Chuyển sang Bản Đồ Da Thuộc (Sáng)', 'Switch to War Parchment (Light)')
+                      : t('Chuyển sang Đêm Chiến Trường (Tối)', 'Switch to Obsidian Crimson (Dark)')
+                    : isDarkTheme
+                      ? t('Chuyển sang chủ đề Sáng (Sương Mai)', 'Switch to Light Theme (Morning Pine)')
+                      : t('Chuyển sang chủ đề Tối (Rừng Đêm K3)', 'Switch to Dark Theme (Starry Campfire)')
                 }
                 aria-label="Toggle theme"
               >
@@ -418,7 +433,7 @@ export const Layout: React.FC = () => {
       {!zenMode && (
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-safe pointer-events-none">
         <nav
-          className="pointer-events-auto max-w-md mx-auto mb-2 rounded-3xl bg-surface border border-line shadow-cozy-float px-1.5 py-1.5"
+          className={`pointer-events-auto max-w-md mx-auto mb-2 ${isWarrior ? 'rounded-2xl' : 'rounded-3xl'} bg-surface border border-line shadow-cozy-float px-1.5 py-1.5`}
           aria-label="Mobile navigation"
         >
           <div className="grid grid-cols-5 gap-0.5">

@@ -26,6 +26,7 @@ import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
 import { LevelTrendChart, RadarStatsChart } from '../components/CozyArt';
 import { BOTANICAL_SPECIES, BotanicalPlantArt, PassportStampArt } from '../components/BotanicalIllustrations';
+import { WARRIOR_ARMORY_ITEMS, WarriorArmoryArt, WaxSealStampArt } from '../components/WarriorIllustrations';
 import {
   commitQuestionBreakdownsToDb,
   QuestionTypeBreakdownPicker,
@@ -87,6 +88,7 @@ export const ProgressPage: React.FC = () => {
     questNodes,
     memoryShield,
     rpgStats,
+    isWarrior,
     setRecoveryOpen,
     updateGateState,
     saveReviewCycle,
@@ -1208,41 +1210,52 @@ export const ProgressPage: React.FC = () => {
         onLockedClick={() => setLockedModalTarget('stage2')}
       />
 
-      {/* 12-Species Illustrated Botanical Garden + Cumulative Hours (500–800h) */}
-      <section className="card p-5 space-y-4 border-sage-border">
+      {/* 12-Species Botanical Garden OR 12-Badge Warrior Armory (100% Shared Weekly Data!) */}
+      <section className={`card p-5 space-y-4 border-sage-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              🌿 {t('Vườn Thực Vật Sưu Tập (12 loài cây)', 'Botanical Garden Collection (12 Species)')}
+              {isWarrior
+                ? t('⚔️ Phòng Quân Công (12 Huy hiệu & Vũ khí)', '⚔️ War Armory (12 Tactical Badges)')
+                : t('🌿 Vườn Thực Vật Sưu Tập (12 loài cây)', '🌿 Botanical Garden Collection (12 Species)')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {t(
-                `Đã trồng ${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} loài · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) sẽ mở thêm 1 loài cây mới.`,
-                `${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} species collected · Every week with ≥4 active days unlocks a new botanical plant.`
-              )}
+              {isWarrior
+                ? t(
+                    `Đã mở khóa ${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} quân công · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) nhận thêm 1 huy hiệu chiến thuật.`,
+                    `${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} badges forged · Every week with ≥4 active days unlocks a new tactical weapon/insignia.`
+                  )
+                : t(
+                    `Đã trồng ${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} loài · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) sẽ mở thêm 1 loài cây mới.`,
+                    `${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} species collected · Every week with ≥4 active days unlocks a new botanical plant.`
+                  )}
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-bold text-sage">
+          <span className="px-3 py-1 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-tactical-num font-bold text-sage">
             {cumulativeHours.totalHours}h / 500–800h
           </span>
         </div>
 
-        {/* 12 Unique Static Botanical Plant Species Grid */}
+        {/* 12 Unique Static SVG Grid (Plants in Botanical / Weapons & Badges in Warrior) */}
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-          {BOTANICAL_SPECIES.map((sp, idx) => {
+          {(isWarrior ? WARRIOR_ARMORY_ITEMS : BOTANICAL_SPECIES).map((item, idx) => {
             const unlocked = idx < unlockedSpeciesCount;
             return (
               <div
-                key={sp.id}
-                className={`rounded-2xl p-2.5 text-center border flex flex-col items-center gap-1 ${
+                key={item.id}
+                className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-2.5 text-center border flex flex-col items-center gap-1 ${
                   unlocked
                     ? 'bg-sage-soft/50 border-sage-border'
                     : 'bg-subtle border-line opacity-75'
                 }`}
               >
-                <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-12 h-12" />
+                {isWarrior ? (
+                  <WarriorArmoryArt itemIndex={idx} unlocked={unlocked} className="w-12 h-12" />
+                ) : (
+                  <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-12 h-12" />
+                )}
                 <div className="text-[11px] font-display font-bold text-ink truncate w-full">
-                  {uiLang === 'en' ? sp.nameEn : sp.nameVi}
+                  {uiLang === 'en' ? item.nameEn : item.nameVi}
                 </div>
                 <div className="text-[10px] text-muted">
                   {unlocked ? t(`Tuần ${idx + 1} ✓`, `Wk ${idx + 1} ✓`) : t(`Tuần ${idx + 1}`, `Wk ${idx + 1}`)}
@@ -1291,22 +1304,30 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Study Passport Stamps (Hộ chiếu Con Dấu bưu điện vintage tĩnh) */}
-      <section className="card paper-letter-sheet p-5 space-y-4 border-blush-border">
+      {/* Study Passport Stamps (Botanical) OR Red Wax Seals (Warrior) — 100% Shared Milestone Data */}
+      <section className={`card paper-letter-sheet p-5 space-y-4 border-blush-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              📮 {t('Hộ chiếu Con Dấu (Study Passport)', 'Study Passport Stamps')}
+              {isWarrior
+                ? t('🔴 Ấn Sáp Niêm Phong (Campaign Wax Seals)', '🔴 Campaign Wax Seals')
+                : t('📮 Hộ chiếu Con Dấu (Study Passport)', '📮 Study Passport Stamps')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {t(
-                'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
-                'Earn static vintage postal stamps for 7 / 14 / 30 / 60-day streaks, Boss clears, and Stage unlocks.'
-              )}
+              {isWarrior
+                ? t(
+                    'Đóng dấu sáp đỏ niêm phong khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc khai mở chiến tuyến mới.',
+                    'Earn static red wax seals for 7 / 14 / 30 / 60-day streaks, Boss clears, and battlefront unlocks.'
+                  )
+                : t(
+                    'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
+                    'Earn static vintage postal stamps for 7 / 14 / 30 / 60-day streaks, Boss clears, and Stage unlocks.'
+                  )}
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-blush-soft border border-blush-border text-xs font-display font-bold text-blush">
-            {passportStamps.filter((s) => s.unlocked).length} / {passportStamps.length} {t('con dấu', 'stamps')}
+            {passportStamps.filter((s) => s.unlocked).length} / {passportStamps.length}{' '}
+            {isWarrior ? t('ấn sáp', 'seals') : t('con dấu', 'stamps')}
           </span>
         </div>
 
@@ -1314,17 +1335,25 @@ export const ProgressPage: React.FC = () => {
           {passportStamps.map((st) => (
             <div
               key={st.id}
-              className={`rounded-2xl p-3 border flex flex-col items-center justify-center gap-1 ${
+              className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-3 border flex flex-col items-center justify-center gap-1 ${
                 st.unlocked ? 'bg-surface border-line' : 'bg-subtle/70 border-dashed border-line'
               }`}
             >
-              <PassportStampArt
-                shape={st.shape}
-                tone={st.tone}
-                label={st.title}
-                sublabel={`${st.subtitle} · ${st.dateLabel}`}
-                earned={st.unlocked}
-              />
+              {isWarrior ? (
+                <WaxSealStampArt
+                  label={st.title}
+                  sublabel={`${st.subtitle} · ${st.dateLabel}`}
+                  earned={st.unlocked}
+                />
+              ) : (
+                <PassportStampArt
+                  shape={st.shape}
+                  tone={st.tone}
+                  label={st.title}
+                  sublabel={`${st.subtitle} · ${st.dateLabel}`}
+                  earned={st.unlocked}
+                />
+              )}
             </div>
           ))}
         </div>

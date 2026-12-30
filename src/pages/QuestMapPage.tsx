@@ -24,6 +24,13 @@ import { LockedGateModal, type LockedTarget } from '../components/LockedGateModa
 import { ScholarAvatarArt } from '../components/CozyArt';
 import { ClearedBloomBadge, QuestMapScenery, RustyWitheredBadge } from '../components/QuestMapScenery';
 import { BambooRoofPortalArt } from '../components/BotanicalIllustrations';
+import {
+  ClearedFlagBadge,
+  RustySiegeBadge,
+  WarriorAvatarArt,
+  WarriorMapScenery
+} from '../components/WarriorIllustrations';
+import { WARRIOR_CHAPTER_META } from '../utils/botanicalThemes';
 import type { QuestNodeDefinition, QuestNodeKind, StageId } from '../types/models';
 
 const KIND_ICON: Record<QuestNodeKind, React.FC<{ className?: string }>> = {
@@ -54,6 +61,8 @@ export const QuestMapPage: React.FC = () => {
     memoryShield,
     weeklyLevelDelta,
     isDarkTheme,
+    isWarrior,
+    zenMode,
     setZenMode,
     setRecoveryOpen
   } = useApp();
@@ -119,12 +128,12 @@ export const QuestMapPage: React.FC = () => {
           </p>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5 flex items-center gap-2">
             <Compass className="w-6 h-6 text-sage" />
-            {t('Bản đồ Ải (Quest Map)', 'Quest Map')}
+            {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải (Quest Map)', 'Quest Map')}
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-extrabold text-sage">
+          <span className="px-3 py-1.5 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-tactical-num font-extrabold text-sage">
             Lv. {rpgState.activeLevel.toFixed(1)}
             <span className="font-normal text-muted ml-1">
               ({t('Đỉnh', 'Peak')} {rpgState.peakLevel.toFixed(1)})
@@ -135,7 +144,7 @@ export const QuestMapPage: React.FC = () => {
 
       {/* 1-tap Recovery Boost banner when Rusty or Active < Peak */}
       {needsRecovery && (
-        <div className="rounded-3xl bg-coral-soft/75 border border-coral-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-cozy">
+        <div className={`${isWarrior ? 'rounded-xl' : 'rounded-3xl'} bg-coral-soft/75 border border-coral-border p-4 flex flex-wrap items-center justify-between gap-3 shadow-cozy`}>
           <div className="flex items-start gap-2.5 min-w-0 flex-1">
             <span className="w-9 h-9 rounded-full bg-surface border border-coral-border text-coral flex items-center justify-center shrink-0">
               <Wrench className="w-4 h-4" />
@@ -143,7 +152,9 @@ export const QuestMapPage: React.FC = () => {
             <div className="text-xs leading-relaxed">
               <div className="font-display font-extrabold text-coral">
                 {memoryShield.rustyCount > 0
-                  ? t(`Có ${memoryShield.rustyCount} ải bị Rỉ sét cần đánh bóng!`, `${memoryShield.rustyCount} Rusty node(s) need polishing!`)
+                  ? isWarrior
+                    ? t(`Có ${memoryShield.rustyCount} cứ điểm đang bị vây cần tái chiếm!`, `${memoryShield.rustyCount} besieged stronghold(s) need retaking!`)
+                    : t(`Có ${memoryShield.rustyCount} ải bị Rỉ sét cần đánh bóng!`, `${memoryShield.rustyCount} Rusty node(s) need polishing!`)
                   : t(`Phong độ đang thấp hơn Đỉnh (Lv.${rpgState.peakLevel.toFixed(1)})`, `Active Level is below Peak (Lv.${rpgState.peakLevel.toFixed(1)})`)}
               </div>
               <p className="text-ink/85 mt-0.5">
@@ -160,7 +171,9 @@ export const QuestMapPage: React.FC = () => {
             className="btn-primary bg-coral border-b-coral-deep text-white text-xs py-2.5 px-4 shrink-0"
           >
             <Zap className="w-3.5 h-3.5" />
-            {t('Đánh bóng (Hồi Lv 1.5x)', 'Polish (1.5x Recovery)')}
+            {isWarrior
+              ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+              : t('Đánh bóng (Hồi Lv 1.5x)', 'Polish (1.5x Recovery)')}
           </button>
         </div>
       )}
@@ -175,13 +188,20 @@ export const QuestMapPage: React.FC = () => {
           const active = selectedChapter === ch.chapter;
           const chClearedCount = questNodes.filter((q) => q.chapter === ch.chapter && q.status === 'cleared').length;
           const chTotal = QUEST_NODES.filter((q) => q.chapter === ch.chapter).length;
+          const chapterLabel = isWarrior
+            ? uiLang === 'en'
+              ? WARRIOR_CHAPTER_META[ch.chapter].nameEn
+              : WARRIOR_CHAPTER_META[ch.chapter].nameVi
+            : uiLang === 'en'
+              ? ch.nameEn
+              : ch.nameVi;
 
           return (
             <button
               key={ch.chapter}
               type="button"
               onClick={() => handleSelectChapter(ch.chapter)}
-              className={`rounded-3xl p-3.5 text-left border transition-all space-y-1.5 ${
+              className={`${isWarrior ? 'rounded-xl' : 'rounded-3xl'} p-3.5 text-left border transition-all space-y-1.5 ${
                 active && unlocked
                   ? 'bg-sage-soft border-sage border-b-2 shadow-cozy'
                   : unlocked
@@ -191,7 +211,7 @@ export const QuestMapPage: React.FC = () => {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className={`text-xs font-display font-extrabold ${active && unlocked ? 'text-sage' : 'text-ink'}`}>
-                  {uiLang === 'en' ? ch.nameEn : ch.nameVi}
+                  {chapterLabel}
                 </span>
                 {!unlocked ? (
                   <Lock className="w-3.5 h-3.5 text-coral shrink-0" />
@@ -216,16 +236,25 @@ export const QuestMapPage: React.FC = () => {
 
       {/* Main 2-Column PC / Single-Column 1-Hand Android Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,310px] gap-5 items-start">
-        {/* Winding Stepping-Stone Trail with Layered Static Botanical Scenery */}
-        <section className="card relative overflow-hidden p-5 sm:p-6 space-y-4">
-          <QuestMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
+        {/* Winding Stepping-Stone Trail with Layered Static Scenery (Hidden in Zen Focus Mode) */}
+        <section className={`card relative overflow-hidden p-5 sm:p-6 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+          {!zenMode &&
+            (isWarrior ? (
+              <WarriorMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
+            ) : (
+              <QuestMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
+            ))}
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
             <div>
               <h2 className="text-sm font-extrabold text-ink">
-                {uiLang === 'en'
-                  ? QUEST_CHAPTERS[selectedChapter - 1].nameEn
-                  : QUEST_CHAPTERS[selectedChapter - 1].nameVi}
+                {isWarrior
+                  ? uiLang === 'en'
+                    ? WARRIOR_CHAPTER_META[selectedChapter].nameEn
+                    : WARRIOR_CHAPTER_META[selectedChapter].nameVi
+                  : uiLang === 'en'
+                    ? QUEST_CHAPTERS[selectedChapter - 1].nameEn
+                    : QUEST_CHAPTERS[selectedChapter - 1].nameVi}
               </h2>
               <p className="text-xs text-muted mt-0.5">
                 {uiLang === 'en'
@@ -244,7 +273,7 @@ export const QuestMapPage: React.FC = () => {
               const Icon = KIND_ICON[def.kind];
               const xOffset = offsets[idx % offsets.length];
 
-              // Visual states: Cleared (Sage), Rusty (Sage+Coral), Active (Blush/Butter), Boss (Coral Crown), Locked (Muted)
+              // Visual states: Cleared (Sage), Rusty (Coral Siege), Active (Blush/Butter), Boss (Fortress Gate in Warrior / Coral Crown), Locked (Muted)
               const circleCls =
                 status === 'rusty'
                   ? 'bg-coral-soft border-coral text-coral ring-4 ring-coral-soft/70'
@@ -252,10 +281,14 @@ export const QuestMapPage: React.FC = () => {
                     ? 'bg-sage text-white border-sage-deep'
                     : status === 'active'
                       ? def.isBoss
-                        ? 'bg-coral text-white border-coral-deep ring-4 ring-coral-soft'
+                        ? isWarrior
+                          ? 'bg-sage text-white border-butter ring-4 ring-sage-soft'
+                          : 'bg-coral text-white border-coral-deep ring-4 ring-coral-soft'
                         : 'bg-blush text-white border-blush-deep ring-4 ring-butter-soft'
                       : def.isBoss
-                        ? 'bg-coral-soft/50 border-coral-border text-coral/70'
+                        ? isWarrior
+                          ? 'bg-sage-soft border-sage text-sage'
+                          : 'bg-coral-soft/50 border-coral-border text-coral/70'
                         : 'bg-subtle border-line text-muted';
 
               return (
@@ -273,20 +306,33 @@ export const QuestMapPage: React.FC = () => {
                   )}
 
                   <div className="relative flex items-center gap-3">
-                    {/* Live Scholar Avatar perched beside Active Node */}
-                    {status === 'active' && (
-                      <ScholarAvatarArt
-                        level={rpgState.activeLevel}
-                        mood={avatarMood}
-                        className="w-12 h-12 shrink-0 -ml-14 sm:-ml-16 drop-shadow-sm"
-                      />
-                    )}
+                    {/* Live Avatar perched beside Active Node */}
+                    {status === 'active' &&
+                      (isWarrior ? (
+                        <WarriorAvatarArt
+                          level={rpgState.activeLevel}
+                          mood={avatarMood}
+                          className="w-12 h-12 shrink-0 -ml-14 sm:-ml-16 drop-shadow-sm"
+                        />
+                      ) : (
+                        <ScholarAvatarArt
+                          level={rpgState.activeLevel}
+                          mood={avatarMood}
+                          className="w-12 h-12 shrink-0 -ml-14 sm:-ml-16 drop-shadow-sm"
+                        />
+                      ))}
 
                     <button
                       type="button"
                       onClick={() => setSelectedNodeId(def.id)}
-                      className={`relative rounded-full border-2 border-b-4 flex flex-col items-center justify-center transition-all active:scale-95 ${
-                        def.isBoss ? 'w-[74px] h-[74px]' : 'w-16 h-16'
+                      className={`relative ${
+                        isWarrior && def.isBoss
+                          ? 'rounded-2xl border-2 border-b-4'
+                          : isWarrior
+                            ? 'rounded-2xl border-2 border-b-4'
+                            : 'rounded-full border-2 border-b-4'
+                      } flex flex-col items-center justify-center transition-all active:scale-95 ${
+                        def.isBoss ? 'w-[76px] h-[76px]' : 'w-16 h-16'
                       } ${circleCls} ${isSelected ? 'scale-105 shadow-cozy-float' : 'shadow-cozy'}`}
                       aria-label={uiLang === 'en' ? def.titleEn : def.titleVi}
                     >
@@ -295,21 +341,21 @@ export const QuestMapPage: React.FC = () => {
                       ) : (
                         <Icon className={def.isBoss ? 'w-6 h-6' : 'w-5 h-5'} />
                       )}
-                      <span className="text-[10px] font-display font-extrabold leading-none mt-0.5">
+                      <span className="text-[10px] font-display font-tactical-num font-extrabold leading-none mt-0.5">
                         {def.isBoss ? 'BOSS' : `Lv.${def.levelNumber}`}
                       </span>
 
-                      {/* Cleared blooming flower badge */}
+                      {/* Cleared badge: Crimson/Brass Flag (Warrior) or Blooming Flower (Botanical) */}
                       {status === 'cleared' && !prog?.crackedStar && (
                         <span className="absolute -top-2 -right-2">
-                          <ClearedBloomBadge />
+                          {isWarrior ? <ClearedFlagBadge /> : <ClearedBloomBadge />}
                         </span>
                       )}
 
-                      {/* Rusty withered leaf badge */}
+                      {/* Rusty / Besieged badge: Cracked Shield (Warrior) or Withered Leaf (Botanical) */}
                       {status === 'rusty' && (
                         <span className="absolute -top-2 -right-2">
-                          <RustyWitheredBadge />
+                          {isWarrior ? <RustySiegeBadge /> : <RustyWitheredBadge />}
                         </span>
                       )}
 
@@ -431,7 +477,9 @@ export const QuestMapPage: React.FC = () => {
               className="btn-primary bg-coral border-b-coral-deep text-white w-full py-3 text-xs"
             >
               <Wrench className="w-4 h-4" />
-              {t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Node (1.5x Lv)')}
+              {isWarrior
+                ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Node (1.5x Lv)')}
             </button>
           ) : (
             <button
@@ -439,7 +487,11 @@ export const QuestMapPage: React.FC = () => {
               onClick={() => enterNodeInZenFocus(selectedDef)}
               className="btn-primary w-full py-3 text-xs"
             >
-              <span>{t('Vào ải ngay (bật Zen Focus)', 'Enter Node (Zen Focus)')}</span>
+              <span>
+                {isWarrior
+                  ? t(`Xuất kích Ải Lv. ${selectedDef.levelNumber} (Zen Focus)`, `Deploy Lv. ${selectedDef.levelNumber} (Zen Focus)`)
+                  : t('Vào ải ngay (bật Zen Focus)', 'Enter Node (Zen Focus)')}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           )}

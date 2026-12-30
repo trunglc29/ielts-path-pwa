@@ -7,6 +7,7 @@ export type DayType = 'A' | 'B';
 export type IntensityMode = 'fast-track' | 'standard';
 
 export type ThemeMode = 'light' | 'dark';
+export type SkinMode = 'botanical' | 'warrior';
 export type ResolvedBotanicalTheme =
   | 'morning-pine'
   | 'golden-meadow'
@@ -15,6 +16,8 @@ export type ResolvedBotanicalTheme =
   | 'starry-campfire'
   | 'midnight-ink';
 export type BotanicalThemeId = 'auto' | ResolvedBotanicalTheme;
+export type ResolvedWarriorTheme = 'obsidian-crimson' | 'war-parchment';
+export type WarriorThemeId = 'auto' | ResolvedWarriorTheme;
 export type AtmosphereMode = 'auto' | 'morning' | 'golden' | 'night';
 export type ResolvedAtmosphere = 'morning' | 'golden' | 'night';
 
@@ -461,8 +464,10 @@ export interface AppSettings {
   gistAutoSync?: boolean;
   lastGistSyncAt?: string;
   settingsUpdatedAt?: string;
-  // Illustrated Botanical Stationery (Device-local ONLY — never synced to GitHub Gist!)
+  // Dual-Skin Switcher (Device-local ONLY — never synced to GitHub Gist!)
+  skinMode?: SkinMode;
   botanicalTheme?: BotanicalThemeId;
+  warriorTheme?: WarriorThemeId;
   atmosphereMode?: AtmosphereMode;
   motionEnabled?: boolean;
   autoEcoBelow20?: boolean;

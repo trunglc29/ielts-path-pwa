@@ -1,4 +1,12 @@
-import type { BotanicalThemeId, ResolvedBotanicalTheme, ShiftCode, ThemeMode } from '../types/models';
+import type {
+  BotanicalThemeId,
+  ResolvedBotanicalTheme,
+  ResolvedWarriorTheme,
+  ShiftCode,
+  StageId,
+  ThemeMode,
+  WarriorThemeId
+} from '../types/models';
 
 export interface BotanicalThemeMeta {
   id: ResolvedBotanicalTheme;
@@ -10,6 +18,105 @@ export interface BotanicalThemeMeta {
   themeColor: string;
   swatches: [string, string, string]; // [paper, primary, secondary]
 }
+
+export interface WarriorThemeMeta {
+  id: ResolvedWarriorTheme;
+  nameVi: string;
+  nameEn: string;
+  shortVi: string;
+  shortEn: string;
+  isDark: boolean;
+  themeColor: string;
+  swatches: [string, string, string]; // [bg, crimson, brass]
+}
+
+export const WARRIOR_THEMES: WarriorThemeMeta[] = [
+  {
+    id: 'obsidian-crimson',
+    nameVi: 'Đêm Chiến Trường (Obsidian Crimson)',
+    nameEn: 'Obsidian Crimson (Dark)',
+    shortVi: 'Đêm Chiến',
+    shortEn: 'Obsidian',
+    isDark: true,
+    themeColor: '#121012',
+    swatches: ['#121012', '#C43E3E', '#D4A154']
+  },
+  {
+    id: 'war-parchment',
+    nameVi: 'Bản Đồ Da Thuộc (War Parchment)',
+    nameEn: 'War Parchment (Light)',
+    shortVi: 'Da Thuộc',
+    shortEn: 'Parchment',
+    isDark: false,
+    themeColor: '#A83232',
+    swatches: ['#F5EFE6', '#A83232', '#B3813B']
+  }
+];
+
+export const WARRIOR_THEME_MAP: Record<ResolvedWarriorTheme, WarriorThemeMeta> =
+  WARRIOR_THEMES.reduce((acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  }, {} as Record<ResolvedWarriorTheme, WarriorThemeMeta>);
+
+export function resolveWarriorTheme(params: {
+  selected: WarriorThemeId;
+  effectiveShift: ShiftCode;
+}): ResolvedWarriorTheme {
+  const { selected, effectiveShift } = params;
+  if (selected !== 'auto' && selected in WARRIOR_THEME_MAP) {
+    return selected;
+  }
+  // Auto by shift: daytime K1 & OFF -> War Parchment, evening/night K2 & K3 -> Obsidian Crimson
+  if (effectiveShift === 'K1' || effectiveShift === 'OFF') {
+    return 'war-parchment';
+  }
+  return 'obsidian-crimson';
+}
+
+export interface WarriorAvatarTier {
+  tier: 1 | 2 | 3 | 4;
+  titleVi: string;
+  titleEn: string;
+  rangeLabel: string;
+}
+
+export function getWarriorAvatarTier(activeLevel: number): WarriorAvatarTier {
+  if (activeLevel >= 121) {
+    return { tier: 4, titleVi: 'Thống Soái 7.5', titleEn: 'Band 7.5 Warlord', rangeLabel: 'Lv. 121+' };
+  }
+  if (activeLevel >= 61) {
+    return { tier: 3, titleVi: 'Kỵ Sĩ Pháo Đài', titleEn: 'Citadel Knight', rangeLabel: 'Lv. 61–120' };
+  }
+  if (activeLevel >= 21) {
+    return { tier: 2, titleVi: 'Trinh Sát Tiền Tuyến', titleEn: 'Frontline Scout', rangeLabel: 'Lv. 21–60' };
+  }
+  return { tier: 1, titleVi: 'Tân Binh Bút Sắt', titleEn: 'Iron-Pen Recruit', rangeLabel: 'Lv. 1–20' };
+}
+
+export const WARRIOR_CHAPTER_META: Record<
+  StageId,
+  { nameVi: string; nameEn: string; shortVi: string; shortEn: string }
+> = {
+  1: {
+    nameVi: 'Chiến Tuyến 1 — Nền Tảng',
+    nameEn: 'Frontline 1 — Foundation',
+    shortVi: 'Chiến Tuyến 1 · A2 → B1',
+    shortEn: 'Frontline 1 · A2 → B1'
+  },
+  2: {
+    nameVi: 'Pháo Đài 6.0',
+    nameEn: 'Fortress 6.0',
+    shortVi: 'Pháo Đài 6.0 · B1 → 6.0',
+    shortEn: 'Fortress 6.0 · B1 → 6.0'
+  },
+  3: {
+    nameVi: 'Đỉnh Vinh Quang 7.5',
+    nameEn: 'Summit of Glory 7.5',
+    shortVi: 'Đỉnh Vinh Quang · 6.0 → 7.5+',
+    shortEn: 'Summit of Glory · 6.0 → 7.5+'
+  }
+};
 
 export const BOTANICAL_THEMES: BotanicalThemeMeta[] = [
   {

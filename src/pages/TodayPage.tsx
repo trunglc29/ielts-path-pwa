@@ -33,11 +33,23 @@ import {
   SproutProgressArt
 } from '../components/CozyArt';
 import { ShiftPostcardBanner } from '../components/BotanicalIllustrations';
+import {
+  SkinModeToggle,
+  VanguardStandardArt,
+  WarriorAvatarArt,
+  WarriorCampfireArt,
+  WarriorShiftBanner
+} from '../components/WarriorIllustrations';
 import { formatStudyDate } from '../i18n/translations';
 import type { ShiftCode } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 import { getScholarAvatarTier } from '../utils/rpgEngine';
-import { BOTANICAL_THEMES } from '../utils/botanicalThemes';
+import {
+  BOTANICAL_THEMES,
+  getWarriorAvatarTier,
+  WARRIOR_CHAPTER_META,
+  WARRIOR_THEMES
+} from '../utils/botanicalThemes';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
 
@@ -61,9 +73,14 @@ export const TodayPage: React.FC = () => {
     rpgStats,
     campfireShieldActive,
     inactivityNotice,
+    skinMode,
+    isWarrior,
+    setSkinMode,
     botanicalTheme,
+    warriorTheme,
     zenMode,
     setBotanicalTheme,
+    setWarriorTheme,
     setTodayShift,
     setTomorrowShift,
     setTodayDayType,
@@ -109,7 +126,9 @@ export const TodayPage: React.FC = () => {
   const currentDayType = todayRecord?.dayType ?? settings.todayDayType;
   const isFastTrack = shiftContext.intensityMode === 'fast-track';
 
-  const avatarTier = getScholarAvatarTier(rpgState.activeLevel);
+  const avatarTier = isWarrior
+    ? getWarriorAvatarTier(rpgState.activeLevel)
+    : getScholarAvatarTier(rpgState.activeLevel);
   const needsRecovery = rpgState.activeLevel < rpgState.peakLevel || memoryShield.rustyCount > 0;
   const avatarMood =
     memoryShield.hp < 50 || needsRecovery
@@ -121,7 +140,12 @@ export const TodayPage: React.FC = () => {
   const handleToggleStep = async (stepId: string, minutes: number) => {
     const wasDone = completedIds.includes(stepId);
     if (!wasDone && completedStepsCount + 1 < totalSteps) {
-      showToast(t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'), 'sage');
+      showToast(
+        isWarrior
+          ? t('⚔️ Chiếm lĩnh thành công! Tiến sang chặng tiếp theo.', '⚔️ Sector secured! Advance to the next step.')
+          : t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'),
+        'sage'
+      );
     }
     await toggleStepCompleted(stepId, minutes);
   };
@@ -143,7 +167,7 @@ export const TodayPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header row with Streak + Cumulative Hours + Zen Focus */}
+      {/* Header row with Dual-Skin Switcher + Streak + Cumulative Hours + Zen Focus */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -153,19 +177,32 @@ export const TodayPage: React.FC = () => {
               onClick={() => navigate('/map')}
               className="text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border hover:opacity-90"
             >
-              {levelGate.highestUnlockedStage === 1
-                ? t('Chương 1 · A2 → B1', 'Ch.1 · A2 → B1')
-                : levelGate.highestUnlockedStage === 2
-                  ? t('Chương 2 · B1 → 6.0', 'Ch.2 · B1 → 6.0')
-                  : t('Chương 3 · 6.0 → 7.5+', 'Ch.3 · 6.0 → 7.5+')}
+              {isWarrior
+                ? uiLang === 'en'
+                  ? WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortEn
+                  : WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortVi
+                : levelGate.highestUnlockedStage === 1
+                  ? t('Chương 1 · A2 → B1', 'Ch.1 · A2 → B1')
+                  : levelGate.highestUnlockedStage === 2
+                    ? t('Chương 2 · B1 → 6.0', 'Ch.2 · B1 → 6.0')
+                    : t('Chương 3 · 6.0 → 7.5+', 'Ch.3 · 6.0 → 7.5+')}
             </button>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">
-            {isK3 ? t('Lửa trại ca đêm K3', 'K3 Campfire Night') : t('Hôm nay', 'Today')}
+            {isK3
+              ? isWarrior
+                ? t('Doanh trại dưỡng quân · Ca K3', 'Night Garrison · Shift K3')
+                : t('Lửa trại ca đêm K3', 'K3 Campfire Night')
+              : isWarrior
+                ? t('Sở Chỉ Huy Hôm Nay', 'Today Command')
+                : t('Hôm nay', 'Today')}
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {/* 1-Tap Dual-Skin Switcher right at top corner of Dashboard */}
+          <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} compact />
+
           <button
             type="button"
             onClick={() => navigate('/progress')}
@@ -191,72 +228,134 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Compact 6-Theme Illustrated Botanical Picker Strip (100% Static, Device-Local) */}
+      {/* Compact Theme Picker Strip (6 Botanical Themes OR 2 Crimson Vanguard Palettes — 100% Static, Device-Local) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
-          <button
-            type="button"
-            onClick={() => setBotanicalTheme('auto')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-              botanicalTheme === 'auto'
-                ? 'bg-sage-soft text-sage border border-sage-border'
-                : 'text-muted hover:text-ink border border-transparent'
-            }`}
-            title={t('Tự đổi chủ đề theo ca K1 / K2 / K3 / Nghỉ', 'Auto-switch theme by shift K1/K2/K3/Off')}
-          >
-            <Palette className="w-3 h-3 shrink-0" />
-            <span>{t('Tự động', 'Auto')}</span>
-          </button>
+        {isWarrior ? (
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface border border-line p-1 shadow-cozy">
+            <button
+              type="button"
+              onClick={() => setWarriorTheme('auto')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                warriorTheme === 'auto'
+                  ? 'bg-sage-soft text-sage border border-sage-border'
+                  : 'text-muted hover:text-ink border border-transparent'
+              }`}
+              title={t('Tự đổi theo ca: K1/Nghỉ Da Thuộc · K2/K3 Đêm Chiến Trường', 'Auto by shift: K1/Off Parchment · K2/K3 Obsidian')}
+            >
+              <Palette className="w-3 h-3 shrink-0" />
+              <span>{t('Tự động', 'Auto')}</span>
+            </button>
 
-          {BOTANICAL_THEMES.map((th) => {
-            const active = botanicalTheme === th.id;
-            return (
-              <button
-                key={th.id}
-                type="button"
-                onClick={() => setBotanicalTheme(th.id)}
-                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-                  active
-                    ? 'bg-sage-soft text-sage border border-sage-border'
-                    : 'text-muted hover:text-ink border border-transparent'
-                }`}
-                title={uiLang === 'en' ? th.nameEn : th.nameVi}
-              >
-                <span
-                  className="w-3 h-3 rounded-full border border-line shrink-0"
-                  style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
-                />
-                <span className="hidden sm:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
-              </button>
-            );
-          })}
-        </div>
+            {WARRIOR_THEMES.map((th) => {
+              const active = warriorTheme === th.id;
+              return (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => setWarriorTheme(th.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                    active
+                      ? 'bg-sage-soft text-sage border border-sage-border'
+                      : 'text-muted hover:text-ink border border-transparent'
+                  }`}
+                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full border border-line shrink-0"
+                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
+                  />
+                  <span>{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
+            <button
+              type="button"
+              onClick={() => setBotanicalTheme('auto')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                botanicalTheme === 'auto'
+                  ? 'bg-sage-soft text-sage border border-sage-border'
+                  : 'text-muted hover:text-ink border border-transparent'
+              }`}
+              title={t('Tự đổi chủ đề theo ca K1 / K2 / K3 / Nghỉ', 'Auto-switch theme by shift K1/K2/K3/Off')}
+            >
+              <Palette className="w-3 h-3 shrink-0" />
+              <span>{t('Tự động', 'Auto')}</span>
+            </button>
+
+            {BOTANICAL_THEMES.map((th) => {
+              const active = botanicalTheme === th.id;
+              return (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => setBotanicalTheme(th.id)}
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                    active
+                      ? 'bg-sage-soft text-sage border border-sage-border'
+                      : 'text-muted hover:text-ink border border-transparent'
+                  }`}
+                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full border border-line shrink-0"
+                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
+                  />
+                  <span className="hidden sm:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <span className="text-[10px] font-display font-bold px-2.5 py-1 rounded-full bg-subtle border border-line text-muted">
           {t('100% Tĩnh · Siêu tiết kiệm pin', '100% Static · Ultra-Low Battery')}
         </span>
       </div>
 
-      {/* Layered Static Shift Postcard Banner (Hidden automatically in Zen Focus Mode) */}
+      {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}
       {!zenMode && (
-        <ShiftPostcardBanner
-          shift={shiftContext.effectiveShift}
-          badge={
-            shiftContext.effectiveShift === 'OFF'
-              ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
-              : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-          }
-          title={
-            shiftContext.effectiveShift === 'K1'
-              ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
-              : shiftContext.effectiveShift === 'K2'
-                ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
-                : shiftContext.effectiveShift === 'K3'
-                  ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
-                  : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
-          }
-          subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-        />
+        isWarrior ? (
+          <WarriorShiftBanner
+            shift={shiftContext.effectiveShift}
+            badge={
+              shiftContext.effectiveShift === 'OFF'
+                ? t('Ngày Nghỉ · Boss Raid Tuần', 'Day Off · Weekly Boss Raid')
+                : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+            }
+            title={
+              shiftContext.effectiveShift === 'K1'
+                ? t('Quân kỳ trên pháo đài đón bình minh', 'Crimson banner over the dawn fortress')
+                : shiftContext.effectiveShift === 'K2'
+                  ? t('Pháo đài hoàng hôn — giữ vững nhịp tiến quân', 'Crimson dusk bastion — hold the advance')
+                  : shiftContext.effectiveShift === 'K3'
+                    ? t('Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên', 'Night garrison — review due cards to hold the Shield')
+                    : t('Cổng thành Boss sẵn sàng cho trận Boss Raid Tuần', 'Boss Gate open — ready for Weekly Boss Raid')
+            }
+            subtitle={`${t('Khung xuất kích:', 'Target window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+          />
+        ) : (
+          <ShiftPostcardBanner
+            shift={shiftContext.effectiveShift}
+            badge={
+              shiftContext.effectiveShift === 'OFF'
+                ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
+                : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+            }
+            title={
+              shiftContext.effectiveShift === 'K1'
+                ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
+                : shiftContext.effectiveShift === 'K2'
+                  ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
+                  : shiftContext.effectiveShift === 'K3'
+                    ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
+                    : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
+            }
+            subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+          />
+        )
       )}
 
       {/* Inactivity Warning / Decay Notice Banner */}
@@ -292,9 +391,9 @@ export const TodayPage: React.FC = () => {
         </div>
       )}
 
-      {/* COZY RPG DYNAMIC MASTERY HERO CARD (Active Level + Peak Level + HP + 5 Stats + 1-Tap Action) */}
+      {/* COZY RPG / CRIMSON VANGUARD DYNAMIC MASTERY HERO CARD */}
       <section
-        className={`card relative overflow-hidden p-5 space-y-4 ${
+        className={`card relative overflow-hidden p-5 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''} ${
           needsRecovery
             ? 'border-coral-border'
             : isK3
@@ -310,14 +409,18 @@ export const TodayPage: React.FC = () => {
             type="button"
             onClick={() => navigate('/map')}
             className="shrink-0 transition-transform active:scale-95"
-            title={t('Mở Bản đồ Ải', 'Open Quest Map')}
+            title={isWarrior ? t('Mở Bản đồ Chiến dịch', 'Open Campaign Map') : t('Mở Bản đồ Ải', 'Open Quest Map')}
           >
-            <ScholarAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[72px] h-[72px]" />
+            {isWarrior ? (
+              <WarriorAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[72px] h-[72px]" />
+            ) : (
+              <ScholarAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[72px] h-[72px]" />
+            )}
           </button>
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-ink leading-none">
+              <span className="font-display font-tactical-num font-extrabold text-2xl sm:text-3xl tracking-tight text-ink leading-none">
                 Lv. {rpgState.activeLevel.toFixed(1)}
               </span>
 
@@ -373,21 +476,35 @@ export const TodayPage: React.FC = () => {
               )}
             </div>
 
-            {/* Memory Shield (HP Kiến thức) Bar */}
+            {/* Memory Shield / Armor Bar */}
             <div className="space-y-1 pt-0.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-display font-bold text-ink inline-flex items-center gap-1">
-                  <Shield className={`w-3.5 h-3.5 ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`} />
-                  {t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
+                  {isWarrior && (memoryShield.hp < 50 || needsRecovery) ? (
+                    <ShieldAlert className="w-3.5 h-3.5 text-coral" />
+                  ) : (
+                    <Shield className={`w-3.5 h-3.5 ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`} />
+                  )}
+                  {isWarrior
+                    ? t('Giáp Phòng Thủ (Armor / Shield)', 'Armor / Shield')
+                    : t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
                 </span>
-                <span className={`font-display font-extrabold ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`}>
+                <span className={`font-display font-tactical-num font-extrabold ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`}>
                   {memoryShield.hp}%
-                  {memoryShield.rustyCount > 0 ? ` · ${memoryShield.rustyCount} ${t('rỉ sét', 'rusty')}` : ''}
+                  {memoryShield.rustyCount > 0
+                    ? ` · ${memoryShield.rustyCount} ${isWarrior ? t('bị vây', 'besieged') : t('rỉ sét', 'rusty')}`
+                    : ''}
                 </span>
               </div>
               <div className="h-2.5 rounded-full bg-subtle overflow-hidden">
                 <div
-                  className={memoryShield.hp < 50 ? 'h-full rounded-full bg-coral transition-all' : 'progress-fill-sage'}
+                  className={
+                    memoryShield.hp < 50
+                      ? 'h-full rounded-full bg-coral transition-all'
+                      : isWarrior
+                        ? 'progress-fill-armor'
+                        : 'progress-fill-sage'
+                  }
                   style={{ width: `${memoryShield.hp}%` }}
                 />
               </div>
@@ -410,11 +527,11 @@ export const TodayPage: React.FC = () => {
               key={st.code}
               type="button"
               onClick={() => navigate('/progress')}
-              className={`rounded-2xl border py-1.5 px-1 text-center transition-transform active:scale-95 ${st.cls}`}
+              className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} border py-1.5 px-1 text-center transition-transform active:scale-95 ${st.cls}`}
               title={t('Xem biểu đồ Radar 5 chỉ số trong Tiến độ', 'View 5-stat Radar in Progress')}
             >
               <div className="text-[10px] font-display font-bold opacity-85">{st.code}</div>
-              <div className="text-xs font-display font-extrabold leading-tight">{st.val}</div>
+              <div className="text-xs font-display font-tactical-num font-extrabold leading-tight">{st.val}</div>
             </button>
           ))}
         </div>
@@ -428,7 +545,11 @@ export const TodayPage: React.FC = () => {
               className="btn-primary bg-coral border-b-coral-deep text-white py-3 px-5 text-sm flex-1 sm:flex-none"
             >
               <Wrench className="w-4 h-4" />
-              <span>{t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}</span>
+              <span>
+                {isWarrior
+                  ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                  : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}
+              </span>
             </button>
           ) : (
             <button
@@ -437,10 +558,12 @@ export const TodayPage: React.FC = () => {
               className="btn-primary py-3 px-5 text-sm flex-1 sm:flex-none"
             >
               <span>
-                {t(
-                  `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
-                  `Conquer Lv. ${activeQuestDef.levelNumber}`
-                )}
+                {isWarrior
+                  ? t(`Xuất kích Ải Lv. ${activeQuestDef.levelNumber}`, `Deploy Lv. ${activeQuestDef.levelNumber}`)
+                  : t(
+                      `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
+                      `Conquer Lv. ${activeQuestDef.levelNumber}`
+                    )}
               </span>
               <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
             </button>
@@ -452,7 +575,7 @@ export const TodayPage: React.FC = () => {
             className="btn-secondary py-3 px-3.5 text-xs border-sage-border text-sage bg-sage-soft/55"
           >
             <Compass className="w-4 h-4" />
-            {t('Bản đồ Ải', 'Quest Map')}
+            {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải', 'Quest Map')}
           </button>
 
           <button
@@ -464,28 +587,34 @@ export const TodayPage: React.FC = () => {
             className="btn-secondary py-3 px-3.5 text-xs border-blush-border text-blush bg-blush-soft/75 hover:bg-blush-soft"
           >
             <Sparkles className="w-4 h-4" strokeWidth={2} />
-            {t(`Sổ lỗi (${errorCount})`, `Errors (${errorCount})`)}
+            {isWarrior ? t(`Báo cáo lỗi (${errorCount})`, `Report (${errorCount})`) : t(`Sổ lỗi (${errorCount})`, `Errors (${errorCount})`)}
           </button>
         </div>
 
-        {/* Today's Sprout Progress + 3 Quick Situational Pills */}
+        {/* Today's Progress Art + 3 Quick Situational Pills */}
         <div className="pt-2 border-t border-line space-y-3">
           <div className="flex items-center gap-3">
-            <SproutProgressArt percent={progressPct} className="w-11 h-11 shrink-0" />
+            {isWarrior ? (
+              <VanguardStandardArt percent={progressPct} className="w-11 h-11 shrink-0" />
+            ) : (
+              <SproutProgressArt percent={progressPct} className="w-11 h-11 shrink-0" />
+            )}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink truncate">
                   {isAllDone
-                    ? t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
+                    ? isWarrior
+                      ? t('Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã xong.', 'Mission accomplished! All sectors secured.')
+                      : t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
                     : nextStep?.title}
                 </span>
-                <span className="font-display font-extrabold text-sage shrink-0 ml-2">
+                <span className="font-display font-tactical-num font-extrabold text-sage shrink-0 ml-2">
                   {completedStepsCount}/{totalSteps} ({progressPct}%)
                 </span>
               </div>
               <div className="progress-track">
                 <div
-                  className={isK3 ? 'progress-fill-blush' : 'progress-fill-sage'}
+                  className={isK3 ? 'progress-fill-blush' : isWarrior ? 'progress-fill-armor' : 'progress-fill-sage'}
                   style={{ width: `${Math.max(progressPct > 0 ? 8 : 0, progressPct)}%` }}
                 />
               </div>
@@ -539,7 +668,9 @@ export const TodayPage: React.FC = () => {
               <span className="w-6 h-6 rounded-full bg-coral-soft text-coral flex items-center justify-center">
                 <AlertCircle className="w-3.5 h-3.5" strokeWidth={2} />
               </span>
-              <div className="text-[11px] text-muted">{t('Sổ lỗi sai', 'Error Log')}</div>
+              <div className="text-[11px] text-muted">
+                {isWarrior ? t('Báo cáo thương vong', 'Casualty Report') : t('Sổ lỗi sai', 'Error Log')}
+              </div>
               <div className="text-xs font-display font-extrabold text-blush">
                 {errorCount} {t('mục', 'items')}
               </div>
@@ -548,14 +679,20 @@ export const TodayPage: React.FC = () => {
         </div>
       </section>
 
-      {/* K3 Campfire Mode Dedicated Cozy Night Banner (100% Static) */}
+      {/* K3 Campfire / Night Garrison Banner (100% Static) */}
       {isK3 && (
         <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
-          <CampfireNightArt className="w-14 h-14 shrink-0" />
+          {isWarrior ? (
+            <WarriorCampfireArt className="w-14 h-14 shrink-0" />
+          ) : (
+            <CampfireNightArt className="w-14 h-14 shrink-0" />
+          )}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-display font-extrabold text-coral">
-                🔥 {t('Campfire Mode · Ca đêm K3 (23:30–07:30)', 'Campfire Mode · Night Shift K3')}
+                {isWarrior
+                  ? t('🛡️ Đóng trại dưỡng quân · Ca đêm K3 (23:30–07:30)', '🛡️ Night Garrison · Shift K3 (23:30–07:30)')
+                  : t('🔥 Campfire Mode · Ca đêm K3 (23:30–07:30)', '🔥 Campfire Mode · Night Shift K3')}
               </span>
               <span
                 className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
@@ -570,10 +707,15 @@ export const TodayPage: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-ink/85 leading-relaxed">
-              {t(
-                'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
-                'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
-              )}
+              {isWarrior
+                ? t(
+                    'Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên chống tụt cấp. Nghỉ ngơi đủ sức cho trận ngày mai!',
+                    'Hold the night camp — review due cards only to keep your Shield intact. Rest up for tomorrow!'
+                  )
+                : t(
+                    'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
+                    'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
+                  )}
             </p>
           </div>
         </section>

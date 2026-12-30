@@ -5,6 +5,7 @@ import { Plus, Sparkles, Trash2, Volume2 } from 'lucide-react';
 import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from '../components/CozyArt';
+import { WarriorDoneSticker } from '../components/WarriorIllustrations';
 import type { ErrorLogItem, ErrorTab, ErrorTag } from '../types/models';
 import { speakText } from '../utils/tts';
 
@@ -19,7 +20,7 @@ const ERROR_TAGS: ErrorTag[] = [
 
 export const ErrorLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, t, setWarmupOpen, showToast } = useApp();
+  const { settings, t, isWarrior, setWarmupOpen, showToast } = useApp();
 
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).reverse().sortBy('createdAt'),
@@ -126,7 +127,9 @@ export const ErrorLogPage: React.FC = () => {
               'Capture mistakes to remember longer · <10s log, 2-min daily warmup'
             )}
           </p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">{t('Sổ lỗi sai', 'Error Log')}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">
+            {isWarrior ? t('Báo cáo thương vong & Khắc phục', 'Casualty & Fix Report') : t('Sổ lỗi sai', 'Error Log')}
+          </h1>
         </div>
 
         <button
@@ -260,7 +263,11 @@ export const ErrorLogPage: React.FC = () => {
                   <>
                     <span
                       className={
-                        item.tab === 'mistake' || item.tab === 'dictation' ? 'line-through text-coral' : 'text-muted'
+                        item.tab === 'mistake' || item.tab === 'dictation'
+                          ? isWarrior
+                            ? 'grade-wrong-strike font-medium'
+                            : 'line-through text-coral'
+                          : 'text-muted'
                       }
                     >
                       {item.wrongText}
@@ -268,7 +275,7 @@ export const ErrorLogPage: React.FC = () => {
                     <span className="text-muted">→</span>
                   </>
                 )}
-                <span className="font-semibold text-sage">{item.rightText}</span>
+                <span className="font-semibold grade-correct-text">{item.rightText}</span>
               </div>
 
               {/* Keep Vietnamese study note intact */}
@@ -298,7 +305,11 @@ export const ErrorLogPage: React.FC = () => {
 
         {filteredItems.length === 0 && (
           <div className="card p-6 text-center space-y-2.5">
-            <CozyDoneSticker className="w-14 h-14 mx-auto" />
+            {isWarrior ? (
+              <WarriorDoneSticker className="w-14 h-14 mx-auto" />
+            ) : (
+              <CozyDoneSticker className="w-14 h-14 mx-auto" />
+            )}
             <p className="text-sm text-muted">
               {t(
                 `Chưa có mục nào trong thẻ ${currentTabMeta.label} — lưu lỗi để nhớ lâu hơn nhé.`,

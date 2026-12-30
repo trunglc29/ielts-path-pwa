@@ -51,7 +51,9 @@ export function sanitizeSettingsForExport(settings: AppSettings, exportedAt: str
   const {
     gistToken: _gt,
     supabaseAnonKey: _sk,
+    skinMode: _sm,
     botanicalTheme: _bt,
+    warriorTheme: _wt,
     motionEnabled: _me,
     autoEcoBelow20: _ae,
     atmosphereMode: _am,
@@ -80,7 +82,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   todayDayType: 'A',
   lastRolloverDate: getLocalDateString(),
   gistAutoSync: true,
+  skinMode: 'botanical',
   botanicalTheme: 'auto',
+  warriorTheme: 'obsidian-crimson',
   atmosphereMode: 'auto',
   motionEnabled: false,
   autoEcoBelow20: true
@@ -464,13 +468,15 @@ export const dataService = {
         this.saveSettings({
           ...DEFAULT_SETTINGS,
           ...payload.settings,
-          // Preserve local device sync credentials & Eco/Motion battery settings on replace
+          // Preserve local device sync credentials & Eco/Motion/Dual-Skin settings on replace
           gistToken: cur.gistToken,
           gistId: cur.gistId,
           gistAutoSync: cur.gistAutoSync,
           supabaseUrl: cur.supabaseUrl,
           supabaseAnonKey: cur.supabaseAnonKey,
+          skinMode: cur.skinMode,
           botanicalTheme: cur.botanicalTheme,
+          warriorTheme: cur.warriorTheme,
           motionEnabled: cur.motionEnabled,
           autoEcoBelow20: cur.autoEcoBelow20,
           atmosphereMode: cur.atmosphereMode
@@ -725,13 +731,15 @@ export const dataService = {
           : {}),
         diagnosticCompleted: cur.diagnosticCompleted || payload.settings.diagnosticCompleted,
         diagnosticScore: Math.max(cur.diagnosticScore ?? 0, payload.settings.diagnosticScore ?? 0) || undefined,
-        // Never overwrite local device auth tokens or local stationery theme from remote payload
+        // Never overwrite local device auth tokens or local Dual-Skin theme from remote payload
         gistToken: cur.gistToken,
         gistId: cur.gistId,
         gistAutoSync: cur.gistAutoSync,
         supabaseUrl: cur.supabaseUrl,
         supabaseAnonKey: cur.supabaseAnonKey,
+        skinMode: cur.skinMode,
         botanicalTheme: cur.botanicalTheme,
+        warriorTheme: cur.warriorTheme,
         motionEnabled: cur.motionEnabled,
         autoEcoBelow20: cur.autoEcoBelow20,
         atmosphereMode: cur.atmosphereMode,

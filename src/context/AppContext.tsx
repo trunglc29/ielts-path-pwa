@@ -19,16 +19,19 @@ import type {
   QuestNodeDefinition,
   QuestNodeProgress,
   ResolvedBotanicalTheme,
+  ResolvedWarriorTheme,
   ReviewCycleLog,
   ReviewHistoryDay,
   RpgProfileState,
   RpgStats,
   ShiftCode,
   ShiftDayRecord,
+  SkinMode,
   SyncStatus,
   TrackId,
   UiLang,
   VocabCard,
+  WarriorThemeId,
   WritingEntry
 } from '../types/models';
 import {
@@ -39,7 +42,12 @@ import {
   resolveShiftContext
 } from '../utils/shiftEngine';
 import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
-import { BOTANICAL_THEME_MAP, resolveBotanicalTheme } from '../utils/botanicalThemes';
+import {
+  BOTANICAL_THEME_MAP,
+  resolveBotanicalTheme,
+  resolveWarriorTheme,
+  WARRIOR_THEME_MAP
+} from '../utils/botanicalThemes';
 import {
   applyDynamicLevelDelta,
   computeFiveRpgStats,
@@ -137,11 +145,18 @@ interface AppContextValue {
   completeQuestNode: (nodeId: string, scorePct: number, usedHint?: boolean) => Promise<void>;
   markNodeCracked: (nodeId: string) => Promise<void>;
   polishRustyKnowledge: (accuracyPct: number) => Promise<number>;
-  // Illustrated Botanical Stationery Theme (100% Static, Zero-Blur, Device-Local)
+  // Dual-Skin Switcher: Botanical Stationery <-> Crimson Vanguard (100% Static, Zero-Blur, Device-Local)
+  skinMode: SkinMode;
+  isWarrior: boolean;
+  setSkinMode: (mode: SkinMode) => void;
+  toggleSkinMode: () => void;
   botanicalTheme: BotanicalThemeId;
   resolvedBotanicalTheme: ResolvedBotanicalTheme;
+  warriorTheme: WarriorThemeId;
+  resolvedWarriorTheme: ResolvedWarriorTheme;
   isDarkTheme: boolean;
   setBotanicalTheme: (theme: BotanicalThemeId) => void;
+  setWarriorTheme: (theme: WarriorThemeId) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -328,7 +343,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const streak = useMemo(() => calculateStreak(allShiftDays, todayStr), [allShiftDays, todayStr]);
   const cumulativeHours = useMemo(() => calculateCumulativeHours(allShiftDays), [allShiftDays]);
 
+  const skinMode: SkinMode = settings.skinMode === 'warrior' ? 'warrior' : 'botanical';
+  const isWarrior = skinMode === 'warrior';
   const botanicalTheme: BotanicalThemeId = settings.botanicalTheme ?? 'auto';
+  const warriorTheme: WarriorThemeId = settings.warriorTheme ?? 'obsidian-crimson';
+
   const resolvedBotanicalTheme: ResolvedBotanicalTheme = useMemo(
     () =>
       resolveBotanicalTheme({
@@ -338,12 +357,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }),
     [botanicalTheme, shiftContext.effectiveShift, settings.theme]
   );
-  const isDarkTheme = BOTANICAL_THEME_MAP[resolvedBotanicalTheme].isDark;
 
-  // Apply 100% static data-botanical theme, .dark, and PWA theme-color cleanly on <html>
+  const resolvedWarriorTheme: ResolvedWarriorTheme = useMemo(
+    () =>
+      resolveWarriorTheme({
+        selected: warriorTheme,
+        effectiveShift: shiftContext.effectiveShift
+      }),
+    [warriorTheme, shiftContext.effectiveShift]
+  );
+
+  const isDarkTheme = isWarrior
+    ? WARRIOR_THEME_MAP[resolvedWarriorTheme].isDark
+    : BOTANICAL_THEME_MAP[resolvedBotanicalTheme].isDark;
+
+  // Apply 100% static Dual-Skin attributes, .dark, Zen Mode flag, and PWA theme-color cleanly on <html>
   useEffect(() => {
     const root = document.documentElement;
+    root.dataset.skin = skinMode;
     root.dataset.botanical = resolvedBotanicalTheme;
+    root.dataset.warrior = resolvedWarriorTheme;
+    root.dataset.zen = zenMode ? 'true' : 'false';
     delete root.dataset.atmosphere;
     root.classList.remove('eco-mode');
     if (isDarkTheme) {
@@ -353,10 +387,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      const def = BOTANICAL_THEME_MAP[resolvedBotanicalTheme];
-      meta.setAttribute('content', def.isDark ? def.swatches[0] : def.swatches[1]);
+      if (isWarrior) {
+        const wDef = WARRIOR_THEME_MAP[resolvedWarriorTheme];
+        meta.setAttribute('content', wDef.themeColor);
+      } else {
+        const bDef = BOTANICAL_THEME_MAP[resolvedBotanicalTheme];
+        meta.setAttribute('content', bDef.isDark ? bDef.swatches[0] : bDef.swatches[1]);
+      }
     }
-  }, [resolvedBotanicalTheme, isDarkTheme]);
+  }, [skinMode, isWarrior, resolvedBotanicalTheme, resolvedWarriorTheme, isDarkTheme, zenMode]);
 
   const campfireShieldActive = useMemo(() => {
     if (rpgState.campfireShieldDate === todayStr) return true;
@@ -850,12 +889,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [ready, scheduleDebouncedSync]);
 
   const toggleTheme = useCallback(() => {
+    if (isWarrior) {
+      const nextWarrior: WarriorThemeId = isDarkTheme ? 'war-parchment' : 'obsidian-crimson';
+      updateSettings({
+        warriorTheme: nextWarrior,
+        theme: isDarkTheme ? 'light' : 'dark'
+      });
+      return;
+    }
     const nextBotanical: BotanicalThemeId = isDarkTheme ? 'morning-pine' : 'starry-campfire';
     updateSettings({
       theme: isDarkTheme ? 'light' : 'dark',
       botanicalTheme: nextBotanical
     });
-  }, [isDarkTheme, updateSettings]);
+  }, [isWarrior, isDarkTheme, updateSettings]);
+
+  const setSkinMode = useCallback(
+    (mode: SkinMode) => {
+      updateSettings({ skinMode: mode });
+    },
+    [updateSettings]
+  );
+
+  const toggleSkinMode = useCallback(() => {
+    const next: SkinMode = skinMode === 'warrior' ? 'botanical' : 'warrior';
+    updateSettings({ skinMode: next });
+    showToast(
+      next === 'warrior'
+        ? t('⚔️ Đã chuyển sang Chiến Trường Quân Kỳ (Crimson Vanguard)', '⚔️ Switched to Crimson Vanguard')
+        : t('🌿 Đã chuyển về Thiên Nhiên Sổ Tay (Botanical)', '🌿 Switched to Botanical Stationery'),
+      'sage'
+    );
+  }, [skinMode, updateSettings, showToast, t]);
 
   const setBotanicalTheme = useCallback(
     (theme: BotanicalThemeId) => {
@@ -866,6 +931,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const dark = BOTANICAL_THEME_MAP[theme].isDark;
       updateSettings({
         botanicalTheme: theme,
+        theme: dark ? 'dark' : 'light'
+      });
+    },
+    [updateSettings]
+  );
+
+  const setWarriorTheme = useCallback(
+    (theme: WarriorThemeId) => {
+      if (theme === 'auto') {
+        updateSettings({ warriorTheme: 'auto' });
+        return;
+      }
+      const dark = WARRIOR_THEME_MAP[theme].isDark;
+      updateSettings({
+        warriorTheme: theme,
         theme: dark ? 'dark' : 'light'
       });
     },
@@ -1010,17 +1090,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           updatedAt: new Date().toISOString()
         });
         showToast(
-          t('🔥 Đã bật Khiên Lửa Trại K3 — bảo vệ chống tụt cấp đêm nay!', '🔥 K3 Campfire Shield activated — decay prevented tonight!'),
+          isWarrior
+            ? t('🛡️ Đã bật Khiên Doanh Trại K3 — bảo vệ chống tụt cấp đêm nay!', '🛡️ K3 Night Garrison Shield active — decay prevented!')
+            : t('🔥 Đã bật Khiên Lửa Trại K3 — bảo vệ chống tụt cấp đêm nay!', '🔥 K3 Campfire Shield activated — decay prevented tonight!'),
           'sage'
         );
       } else if (!has && completedSession) {
         showToast(
-          t('Hôm nay giữ chuỗi an toàn! Cây mầm đã nở hoa rồi.', 'Today’s session done! Your sprout bloomed.'),
+          isWarrior
+            ? t('⚔️ Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã hoàn tất.', '⚔️ Sector secured! All daily missions completed.')
+            : t('Hôm nay giữ chuỗi an toàn! Cây mầm đã nở hoa rồi.', 'Today’s session done! Your sprout bloomed.'),
           'sage'
         );
       }
     },
-    [settings, todayStr, shiftContext.steps, showToast, t]
+    [settings, todayStr, shiftContext.steps, showToast, t, isWarrior]
   );
 
   const markStepCompleted = useCallback(
@@ -1189,10 +1273,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         completeQuestNode,
         markNodeCracked,
         polishRustyKnowledge,
+        skinMode,
+        isWarrior,
+        setSkinMode,
+        toggleSkinMode,
         botanicalTheme,
         resolvedBotanicalTheme,
+        warriorTheme,
+        resolvedWarriorTheme,
         isDarkTheme,
-        setBotanicalTheme
+        setBotanicalTheme,
+        setWarriorTheme
       }}
     >
       {children}
