@@ -44,6 +44,7 @@ import {
 import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
 import {
   BOTANICAL_THEME_MAP,
+  normalizeWarriorThemeId,
   resolveBotanicalTheme,
   resolveWarriorTheme,
   WARRIOR_THEME_MAP
@@ -355,7 +356,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const skinMode: SkinMode = settings.skinMode === 'warrior' ? 'warrior' : 'botanical';
   const isWarrior = skinMode === 'warrior';
   const botanicalTheme: BotanicalThemeId = settings.botanicalTheme ?? 'auto';
-  const warriorTheme: WarriorThemeId = settings.warriorTheme ?? 'auto';
+  const warriorTheme: WarriorThemeId = normalizeWarriorThemeId(settings.warriorTheme);
 
   const resolvedBotanicalTheme: ResolvedBotanicalTheme = useMemo(
     () =>
@@ -902,7 +903,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Strictly independent Light/Dark toggle per skin (never leaks between Botanical and Warrior)
   const toggleTheme = useCallback(() => {
     if (isWarrior) {
-      const nextWarrior: WarriorThemeId = isDarkTheme ? 'war-parchment' : 'obsidian-crimson';
+      const nextWarrior: WarriorThemeId = isDarkTheme ? 'crimson-dawn' : 'night-camp';
       updateSettings({ warriorTheme: nextWarrior });
       return;
     }
@@ -922,8 +923,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateSettings({ skinMode: next });
     showToast(
       next === 'warrior'
-        ? t('⚔️ Đã chuyển sang Chiến Trường Quân Kỳ (Crimson Vanguard)', '⚔️ Switched to Crimson Vanguard')
-        : t('🌿 Đã chuyển về Thiên Nhiên Sổ Tay (Botanical)', '🌿 Switched to Botanical Stationery'),
+        ? t('⚔️ Đã chuyển sang Chiến Binh Phương Đông', '⚔️ Switched to Eastern Warrior')
+        : t('🌿 Đã chuyển về Thiên Nhiên Sổ Tay', '🌿 Switched to Botanical Stationery'),
       'sage'
     );
   }, [skinMode, updateSettings, showToast, t]);

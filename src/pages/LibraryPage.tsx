@@ -1187,12 +1187,12 @@ create policy "owner_rw" on public.fluentpath_backups
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="text-xs font-extrabold text-ink">
-                    ⚔️ {t('Chiến Trường Quân Kỳ (Crimson Vanguard · 2 sắc thái ngày/đêm)', 'Crimson Vanguard (2 Day/Night Tactical Palettes)')}
+                    ⚔️ {t('6 Chủ đề Chiến Binh Phương Đông (3 Sáng · 3 Tối dịu mắt)', '6 Eastern Warrior Themes (3 Light · 3 Eye-Safe Dark)')}
                   </div>
                   <p className="text-[11px] text-muted mt-0.5">
                     {t(
-                      'Tông đỏ trầm – than thép – vàng đồng, 100% tĩnh & tiết kiệm pin OLED. Chấm bài dùng Xanh lục bảo #4F9A74 (đúng) & Cam cháy + gạch chân đứt (sai).',
-                      'Muted crimson, iron charcoal & brass gold — 100% static OLED-friendly. Grading uses Steel Emerald #4F9A74 (OK) & Burnt Orange + dashed underline (Error).'
+                      'Chấm bài tách màu riêng: Xanh lục bảo #4F9A74 (đúng) & Cam cháy gạch ngang (sai) để không lẫn màu đỏ giao diện.',
+                      'Anti-collision grading: Steel Emerald #4F9A74 (OK) & Burnt Orange strikethrough (Error).'
                     )}
                   </p>
                 </div>
@@ -1211,7 +1211,7 @@ create policy "owner_rw" on public.fluentpath_backups
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {WARRIOR_THEMES.map((th) => {
                   const selected = warriorTheme === th.id;
                   const isResolved = resolvedWarriorTheme === th.id;
@@ -1220,7 +1220,7 @@ create policy "owner_rw" on public.fluentpath_backups
                       key={th.id}
                       type="button"
                       onClick={() => setWarriorTheme(th.id)}
-                      className={`rounded-xl p-3.5 text-left border transition-colors flex flex-col gap-2 ${
+                      className={`rounded-xl p-3 text-left border transition-colors flex flex-col gap-2 ${
                         selected
                           ? 'bg-sage-soft border-sage border-b-2'
                           : isResolved && warriorTheme === 'auto'
@@ -1245,7 +1245,7 @@ create policy "owner_rw" on public.fluentpath_backups
                               : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
                           }`}
                         >
-                          {th.isDark ? t('Tối · Mặc định', 'Dark · Default') : t('Sáng · Ban ngày', 'Light · Daylight')}
+                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
                         </span>
                       </div>
                       <div>
@@ -1253,9 +1253,7 @@ create policy "owner_rw" on public.fluentpath_backups
                           {uiLang === 'en' ? th.nameEn : th.nameVi}
                         </div>
                         <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
-                          {th.id === 'obsidian-crimson'
-                            ? t('Than sắt #121012 · Đỏ quân kỳ #C43E3E · Vàng đồng #D4A154', 'Iron #121012 · Crimson #C43E3E · Brass #D4A154')
-                            : t('Giấy da #F5EFE6 · Đỏ son trầm #A83232 · Đồng cổ #B3813B', 'Parchment #F5EFE6 · Vermilion #A83232 · Bronze #B3813B')}
+                          {th.swatches.join(' · ')}
                         </div>
                       </div>
                     </button>
@@ -1271,7 +1269,7 @@ create policy "owner_rw" on public.fluentpath_backups
                       ? WARRIOR_THEME_MAP[resolvedWarriorTheme].nameEn
                       : WARRIOR_THEME_MAP[resolvedWarriorTheme].nameVi}
                   </strong>
-                  {warriorTheme === 'auto' && ` (${t('Tự động theo ca', 'Auto by shift')})`}
+                  {warriorTheme === 'auto' && ` (${t('Tự động Sáng/Tối', 'Auto Day/Night')})`}
                 </span>
                 <span>
                   {t('Phiên bản:', 'Build:')}{' '}
@@ -1284,12 +1282,12 @@ create policy "owner_rw" on public.fluentpath_backups
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="text-xs font-extrabold text-ink">
-                    🌿 {t('6 Chủ đề Thiên nhiên (100% tĩnh · không blur · siêu tiết kiệm pin)', '6 Botanical Stationery Themes (100% Static · Zero Blur)')}
+                    🌿 {t('6 Chủ đề Thiên nhiên (3 Sáng bắt mắt · 3 Tối dịu mắt)', '6 Botanical Themes (3 Crisp Light · 3 Relaxing Dark)')}
                   </div>
                   <p className="text-[11px] text-muted mt-0.5">
                     {t(
-                      'Lưu riêng trong thiết bị này (KHÔNG đồng bộ lên Gist) — PC và Android có thể chọn bảng màu giấy khác nhau tùy ý.',
-                      'Saved locally on this device only (NOT synced to Gist) — pick different paper palettes on PC vs Android.'
+                      'Lưu riêng trong thiết bị này (KHÔNG đồng bộ lên Gist) — PC và Android có thể chọn bảng màu khác nhau tùy ý.',
+                      'Saved locally on this device only (NOT synced to Gist) — pick different palettes on PC vs Android.'
                     )}
                   </p>
                 </div>

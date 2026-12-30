@@ -184,11 +184,11 @@ export const Layout: React.FC = () => {
                 title={
                   isWarrior
                     ? isDarkTheme
-                      ? t('Chuyển sang Bản Đồ Da Thuộc (Sáng)', 'Switch to War Parchment (Light)')
-                      : t('Chuyển sang Đêm Chiến Trường (Tối)', 'Switch to Obsidian Crimson (Dark)')
+                      ? t('Chuyển sang Chu Sa Bình Minh (Sáng)', 'Switch to Vermilion Dawn (Light)')
+                      : t('Chuyển sang Doanh Trại Đêm (Tối)', 'Switch to Night Garrison (Dark)')
                     : isDarkTheme
-                      ? t('Chuyển sang chủ đề Sáng (Sương Mai)', 'Switch to Light Theme (Morning Pine)')
-                      : t('Chuyển sang chủ đề Tối (Rừng Đêm K3)', 'Switch to Dark Theme (Starry Campfire)')
+                      ? t('Chuyển sang Rừng Thông Sương Mai (Sáng)', 'Switch to Morning Pine (Light)')
+                      : t('Chuyển sang Lửa Trại Đêm (Tối)', 'Switch to Starry Campfire (Dark)')
                 }
                 aria-label="Toggle theme"
               >
@@ -435,9 +435,9 @@ export const Layout: React.FC = () => {
       </header>
       )}
 
-      {/* Main Study Canvas */}
+      {/* Main Study Canvas — Spacious PC Bento (max-w-6xl), Clean Centered Zen Mode */}
       <main className={`relative z-10 flex-1 ${zenMode ? 'pb-12 pt-10' : 'lg:pl-64 pb-28 lg:pb-12'}`}>
-        <div className={`${zenMode ? 'max-w-[920px]' : 'max-w-[840px]'} mx-auto px-4 sm:px-6 pt-5 sm:pt-7`}>
+        <div className={`${zenMode ? 'max-w-[920px]' : 'max-w-6xl'} mx-auto px-4 sm:px-6 pt-5 sm:pt-7`}>
           <Outlet />
         </div>
       </main>

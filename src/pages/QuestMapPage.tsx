@@ -25,6 +25,7 @@ import { ScholarAvatarArt } from '../components/CozyArt';
 import { ClearedBloomBadge, QuestMapScenery, RustyWitheredBadge } from '../components/QuestMapScenery';
 import { BambooRoofPortalArt } from '../components/BotanicalIllustrations';
 import {
+  AncientGateIcon,
   ClearedFlagBadge,
   RustySiegeBadge,
   WarriorAvatarArt,
@@ -178,8 +179,8 @@ export const QuestMapPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3-Chapter Gate Selector */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      {/* 3-Chapter Gate Selector + Locked Lv. 601–999 Expansion Preview */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         {QUEST_CHAPTERS.map((ch) => {
           const unlocked =
             ch.chapter === 1 ||
@@ -195,6 +196,7 @@ export const QuestMapPage: React.FC = () => {
             : uiLang === 'en'
               ? ch.nameEn
               : ch.nameVi;
+          const rangeText = isWarrior ? WARRIOR_CHAPTER_META[ch.chapter].levelRange : ch.levelRange;
 
           return (
             <button
@@ -222,7 +224,7 @@ export const QuestMapPage: React.FC = () => {
                 )}
               </div>
               <div className="flex items-center justify-between text-[11px] text-muted">
-                <span>{ch.bandLabel} · {ch.levelRange}</span>
+                <span>{ch.bandLabel} · {rangeText}</span>
                 {!unlocked && (
                   <span className="text-blush font-bold">
                     {ch.chapter === 2 ? `${levelGate.stage2ProgressPct}%` : `${levelGate.stage3ProgressPct}%`}
@@ -232,6 +234,24 @@ export const QuestMapPage: React.FC = () => {
             </button>
           );
         })}
+
+        {/* Locked Expansion Gate: Lv. 601–999 (IELTS 7.5 → 9.0) */}
+        <button
+          type="button"
+          onClick={() => setLockedTarget('stretch8')}
+          className={`${isWarrior ? 'rounded-xl' : 'rounded-3xl'} p-3.5 text-left border border-dashed border-butter-border bg-butter-soft/45 text-muted hover:border-butter transition-all space-y-1.5`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-display font-extrabold text-ink">
+              {isWarrior ? t('Thiên Đỉnh 9.0', 'Celestial Summit 9.0') : t('Thánh Thụ 9.0', 'Sacred Canopy 9.0')}
+            </span>
+            <Lock className="w-3.5 h-3.5 text-butter-deep dark:text-butter shrink-0" />
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-muted">
+            <span>7.5 → 9.0 · Lv. 601–999</span>
+            <span className="text-butter-deep dark:text-butter font-bold">{t('Mở rộng', 'Expansion')}</span>
+          </div>
+        </button>
       </section>
 
       {/* Main 2-Column PC / Single-Column 1-Hand Android Layout */}
@@ -338,11 +358,13 @@ export const QuestMapPage: React.FC = () => {
                     >
                       {status === 'locked' && !def.isBoss ? (
                         <Lock className="w-5 h-5" />
+                      ) : def.isBoss && isWarrior ? (
+                        <AncientGateIcon className="w-6 h-6" />
                       ) : (
                         <Icon className={def.isBoss ? 'w-6 h-6' : 'w-5 h-5'} />
                       )}
                       <span className="text-[10px] font-display font-tactical-num font-extrabold leading-none mt-0.5">
-                        {def.isBoss ? 'BOSS' : `Lv.${def.levelNumber}`}
+                        {def.isBoss ? (isWarrior ? t('CỔNG', 'GATE') : 'BOSS') : `Lv.${def.levelNumber}`}
                       </span>
 
                       {/* Cleared badge: Crimson/Brass Flag (Warrior) or Blooming Flower (Botanical) */}

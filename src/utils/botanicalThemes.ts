@@ -31,29 +31,72 @@ export interface WarriorThemeMeta {
   shortEn: string;
   isDark: boolean;
   themeColor: string;
-  swatches: [string, string, string]; // [bg, crimson, brass]
+  swatches: [string, string, string]; // [bg, primary, accent]
 }
 
+/* ============================================================================
+   6 EASTERN WARRIOR THEMES (3 Crisp High-Appeal Light + 3 Relaxing Eye-Safe Dark)
+   ============================================================================ */
 export const WARRIOR_THEMES: WarriorThemeMeta[] = [
   {
-    id: 'obsidian-crimson',
-    nameVi: 'Đêm Chiến Trường (Obsidian Crimson)',
-    nameEn: 'Obsidian Crimson (Dark)',
-    shortVi: 'Đêm Chiến',
-    shortEn: 'Obsidian',
-    isDark: true,
-    themeColor: '#121012',
-    swatches: ['#121012', '#C43E3E', '#D4A154']
+    id: 'crimson-dawn',
+    nameVi: 'Chu Sa Bình Minh',
+    nameEn: 'Vermilion Dawn',
+    shortVi: 'Chu Sa',
+    shortEn: 'Vermilion',
+    isDark: false,
+    themeColor: '#B52B2B',
+    swatches: ['#F3EBE0', '#B52B2B', '#B87D28']
   },
   {
-    id: 'war-parchment',
-    nameVi: 'Bản Đồ Da Thuộc (War Parchment)',
-    nameEn: 'War Parchment (Light)',
-    shortVi: 'Da Thuộc',
-    shortEn: 'Parchment',
+    id: 'sunset-wall',
+    nameVi: 'Trường Thành Hoàng Hôn',
+    nameEn: 'Sunset Great Wall',
+    shortVi: 'Hoàng Hôn',
+    shortEn: 'Sunset Wall',
     isDark: false,
-    themeColor: '#A83232',
-    swatches: ['#F5EFE6', '#A83232', '#B3813B']
+    themeColor: '#A83B2E',
+    swatches: ['#F5ECE2', '#A83B2E', '#3A7563']
+  },
+  {
+    id: 'white-tiger',
+    nameVi: 'Bạch Hổ Giấy Cổ',
+    nameEn: 'White Tiger Scroll',
+    shortVi: 'Bạch Hổ',
+    shortEn: 'White Tiger',
+    isDark: false,
+    themeColor: '#9E2626',
+    swatches: ['#EFECE8', '#9E2626', '#A88234']
+  },
+  {
+    id: 'night-camp',
+    nameVi: 'Doanh Trại Đêm',
+    nameEn: 'Night Garrison',
+    shortVi: 'Doanh Trại',
+    shortEn: 'Night Camp',
+    isDark: true,
+    themeColor: '#141011',
+    swatches: ['#141011', '#BD4F4F', '#C99559']
+  },
+  {
+    id: 'obsidian-forge',
+    nameVi: 'Huyền Thiết Lò Rèn',
+    nameEn: 'Obsidian Forge',
+    shortVi: 'Huyền Thiết',
+    shortEn: 'Obsidian',
+    isDark: true,
+    themeColor: '#0E0D0F',
+    swatches: ['#0E0D0F', '#A84448', '#568F72']
+  },
+  {
+    id: 'bamboo-pavilion',
+    nameVi: 'Trúc Đêm Kiếm Các',
+    nameEn: 'Bamboo Sword Pavilion',
+    shortVi: 'Kiếm Các',
+    shortEn: 'Pavilion',
+    isDark: true,
+    themeColor: '#101514',
+    swatches: ['#101514', '#B85652', '#5C9482']
   }
 ];
 
@@ -63,130 +106,220 @@ export const WARRIOR_THEME_MAP: Record<ResolvedWarriorTheme, WarriorThemeMeta> =
     return acc;
   }, {} as Record<ResolvedWarriorTheme, WarriorThemeMeta>);
 
+/** Maps legacy v1.5–v1.7 warrior theme IDs cleanly onto the 6 Eastern Warrior palettes */
+export function normalizeWarriorThemeId(raw?: string): WarriorThemeId {
+  if (!raw || raw === 'auto') return 'auto';
+  if (raw === 'obsidian-crimson') return 'night-camp';
+  if (raw === 'war-parchment') return 'crimson-dawn';
+  if (raw in WARRIOR_THEME_MAP) return raw as ResolvedWarriorTheme;
+  return 'auto';
+}
+
 /**
- * Resolves active static Crimson Vanguard (Warrior) Theme independently of Botanical:
+ * Resolves active static Eastern Warrior Theme independently of Botanical:
  * - Explicit theme ID -> returns that theme directly
- * - 'auto' -> Light (War Parchment) 06:00–18:59, Dark (Obsidian Crimson) 19:00–05:59 or Shift K3
+ * - 'auto' -> Dark (Doanh Trại Đêm) 19:00–05:59 or Shift K3; Light (Chu Sa Bình Minh / Trường Thành / Bạch Hổ) 06:00–18:59
  */
 export function resolveWarriorTheme(params: {
-  selected: WarriorThemeId;
+  selected: WarriorThemeId | string;
   effectiveShift: ShiftCode;
   currentHour: number;
 }): ResolvedWarriorTheme {
-  const { selected, effectiveShift, currentHour } = params;
-  if (selected !== 'auto' && selected in WARRIOR_THEME_MAP) {
-    return selected;
+  const normalized = normalizeWarriorThemeId(params.selected);
+  if (normalized !== 'auto') {
+    return normalized;
   }
-  if (isAutoNightWindow(effectiveShift, currentHour)) {
-    return 'obsidian-crimson';
+  if (isAutoNightWindow(params.effectiveShift, params.currentHour)) {
+    return 'night-camp';
   }
-  return 'war-parchment';
+  if (params.effectiveShift === 'K2') {
+    return 'sunset-wall';
+  }
+  if (params.effectiveShift === 'OFF') {
+    return 'white-tiger';
+  }
+  return 'crimson-dawn';
 }
 
 export interface WarriorAvatarTier {
-  tier: 1 | 2 | 3 | 4;
+  tier: 1 | 2 | 3 | 4 | 5 | 6;
   titleVi: string;
   titleEn: string;
+  bandLabel: string;
   rangeLabel: string;
+  minLv: number;
+  maxLv: number;
+  isExpansion?: boolean;
 }
 
+/**
+ * 6-Tier Eastern Warrior Evolution up to Lv. 999 (IELTS 9.0):
+ * Lv. 1–100: Tân Binh (Mộc Kiếm)
+ * Lv. 101–250: Chiến Binh (Thiết Đao)
+ * Lv. 251–400: Hiệp Khách (Thanh Kiếm)
+ * Lv. 401–600: Tướng Quân (Chiến Giáp & Cờ Lệnh) — Main Goal 7.5
+ * Lv. 601–800: Quốc Vương (Vương Ấn & Trường Thương) — Expansion
+ * Lv. 801–999: Hoàng Đế (Ngọc Tỷ & Long Kỳ) — Expansion 9.0
+ */
 export function getWarriorAvatarTier(activeLevel: number): WarriorAvatarTier {
-  if (activeLevel >= 121) {
-    return { tier: 4, titleVi: 'Thống Soái 7.5', titleEn: 'Band 7.5 Warlord', rangeLabel: 'Lv. 121+' };
+  if (activeLevel >= 801) {
+    return {
+      tier: 6,
+      titleVi: 'Hoàng Đế (Ngọc Tỷ & Long Kỳ)',
+      titleEn: 'Emperor · Imperial Seal',
+      bandLabel: '8.5 → 9.0',
+      rangeLabel: 'Lv. 801–999',
+      minLv: 801,
+      maxLv: 999,
+      isExpansion: true
+    };
   }
-  if (activeLevel >= 61) {
-    return { tier: 3, titleVi: 'Kỵ Sĩ Pháo Đài', titleEn: 'Citadel Knight', rangeLabel: 'Lv. 61–120' };
+  if (activeLevel >= 601) {
+    return {
+      tier: 5,
+      titleVi: 'Quốc Vương (Vương Ấn & Trường Thương)',
+      titleEn: 'Monarch · Royal Spear',
+      bandLabel: '7.5 → 8.5',
+      rangeLabel: 'Lv. 601–800',
+      minLv: 601,
+      maxLv: 800,
+      isExpansion: true
+    };
   }
-  if (activeLevel >= 21) {
-    return { tier: 2, titleVi: 'Trinh Sát Tiền Tuyến', titleEn: 'Frontline Scout', rangeLabel: 'Lv. 21–60' };
+  if (activeLevel >= 401) {
+    return {
+      tier: 4,
+      titleVi: 'Tướng Quân (Chiến Giáp & Cờ Lệnh)',
+      titleEn: 'General · Armor & Banner',
+      bandLabel: '6.5 → 7.5',
+      rangeLabel: 'Lv. 401–600',
+      minLv: 401,
+      maxLv: 600
+    };
   }
-  return { tier: 1, titleVi: 'Tân Binh Bút Sắt', titleEn: 'Iron-Pen Recruit', rangeLabel: 'Lv. 1–20' };
+  if (activeLevel >= 251) {
+    return {
+      tier: 3,
+      titleVi: 'Hiệp Khách (Thanh Kiếm)',
+      titleEn: 'Swordsman · Jade Blade',
+      bandLabel: '6.0 → 6.5',
+      rangeLabel: 'Lv. 251–400',
+      minLv: 251,
+      maxLv: 400
+    };
+  }
+  if (activeLevel >= 101) {
+    return {
+      tier: 2,
+      titleVi: 'Chiến Binh (Thiết Đao)',
+      titleEn: 'Warrior · Iron Sabre',
+      bandLabel: 'B1 → 6.0',
+      rangeLabel: 'Lv. 101–250',
+      minLv: 101,
+      maxLv: 250
+    };
+  }
+  return {
+    tier: 1,
+    titleVi: 'Tân Binh (Mộc Kiếm)',
+    titleEn: 'Recruit · Wooden Sword',
+    bandLabel: 'A2 → B1 (5.0)',
+    rangeLabel: 'Lv. 1–100',
+    minLv: 1,
+    maxLv: 100
+  };
 }
 
 export const WARRIOR_CHAPTER_META: Record<
   StageId,
-  { nameVi: string; nameEn: string; shortVi: string; shortEn: string }
+  { nameVi: string; nameEn: string; shortVi: string; shortEn: string; levelRange: string }
 > = {
   1: {
-    nameVi: 'Chiến Tuyến 1 — Nền Tảng',
-    nameEn: 'Frontline 1 — Foundation',
-    shortVi: 'Chiến Tuyến 1 · A2 → B1',
-    shortEn: 'Frontline 1 · A2 → B1'
+    nameVi: 'Quan Ải Cổ Đạo',
+    nameEn: 'Ancient Mountain Pass',
+    shortVi: 'Quan Ải · A2 → B1',
+    shortEn: 'Mountain Pass · A2 → B1',
+    levelRange: 'Lv. 1–100'
   },
   2: {
-    nameVi: 'Pháo Đài 6.0',
-    nameEn: 'Fortress 6.0',
-    shortVi: 'Pháo Đài 6.0 · B1 → 6.0',
-    shortEn: 'Fortress 6.0 · B1 → 6.0'
+    nameVi: 'Trường Thành 6.5',
+    nameEn: 'Great Wall 6.5',
+    shortVi: 'Trường Thành · B1 → 6.5',
+    shortEn: 'Great Wall · B1 → 6.5',
+    levelRange: 'Lv. 101–400'
   },
   3: {
-    nameVi: 'Đỉnh Vinh Quang 7.5',
-    nameEn: 'Summit of Glory 7.5',
-    shortVi: 'Đỉnh Vinh Quang · 6.0 → 7.5+',
-    shortEn: 'Summit of Glory · 6.0 → 7.5+'
+    nameVi: 'Hoàng Thành 7.5',
+    nameEn: 'Imperial Citadel 7.5',
+    shortVi: 'Hoàng Thành · 6.5 → 7.5',
+    shortEn: 'Imperial Citadel · 6.5 → 7.5',
+    levelRange: 'Lv. 401–600'
   }
 };
 
+/* ============================================================================
+   6 BOTANICAL STATIONERY THEMES (3 Inviting Light + 3 Relaxing Eye-Safe Dark)
+   ============================================================================ */
 export const BOTANICAL_THEMES: BotanicalThemeMeta[] = [
   {
     id: 'morning-pine',
-    nameVi: 'Sương Mai Rừng Thông',
+    nameVi: 'Rừng Thông Sương Mai',
     nameEn: 'Morning Pine',
     shortVi: 'Rừng Thông',
     shortEn: 'Pine',
     isDark: false,
-    themeColor: '#4E7E63',
-    swatches: ['#FCF9F2', '#4E7E63', '#D9A75A']
+    themeColor: '#2F7A54',
+    swatches: ['#F3EFE6', '#2F7A54', '#D99126']
   },
   {
     id: 'golden-meadow',
-    nameVi: 'Nắng Chiều Đồi Cỏ',
+    nameVi: 'Đồi Cỏ Nắng',
     nameEn: 'Golden Meadow',
     shortVi: 'Đồi Cỏ',
     shortEn: 'Meadow',
     isDark: false,
-    themeColor: '#C97A57',
-    swatches: ['#FDF7EE', '#C97A57', '#6A8258']
+    themeColor: '#4D7B48',
+    swatches: ['#F6EFE4', '#4D7B48', '#D99126']
   },
   {
     id: 'sakura-washi',
-    nameVi: 'Vườn Anh Đào Giấy Washi',
+    nameVi: 'Anh Đào Washi',
     nameEn: 'Sakura Washi',
     shortVi: 'Anh Đào',
     shortEn: 'Sakura',
     isDark: false,
-    themeColor: '#C87A8E',
-    swatches: ['#FDF8FA', '#C87A8E', '#5C8D73']
+    themeColor: '#D46A7E',
+    swatches: ['#F6EEF1', '#D46A7E', '#3E7E60']
   },
   {
     id: 'autumn-lake',
-    nameVi: 'Hồ Thu Tĩnh Lặng',
-    nameEn: 'Autumn Lake',
+    nameVi: 'Hồ Thu Trầm',
+    nameEn: 'Calm Autumn Lake',
     shortVi: 'Hồ Thu',
     shortEn: 'Lake',
-    isDark: false,
-    themeColor: '#4A748A',
-    swatches: ['#F6F7F5', '#4A748A', '#C98A4B']
+    isDark: true,
+    themeColor: '#111618',
+    swatches: ['#111618', '#6B99A8', '#C9A467']
   },
   {
     id: 'starry-campfire',
-    nameVi: 'Rừng Đêm Lửa Trại',
+    nameVi: 'Lửa Trại Đêm',
     nameEn: 'Starry Campfire',
     shortVi: 'Lửa Trại',
     shortEn: 'Campfire',
     isDark: true,
-    themeColor: '#1B2620',
-    swatches: ['#1B2620', '#76A88C', '#E09F67']
+    themeColor: '#111714',
+    swatches: ['#111714', '#6EA688', '#C9A467']
   },
   {
     id: 'midnight-ink',
-    nameVi: 'Xanh Lam Đêm Dịu',
-    nameEn: 'Midnight Slate',
-    shortVi: 'Lam Đêm',
-    shortEn: 'Slate',
+    nameVi: 'Mực Đêm OLED',
+    nameEn: 'Midnight Ink OLED',
+    shortVi: 'Mực Đêm',
+    shortEn: 'Midnight',
     isDark: true,
-    themeColor: '#1A232B',
-    swatches: ['#1A232B', '#70B6AE', '#DEC07A']
+    themeColor: '#0F1316',
+    swatches: ['#0F1316', '#6BA39D', '#C9A467']
   }
 ];
 
@@ -199,7 +332,7 @@ export const BOTANICAL_THEME_MAP: Record<ResolvedBotanicalTheme, BotanicalThemeM
 /**
  * Resolves active static Botanical Theme independently of Warrior:
  * - Explicit theme ID -> returns that theme directly
- * - 'auto' -> Dark (Starry Campfire) 19:00–05:59 or Shift K3; Light by shift (K1 Pine, K2 Meadow, OFF Sakura) 06:00–18:59
+ * - 'auto' -> Dark (Lửa Trại Đêm) 19:00–05:59 or Shift K3; Light by shift (K1 Rừng Thông, K2 Đồi Cỏ, OFF Anh Đào) 06:00–18:59
  */
 export function resolveBotanicalTheme(params: {
   selected: BotanicalThemeId;

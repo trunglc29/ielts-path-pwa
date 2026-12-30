@@ -21,32 +21,99 @@ export const DEFAULT_RPG_STATE: RpgProfileState = {
   updatedAt: new Date().toISOString()
 };
 
+export const MAX_RPG_LEVEL = 999.0;
+
 export interface ScholarAvatarTier {
-  tier: 1 | 2 | 3 | 4;
+  tier: 1 | 2 | 3 | 4 | 5 | 6;
   titleVi: string;
   titleEn: string;
+  bandLabel: string;
   rangeLabel: string;
+  minLv: number;
+  maxLv: number;
+  isExpansion?: boolean;
 }
 
 export function roundLevel(lv: number): number {
-  return Math.max(1.0, Math.round(lv * 10) / 10);
+  return Math.min(MAX_RPG_LEVEL, Math.max(1.0, Math.round(lv * 10) / 10));
 }
 
 /**
- * Evolves Scholar Sprout Avatar strictly by current Active Level:
- * Lv. 1-20: Mầm Non | Lv. 21-60: Lữ Khách | Lv. 61-120: Kỵ Sĩ | Lv. 121+: Bậc Thầy
+ * 6-Tier Botanical Evolution up to Lv. 999 (IELTS 9.0):
+ * Lv. 1–100: Hạt Mầm Sương Mai (A2 → B1 / 5.0)
+ * Lv. 101–250: Chồi Non Rừng Xanh (B1 → 6.0)
+ * Lv. 251–400: Tán Cây Trưởng Thành (6.0 → 6.5)
+ * Lv. 401–600: Cổ Thụ Nở Hoa (6.5 → 7.5 — Main Goal)
+ * Lv. 601–800: Rừng Nguyên Sinh (7.5 → 8.5 — Expansion Gate)
+ * Lv. 801–999: Thánh Thụ Vĩnh Hằng (8.5 → 9.0 — Expansion Gate)
  */
 export function getScholarAvatarTier(activeLevel: number): ScholarAvatarTier {
-  if (activeLevel >= 121) {
-    return { tier: 4, titleVi: 'Bậc Thầy', titleEn: 'Grandmaster', rangeLabel: 'Lv. 121+' };
+  if (activeLevel >= 801) {
+    return {
+      tier: 6,
+      titleVi: 'Thánh Thụ Vĩnh Hằng',
+      titleEn: 'Eternal Sacred Tree',
+      bandLabel: '8.5 → 9.0',
+      rangeLabel: 'Lv. 801–999',
+      minLv: 801,
+      maxLv: 999,
+      isExpansion: true
+    };
   }
-  if (activeLevel >= 61) {
-    return { tier: 3, titleVi: 'Kỵ Sĩ', titleEn: 'Knight', rangeLabel: 'Lv. 61–120' };
+  if (activeLevel >= 601) {
+    return {
+      tier: 5,
+      titleVi: 'Rừng Nguyên Sinh',
+      titleEn: 'Primeval Forest',
+      bandLabel: '7.5 → 8.5',
+      rangeLabel: 'Lv. 601–800',
+      minLv: 601,
+      maxLv: 800,
+      isExpansion: true
+    };
   }
-  if (activeLevel >= 21) {
-    return { tier: 2, titleVi: 'Lữ Khách', titleEn: 'Wayfarer', rangeLabel: 'Lv. 21–60' };
+  if (activeLevel >= 401) {
+    return {
+      tier: 4,
+      titleVi: 'Cổ Thụ Nở Hoa',
+      titleEn: 'Blooming Ancient Tree',
+      bandLabel: '6.5 → 7.5',
+      rangeLabel: 'Lv. 401–600',
+      minLv: 401,
+      maxLv: 600
+    };
   }
-  return { tier: 1, titleVi: 'Mầm Non', titleEn: 'Sproutling', rangeLabel: 'Lv. 1–20' };
+  if (activeLevel >= 251) {
+    return {
+      tier: 3,
+      titleVi: 'Tán Cây Trưởng Thành',
+      titleEn: 'Mature Canopy',
+      bandLabel: '6.0 → 6.5',
+      rangeLabel: 'Lv. 251–400',
+      minLv: 251,
+      maxLv: 400
+    };
+  }
+  if (activeLevel >= 101) {
+    return {
+      tier: 2,
+      titleVi: 'Chồi Non Rừng Xanh',
+      titleEn: 'Forest Sprout',
+      bandLabel: 'B1 → 6.0',
+      rangeLabel: 'Lv. 101–250',
+      minLv: 101,
+      maxLv: 250
+    };
+  }
+  return {
+    tier: 1,
+    titleVi: 'Hạt Mầm Sương Mai',
+    titleEn: 'Morning Dew Seed',
+    bandLabel: 'A2 → B1 (5.0)',
+    rangeLabel: 'Lv. 1–100',
+    minLv: 1,
+    maxLv: 100
+  };
 }
 
 /**

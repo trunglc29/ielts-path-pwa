@@ -187,46 +187,71 @@ export const ScholarAvatarArt: React.FC<{
         </>
       )}
 
-      {/* Tier 1 (Lv 1–20): Sproutling — tiny straw sproutling leaves */}
+      {/* Tier 1 (Lv 1–100): Hạt Mầm Sương Mai — Morning Dew Seed */}
       {tier === 1 && (
         <g transform={isDroopy ? 'rotate(12 36 27)' : undefined}>
-          <path d="M36 27 V20" className="stroke-sage" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M36 22 C28 21 26 15 31 13 C35 13 36 18 36 22 Z" className="fill-sage" />
-          <path d="M36 21 C43 20 45 14 40 13 C37 13 36 17 36 21 Z" className="fill-sage/80" />
+          <ellipse cx="36" cy="23" rx="6" ry="4.5" transform="rotate(-12 36 23)" className="fill-butter stroke-butter-deep" strokeWidth="1.4" />
+          <path d="M44 15 C44 15 47 18.5 47 20.5 C47 22 45.7 23 44 23 C42.3 23 41 22 41 20.5 C41 18.5 44 15 44 15 Z" className="fill-sage" fillOpacity="0.85" />
         </g>
       )}
 
-      {/* Tier 2 (Lv 21–60): Wayfarer — cute straw hat + cozy scarf */}
+      {/* Tier 2 (Lv 101–250): Chồi Non Rừng Xanh — Green Forest Sprout */}
       {tier === 2 && (
-        <g>
-          <path d="M22 30 C25 20 47 20 50 30 Z" className="fill-butter" />
-          <path d="M16 30 Q36 26 56 30" className="stroke-butter-deep" strokeWidth="2.5" strokeLinecap="round" />
-          <rect x="24" y="26" width="24" height="3" rx="1.5" className="fill-blush" />
-          {/* Cozy scarf */}
-          <path d="M24 55 Q36 60 48 55" className="stroke-blush" strokeWidth="4.2" strokeLinecap="round" />
-          <path d="M43 56 L47 64" className="stroke-blush" strokeWidth="3.5" strokeLinecap="round" />
+        <g transform={isDroopy ? 'rotate(10 36 27)' : undefined}>
+          <path d="M36 27 V18" className="stroke-sage" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M36 22 C27 21 25 14 31 12 C35 12 36 18 36 22 Z" className="fill-sage" />
+          <path d="M36 20 C44 19 46 13 40 12 C37 12 36 16 36 20 Z" className="fill-sage" fillOpacity="0.85" />
         </g>
       )}
 
-      {/* Tier 3 (Lv 61–120): Knight — sage laurel crest + warm lantern */}
+      {/* Tier 3 (Lv 251–400): Tán Cây Trưởng Thành — Mature Canopy */}
       {tier === 3 && (
         <g>
-          <path d="M22 30 C24 19 48 19 50 30" className="fill-sage-soft stroke-sage" strokeWidth="2.2" />
-          <path d="M36 14 L40 22 H32 Z" className="fill-blush" />
-          {/* Mini hanging warm lantern */}
-          <rect x="52" y="42" width="9" height="12" rx="3" className="fill-butter-soft stroke-butter-deep" strokeWidth="1.6" />
-          <circle cx="56.5" cy="48" r="2.2" className="fill-butter" />
+          <path d="M36 28 V22" className="stroke-butter-deep" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="27" cy="22" r="7" className="fill-sage" />
+          <circle cx="45" cy="22" r="7" className="fill-sage" />
+          <circle cx="36" cy="17" r="8.5" className="fill-sage" />
+          <circle cx="36" cy="15" r="2.2" className="fill-butter" />
         </g>
       )}
 
-      {/* Tier 4 (Lv 121+): Grandmaster — butter-gold crown + open miniature spellbook */}
+      {/* Tier 4 (Lv 401–600): Cổ Thụ Nở Hoa — Blooming Ancient Tree (Main Goal 7.5) */}
       {tier === 4 && (
         <g>
-          <path d="M24 27 L27 16 L33 22 L36 13 L39 22 L45 16 L48 27 Z" className="fill-butter stroke-butter-deep" strokeWidth="1.6" strokeLinejoin="round" />
-          <circle cx="36" cy="21" r="2.2" className="fill-blush" />
-          {/* Open miniature spellbook */}
-          <path d="M47 49 L55 47 V58 L47 60 Z" className="fill-surface stroke-sage" strokeWidth="1.5" />
-          <path d="M63 49 L55 47 V58 L63 60 Z" className="fill-surface stroke-sage" strokeWidth="1.5" />
+          <path d="M36 29 V21" className="stroke-butter-deep" strokeWidth="3.5" strokeLinecap="round" />
+          <circle cx="25" cy="22" r="7.5" className="fill-sage" />
+          <circle cx="47" cy="22" r="7.5" className="fill-sage" />
+          <circle cx="36" cy="16" r="9.5" className="fill-sage" />
+          {/* Blooming blossoms */}
+          <circle cx="24" cy="19" r="3" className="fill-blush" />
+          <circle cx="36" cy="12" r="3.2" className="fill-blush" />
+          <circle cx="47" cy="20" r="2.8" className="fill-blush" />
+          <circle cx="36" cy="12" r="1.2" className="fill-butter" />
+        </g>
+      )}
+
+      {/* Tier 5 (Lv 601–800): Rừng Nguyên Sinh — Primeval Forest (Expansion) */}
+      {tier === 5 && (
+        <g>
+          <circle cx="36" cy="17" r="13" className="fill-butter" fillOpacity="0.2" />
+          <path d="M22 28 L27 16 L32 28 Z" className="fill-sage" fillOpacity="0.85" />
+          <path d="M40 28 L45 16 L50 28 Z" className="fill-sage" fillOpacity="0.85" />
+          <path d="M28 27 L36 10 L44 27 Z" className="fill-sage stroke-butter" strokeWidth="1.2" />
+          <circle cx="36" cy="10" r="2.6" className="fill-butter" />
+        </g>
+      )}
+
+      {/* Tier 6 (Lv 801–999): Thánh Thụ Vĩnh Hằng — Eternal Sacred Tree (IELTS 9.0) */}
+      {tier === 6 && (
+        <g>
+          <circle cx="36" cy="18" r="14" fill="none" className="stroke-butter" strokeWidth="1.8" strokeDasharray="3 2" />
+          <circle cx="25" cy="21" r="7.5" className="fill-sage" />
+          <circle cx="47" cy="21" r="7.5" className="fill-sage" />
+          <circle cx="36" cy="15" r="9.5" className="fill-sage stroke-butter" strokeWidth="1.4" />
+          {/* Golden sacred fruits & star crown */}
+          <circle cx="26" cy="20" r="2.4" className="fill-butter" />
+          <circle cx="46" cy="20" r="2.4" className="fill-butter" />
+          <polygon points="36,6 38,11 43,11.5 39.2,14.5 40.3,19 36,16.6 31.7,19 32.8,14.5 29,11.5 34,11" className="fill-butter" />
         </g>
       )}
     </svg>

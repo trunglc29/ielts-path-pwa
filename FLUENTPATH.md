@@ -5,12 +5,12 @@
 - **Repo & Live URL:** `trunglc29/ielts-path-pwa` · https://trunglc29.github.io/ielts-path-pwa/
 - **Core Stack:** React `18.3`, TypeScript `5.7`, Vite `5.4`, Tailwind CSS `3.4`, `react-router-dom` `6.28` (`HashRouter`), `lucide-react` `0.469`.
 - **Lưu trữ & Đồng bộ:** `dexie` `4.0` + `dexie-react-hooks` (IndexedDB `IeltsPathDB_v1`, schema **v6** có `syncMeta` lưu `starterErrorLogSeeded` + tombstone `deletedErrorLogIds`), `localStorage` cho settings cục bộ, đồng bộ ngầm qua **Private GitHub Gist** + ghép nối QR cục bộ (`qrcode`, `jsqr`), tùy chọn phụ `@supabase/supabase-js`.
-- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, `skipWaiting: true`, `clientsClaim: true`, tự kiểm tra & reload khi có SW mới + badge phiên bản `v1.7`), Web Speech API (TTS/Recognition), MediaRecorder API.
+- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, `skipWaiting: true`, `clientsClaim: true`, tự kiểm tra & reload khi có SW mới + badge phiên bản `v1.8`), Web Speech API (TTS/Recognition), MediaRecorder API.
 - **Build & Deploy:** `npm run build` (`tsc && vite build`, `base: './'`) → xuất `./dist` → GitHub Actions (`.github/workflows/deploy.yml`) tự build `npm ci && npm run build` và deploy lên GitHub Pages khi push nhánh `main`.
 
 ## 2. Bản đồ thư mục & các file quan trọng nhất
 - `vite.config.ts` / `tailwind.config.js` / `.github/workflows/deploy.yml` — Cấu hình `base: './'`, PWA manifest/Workbox, palette CSS-variable RGB và CI/CD GitHub Pages.
-- `src/index.css` — Hệ thống **Dual-Skin Switcher** 100% tĩnh: 6 bảng màu thiên nhiên (`html[data-botanical='...']`) + 2 bảng màu **Chiến Trường Quân Kỳ (`Crimson Vanguard`)** (`obsidian-crimson` tối mặc định & `war-parchment` sáng ban ngày), phân tách màu chấm bài (Xanh lục bảo `#4F9A74` đúng vs Cam cháy + gạch chân đứt/gạch ngang sai), 5 bề mặt giấy sổ tay, **0 `@keyframes`**, **0 `backdrop-filter`**.
+- `src/index.css` — Hệ thống **Dual-Skin Switcher** 100% tĩnh (Sáng/Tối lưu riêng + tự động `06h–19h` / `19h–06h & K3`): 6 bảng màu **Thiên Nhiên** (3 Sáng bắt mắt + 3 Tối dịu mắt) & 6 bảng màu **Chiến Binh Phương Đông** (3 Sáng + 3 Tối dịu mắt, chữ kem ấm không chói), phân tách màu chấm bài (Xanh lục bảo `#4F9A74` đúng vs Cam cháy gạch ngang `line-through` sai), **0 `@keyframes`**, **0 `backdrop-filter`**.
 - `src/types/models.ts` — Toàn bộ TypeScript interfaces (SRS, Shift, LevelGate, RPG, Question-Type Diagnostics, Highlights, BackupPayload v5).
 - `src/db/database.ts` — Dexie `IeltsPathDB_v1` với migration không mất dữ liệu từ `version(1)` → `version(5)`.
 - `src/services/dataService.ts` — Seed khởi tạo, rollover ngày mới, chuẩn hóa nội dung 1 lần, Export/Import JSON & Smart Merge theo timestamp (`updatedAt`/`lastReviewedAt`).

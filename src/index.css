@@ -3,224 +3,45 @@
 @tailwind utilities;
 
 /* ============================================================================
-   ILLUSTRATED BOTANICAL STATIONERY — 100% STATIC, ZERO BLUR, 6 CURATED THEMES
-   All text contrast >= 4.5:1 (primary ink >= 10:1). Zero continuous animations.
+   DUAL-SKIN STATIC THEME SYSTEM — ZERO @keyframes, ZERO backdrop-filter
+   - 6 Botanical Themes (3 Inviting Crisp Light + 3 Eye-Safe Relaxing Dark)
+   - 6 Eastern Warrior Themes (3 High-Appeal Light + 3 Relaxing OLED/Camp Dark)
+   - All text contrast >= 4.5:1. Dark modes use warm cream ink (#E6E2D8 / #E8E0DA),
+     never blinding #FFFFFF glare or harsh neon.
    ============================================================================ */
 
-/* 1. Sương Mai Rừng Thông (Morning Pine — Light Default) */
+/* ---------------- BOTANICAL: 3 INVITING CRISP LIGHT THEMES ---------------- */
+
+/* 1. Rừng Thông Sương Mai (Morning Pine — Light Default) */
 :root,
 html[data-botanical='morning-pine'] {
-  --bg: 252 249 242; /* #FCF9F2 warm pine cream */
-  --surface: 255 253 249; /* #FFFDF9 crisp paper */
-  --surface-subtle: 245 241 232; /* #F5F1E8 */
-  --border: 234 227 213; /* #EAE3D5 light wood hairline */
-  --ink: 40 48 43; /* #28302B */
-  --ink-muted: 91 104 96; /* #5B6860 */
+  --bg: 243 239 230; /* #F3EFE6 warm pine parchment */
+  --surface: 255 255 255; /* #FFFFFF crisp elevated card */
+  --surface-subtle: 246 242 234; /* #F6F2EA */
+  --border: 226 218 203; /* #E2DACB clean hairline */
+  --ink: 31 41 36; /* #1F2924 */
+  --ink-muted: 86 99 91; /* #56635B */
 
-  --sage: 78 126 99; /* #4E7E63 */
-  --sage-deep: 58 98 76;
-  --sage-soft: 234 243 236;
-  --sage-border: 196 220 205;
+  --sage: 47 122 84; /* #2F7A54 vibrant pine green */
+  --sage-deep: 33 94 63;
+  --sage-soft: 232 245 237;
+  --sage-border: 184 218 197;
 
-  --blush: 200 124 142; /* #C87C8E */
-  --blush-deep: 170 98 116;
-  --blush-soft: 252 240 243;
-  --blush-border: 236 205 213;
+  --blush: 212 106 126; /* #D46A7E coral rose */
+  --blush-deep: 176 78 98;
+  --blush-soft: 253 238 241;
+  --blush-border: 240 199 208;
 
-  --coral: 198 104 104; /* #C66868 */
-  --coral-deep: 168 80 80;
-  --coral-soft: 253 239 239;
-  --coral-border: 237 202 202;
+  --coral: 204 92 92;
+  --coral-deep: 168 68 68;
+  --coral-soft: 253 237 237;
+  --coral-border: 238 196 196;
 
-  --butter: 217 167 90; /* #D9A75A warm morning gold */
-  --butter-deep: 168 121 50;
-  --butter-soft: 253 246 232;
-  --butter-border: 238 220 185;
+  --butter: 217 145 38; /* #D99126 honey gold */
+  --butter-deep: 166 108 24;
+  --butter-soft: 254 245 227;
+  --butter-border: 241 215 166;
 
-  --dot-color: rgba(78, 126, 99, 0.065);
-  --rule-color: rgba(78, 126, 99, 0.11);
-  --shadow-cozy: 0 3px 12px -4px rgba(48, 60, 52, 0.08), 0 1px 3px rgba(48, 60, 52, 0.04);
-  --shadow-float: 0 8px 22px -6px rgba(40, 48, 43, 0.14), 0 2px 6px rgba(40, 48, 43, 0.06);
-}
-
-/* 2. Nắng Chiều Đồi Cỏ (Golden Meadow — Warm Light for K2) */
-html[data-botanical='golden-meadow'] {
-  --bg: 253 247 238; /* #FDF7EE warm honey paper */
-  --surface: 255 253 249;
-  --surface-subtle: 248 238 226;
-  --border: 237 222 205;
-  --ink: 48 42 36; /* #302A24 */
-  --ink-muted: 106 94 84; /* #6A5E54 */
-
-  --sage: 106 130 88; /* #6A8258 olive meadow */
-  --sage-deep: 82 103 67;
-  --sage-soft: 237 242 232;
-  --sage-border: 204 218 193;
-
-  --blush: 201 122 87; /* #C97A57 warm terracotta */
-  --blush-deep: 168 95 64;
-  --blush-soft: 252 241 235;
-  --blush-border: 238 207 192;
-
-  --coral: 204 108 100; /* #CC6C64 soft peach coral */
-  --coral-deep: 170 84 78;
-  --coral-soft: 253 240 238;
-  --coral-border: 238 204 200;
-
-  --butter: 214 156 84; /* #D69C54 */
-  --butter-deep: 166 114 48;
-  --butter-soft: 253 245 231;
-  --butter-border: 239 218 182;
-
-  --dot-color: rgba(201, 122, 87, 0.075);
-  --rule-color: rgba(201, 122, 87, 0.12);
-}
-
-/* 3. Vườn Anh Đào Giấy Washi (Sakura Stationery — Soft Light for OFF) */
-html[data-botanical='sakura-washi'] {
-  --bg: 253 248 250; /* #FDF8FA ivory washi */
-  --surface: 255 254 254;
-  --surface-subtle: 249 240 244;
-  --border: 239 224 230;
-  --ink: 74 56 64; /* #4A3840 deep plum ink */
-  --ink-muted: 120 100 109; /* #78646D */
-
-  --sage: 92 141 115; /* #5C8D73 young spring leaf */
-  --sage-deep: 69 112 90;
-  --sage-soft: 234 244 239;
-  --sage-border: 197 221 209;
-
-  --blush: 200 122 142; /* #C87A8E sakura petal */
-  --blush-deep: 168 95 114;
-  --blush-soft: 253 240 244;
-  --blush-border: 238 204 214;
-
-  --coral: 198 102 114;
-  --coral-deep: 166 78 90;
-  --coral-soft: 253 239 241;
-  --coral-border: 237 201 207;
-
-  --butter: 212 162 102;
-  --butter-deep: 165 119 64;
-  --butter-soft: 253 246 236;
-  --butter-border: 238 219 194;
-
-  --dot-color: rgba(200, 122, 142, 0.08);
-  --rule-color: rgba(200, 122, 142, 0.12);
-}
-
-/* 4. Hồ Thu Tĩnh Lặng (Autumn Lake — Calm Light) */
-html[data-botanical='autumn-lake'] {
-  --bg: 246 247 245; /* #F6F7F5 pale sand mist */
-  --surface: 254 254 253;
-  --surface-subtle: 236 240 241;
-  --border: 219 226 229;
-  --ink: 38 48 54; /* #263036 */
-  --ink-muted: 90 105 114; /* #5A6972 */
-
-  --sage: 74 116 138; /* #4A748A calm slate lake */
-  --sage-deep: 54 90 110;
-  --sage-soft: 232 240 244;
-  --sage-border: 194 212 222;
-
-  --blush: 201 138 75; /* #C98A4B autumn amber */
-  --blush-deep: 164 108 52;
-  --blush-soft: 252 244 235;
-  --blush-border: 237 214 188;
-
-  --coral: 184 102 94; /* #B8665E maple leaf */
-  --coral-deep: 150 78 72;
-  --coral-soft: 251 239 238;
-  --coral-border: 233 201 198;
-
-  --butter: 201 148 82;
-  --butter-deep: 158 110 52;
-  --butter-soft: 252 246 234;
-  --butter-border: 236 218 186;
-
-  --dot-color: rgba(74, 116, 138, 0.075);
-  --rule-color: rgba(74, 116, 138, 0.12);
-}
-
-/* 5. Rừng Đêm Lửa Trại (Starry Campfire — Warm Deep Forest Green for K3, No Harsh Black) */
-.dark,
-html[data-botanical='starry-campfire'] {
-  --bg: 27 38 32; /* #1B2620 warm pine forest night */
-  --surface: 35 49 42; /* #23312A */
-  --surface-subtle: 43 59 51; /* #2B3B33 */
-  --border: 60 80 69; /* #3C5045 */
-  --ink: 242 244 237; /* #F2F4ED warm cream ink */
-  --ink-muted: 176 190 181; /* #B0BEB5 */
-
-  --sage: 118 168 140; /* #76A88C soft moss */
-  --sage-deep: 88 135 109;
-  --sage-soft: 27 44 35;
-  --sage-border: 48 76 61;
-
-  --blush: 224 159 103; /* #E09F67 warm campfire glow */
-  --blush-deep: 186 124 72;
-  --blush-soft: 46 35 26;
-  --blush-border: 79 60 44;
-
-  --coral: 222 138 134; /* #DE8A86 */
-  --coral-deep: 186 104 100;
-  --coral-soft: 48 31 31;
-  --coral-border: 80 51 51;
-
-  --butter: 228 188 122;
-  --butter-deep: 186 146 84;
-  --butter-soft: 46 39 26;
-  --butter-border: 78 66 44;
-
-  --dot-color: rgba(162, 186, 171, 0.055);
-  --rule-color: rgba(162, 186, 171, 0.09);
-  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.25);
-  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.32);
-}
-
-/* 6. Xanh Lam Đêm Dịu (Midnight Slate — Soft Slate-Blue Dark, No Harsh Black) */
-html[data-botanical='midnight-ink'] {
-  --bg: 26 35 43; /* #1A232B calm deep slate blue — never harsh black */
-  --surface: 34 45 55; /* #222D37 */
-  --surface-subtle: 42 55 67; /* #2A3743 */
-  --border: 58 74 88; /* #3A4A58 */
-  --ink: 238 244 248; /* #EEF4F8 crisp off-white */
-  --ink-muted: 168 184 196; /* #A8B8C4 */
-
-  --sage: 112 182 174; /* #70B6AE soft seafoam teal */
-  --sage-deep: 82 146 139;
-  --sage-soft: 32 54 56;
-  --sage-border: 54 90 92;
-
-  --blush: 222 192 122; /* #DEC07A warm sand gold */
-  --blush-deep: 184 154 88;
-  --blush-soft: 54 48 34;
-  --blush-border: 88 77 52;
-
-  --coral: 226 146 150;
-  --coral-deep: 188 110 114;
-  --coral-soft: 56 38 42;
-  --coral-border: 90 60 66;
-
-  --butter: 222 192 122;
-  --butter-deep: 184 154 88;
-  --butter-soft: 54 48 34;
-  --butter-border: 88 77 52;
-
-  --dot-color: rgba(168, 194, 208, 0.06);
-  --rule-color: rgba(168, 194, 208, 0.1);
-  --shadow-cozy: 0 3px 12px -4px rgba(14, 22, 30, 0.35), 0 1px 3px rgba(14, 22, 30, 0.22);
-  --shadow-float: 0 10px 26px -6px rgba(14, 22, 30, 0.48), 0 2px 6px rgba(14, 22, 30, 0.28);
-}
-
-/* ============================================================================
-   DUAL-SKIN: CRIMSON VANGUARD (CHIẾN TRƯỜNG QUÂN KỲ) — 100% STATIC, ZERO BLUR
-   2 High-Contrast Palettes: Obsidian Crimson (OLED Dark) & War Parchment (Day)
-   Grading Colors isolated: Steel Emerald #4F9A74 (OK) vs Burnt Orange + Dash (Err)
-   ============================================================================ */
-
-/* Semantic Grading defaults for Botanical skin */
-:root {
   --grade-ok: var(--sage);
   --grade-ok-text: var(--sage-deep);
   --grade-ok-soft: var(--sage-soft);
@@ -230,6 +51,185 @@ html[data-botanical='midnight-ink'] {
   --grade-err-text: var(--coral-deep);
   --grade-err-soft: var(--coral-soft);
   --grade-err-border: var(--coral-border);
+
+  --dot-color: rgba(47, 122, 84, 0.06);
+  --rule-color: rgba(47, 122, 84, 0.11);
+  --shadow-cozy: 0 4px 14px -4px rgba(31, 41, 36, 0.08), 0 1px 3px rgba(31, 41, 36, 0.05);
+  --shadow-float: 0 10px 24px -6px rgba(31, 41, 36, 0.15), 0 2px 6px rgba(31, 41, 36, 0.07);
+}
+
+/* 2. Đồi Cỏ Nắng (Golden Meadow — Warm Light for K2) */
+html[data-botanical='golden-meadow'] {
+  --bg: 246 239 228; /* #F6EFE4 warm sunlit paper */
+  --surface: 255 255 255; /* #FFFFFF */
+  --surface-subtle: 249 242 232;
+  --border: 229 216 197; /* #E5D8C5 */
+  --ink: 43 36 29; /* #2B241D */
+  --ink-muted: 102 90 78; /* #665A4E */
+
+  --sage: 77 123 72; /* #4D7B48 lush sunlit meadow */
+  --sage-deep: 56 94 52;
+  --sage-soft: 235 244 233;
+  --sage-border: 194 218 190;
+
+  --blush: 200 106 66; /* #C86A42 warm terracotta */
+  --blush-deep: 164 80 46;
+  --blush-soft: 253 239 232;
+  --blush-border: 240 202 184;
+
+  --coral: 204 94 84;
+  --coral-deep: 168 70 62;
+  --coral-soft: 253 238 236;
+  --coral-border: 239 198 193;
+
+  --butter: 217 145 38; /* #D99126 honey gold */
+  --butter-deep: 166 108 24;
+  --butter-soft: 254 245 227;
+  --butter-border: 241 215 166;
+
+  --dot-color: rgba(200, 106, 66, 0.065);
+  --rule-color: rgba(200, 106, 66, 0.11);
+}
+
+/* 3. Anh Đào Washi (Sakura Washi — Crisp Soft Light for OFF) */
+html[data-botanical='sakura-washi'] {
+  --bg: 246 238 241; /* #F6EEF1 soft blush washi */
+  --surface: 255 255 255; /* #FFFFFF */
+  --surface-subtle: 250 242 245;
+  --border: 230 213 220; /* #E6D5DC */
+  --ink: 51 37 44; /* #33252C */
+  --ink-muted: 112 92 102; /* #705C66 */
+
+  --sage: 62 126 96; /* #3E7E60 fresh spring leaf */
+  --sage-deep: 44 96 72;
+  --sage-soft: 233 245 239;
+  --sage-border: 188 220 204;
+
+  --blush: 212 106 126; /* #D46A7E sakura coral */
+  --blush-deep: 174 78 96;
+  --blush-soft: 253 238 242;
+  --blush-border: 240 198 209;
+
+  --coral: 200 88 102;
+  --coral-deep: 164 64 78;
+  --coral-soft: 253 237 239;
+  --coral-border: 238 195 202;
+
+  --butter: 217 145 38;
+  --butter-deep: 166 108 24;
+  --butter-soft: 254 245 227;
+  --butter-border: 241 215 166;
+
+  --dot-color: rgba(212, 106, 126, 0.065);
+  --rule-color: rgba(212, 106, 126, 0.11);
+}
+
+/* ---------------- BOTANICAL: 3 RELAXING EYE-SAFE DARK THEMES ---------------- */
+
+/* 4. Hồ Thu Trầm (Calm Autumn Lake — Relaxing Misty Slate Dark) */
+html[data-botanical='autumn-lake'] {
+  --bg: 17 22 24; /* #111618 deep calm lake */
+  --surface: 24 32 36; /* #182024 */
+  --surface-subtle: 31 41 46; /* #1F292E */
+  --border: 42 54 60; /* #2A363C */
+  --ink: 230 226 216; /* #E6E2D8 warm cream — zero white glare */
+  --ink-muted: 158 168 170; /* #9EA8AA */
+
+  --sage: 107 153 168; /* #6B99A8 calm lake blue-sage */
+  --sage-deep: 79 119 133;
+  --sage-soft: 26 42 48;
+  --sage-border: 48 76 86;
+
+  --blush: 201 164 103; /* #C9A467 warm lantern gold */
+  --blush-deep: 162 128 74;
+  --blush-soft: 44 37 26;
+  --blush-border: 78 65 44;
+
+  --coral: 201 123 116;
+  --coral-deep: 164 92 86;
+  --coral-soft: 46 30 30;
+  --coral-border: 82 52 52;
+
+  --butter: 201 164 103;
+  --butter-deep: 162 128 74;
+  --butter-soft: 44 37 26;
+  --butter-border: 78 65 44;
+
+  --dot-color: rgba(158, 184, 192, 0.045);
+  --rule-color: rgba(158, 184, 192, 0.08);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.34);
+}
+
+/* 5. Lửa Trại Đêm (Starry Campfire — Botanical Dark Default & K3 Night) */
+.dark,
+html[data-botanical='starry-campfire'] {
+  --bg: 17 23 20; /* #111714 relaxing forest night */
+  --surface: 25 34 29; /* #19221D */
+  --surface-subtle: 32 43 37; /* #202B25 */
+  --border: 43 57 49; /* #2B3931 */
+  --ink: 230 226 216; /* #E6E2D8 warm cream ink */
+  --ink-muted: 162 174 166; /* #A2AEA6 */
+
+  --sage: 110 166 136; /* #6EA688 calm sage green */
+  --sage-deep: 82 132 106;
+  --sage-soft: 24 41 32;
+  --sage-border: 46 74 59;
+
+  --blush: 206 138 98; /* #CE8A62 gentle ember */
+  --blush-deep: 166 106 72;
+  --blush-soft: 44 32 24;
+  --blush-border: 78 56 42;
+
+  --coral: 210 128 122;
+  --coral-deep: 172 96 90;
+  --coral-soft: 46 29 29;
+  --coral-border: 82 50 50;
+
+  --butter: 201 164 103; /* #C9A467 warm lantern gold */
+  --butter-deep: 162 128 74;
+  --butter-soft: 44 37 25;
+  --butter-border: 76 64 42;
+
+  --dot-color: rgba(154, 182, 166, 0.045);
+  --rule-color: rgba(154, 182, 166, 0.08);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.44), 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* 6. Mực Đêm OLED (Midnight Ink OLED — Ultra-Calm Deep Night) */
+html[data-botanical='midnight-ink'] {
+  --bg: 15 19 22; /* #0F1316 deep OLED ink */
+  --surface: 23 29 34; /* #171D22 */
+  --surface-subtle: 30 38 45; /* #1E262D */
+  --border: 40 51 60; /* #28333C */
+  --ink: 230 226 216; /* #E6E2D8 warm cream */
+  --ink-muted: 158 172 182; /* #9EACB6 */
+
+  --sage: 107 163 157; /* #6BA39D soft seafoam */
+  --sage-deep: 79 129 124;
+  --sage-soft: 24 41 42;
+  --sage-border: 45 76 78;
+
+  --blush: 201 164 103; /* #C9A467 warm gold */
+  --blush-deep: 162 128 74;
+  --blush-soft: 44 37 26;
+  --blush-border: 76 64 44;
+
+  --coral: 212 132 136;
+  --coral-deep: 174 98 102;
+  --coral-soft: 48 30 33;
+  --coral-border: 84 52 57;
+
+  --butter: 201 164 103;
+  --butter-deep: 162 128 74;
+  --butter-soft: 44 37 26;
+  --butter-border: 76 64 44;
+
+  --dot-color: rgba(158, 184, 198, 0.045);
+  --rule-color: rgba(158, 184, 198, 0.08);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.36);
 }
 
 .dark {
@@ -237,104 +237,293 @@ html[data-botanical='midnight-ink'] {
   --grade-err-text: var(--coral);
 }
 
-/* 1. Đêm Chiến Trường (Obsidian Crimson — Dark Default for Warrior Mode) */
-html[data-skin='warrior'][data-warrior='obsidian-crimson'] {
-  --bg: 18 16 18; /* #121012 deep iron charcoal (OLED battery friendly) */
-  --surface: 28 24 26; /* #1C181A dark stone card */
-  --surface-subtle: 37 31 34; /* #251F22 */
-  --border: 53 42 44; /* #352A2C muted steel edge */
-  --ink: 240 234 228; /* #F0EAE4 warm ivory ink (contrast > 14:1) */
-  --ink-muted: 175 164 158; /* #AFA49E (contrast > 7:1) */
+/* ============================================================================
+   EASTERN WARRIOR (CHIẾN BINH PHƯƠNG ĐÔNG) — 6 CURATED THEMES (3 LIGHT + 3 DARK)
+   Anti-collision grading: Steel Emerald #4F9A74 (OK) vs Burnt Orange + line-through (Err)
+   ============================================================================ */
 
-  --sage: 196 62 62; /* #C43E3E muted military crimson */
-  --sage-deep: 150 42 42; /* #962A2A */
-  --sage-soft: 43 24 26; /* #2B181A */
-  --sage-border: 96 44 47; /* #602C2F */
+/* 1. Chu Sa Bình Minh (Vermilion Dawn — Eastern Light Default) */
+html[data-skin='warrior'][data-warrior='crimson-dawn'] {
+  --bg: 243 235 224; /* #F3EBE0 warm xuan paper */
+  --surface: 252 249 244; /* #FCF9F4 crisp scroll card */
+  --surface-subtle: 238 228 214;
+  --border: 221 208 190; /* #DDD0BE bronze hairline */
+  --ink: 35 29 29; /* #231D1D inkstone */
+  --ink-muted: 96 84 80; /* #605450 */
 
-  --blush: 212 161 84; /* #D4A154 antique brass gold */
-  --blush-deep: 168 122 54; /* #A87A36 */
-  --blush-soft: 44 35 23; /* #2C2317 */
-  --blush-border: 96 75 44; /* #604B2C */
+  --sage: 181 43 43; /* #B52B2B imperial vermilion */
+  --sage-deep: 140 30 30;
+  --sage-soft: 249 235 233;
+  --sage-border: 226 184 180;
 
-  --coral: 235 122 72; /* #EB7A48 burnt amber alert (distinct from crimson buttons) */
-  --coral-deep: 188 86 42; /* #BC562A */
-  --coral-soft: 54 28 19; /* #361C13 */
-  --coral-border: 126 62 36; /* #7E3E24 */
+  --blush: 184 125 40; /* #B87D28 imperial brass gold */
+  --blush-deep: 142 94 26;
+  --blush-soft: 250 241 224;
+  --blush-border: 230 204 162;
 
-  --butter: 212 161 84; /* #D4A154 brass gold */
-  --butter-deep: 174 126 56;
-  --butter-soft: 44 35 23;
-  --butter-border: 96 75 44;
+  --coral: 198 84 34; /* burnt orange alert */
+  --coral-deep: 156 62 22;
+  --coral-soft: 253 236 225;
+  --coral-border: 236 186 156;
 
-  /* Isolated Grading Palette (Anti-Collision with Crimson UI) */
-  --grade-ok: 79 154 116; /* #4F9A74 steel emerald */
-  --grade-ok-text: 106 184 144; /* #6AB890 high-contrast emerald on dark */
-  --grade-ok-soft: 22 42 33; /* #162A21 */
-  --grade-ok-border: 52 104 78; /* #34684E */
+  --butter: 184 125 40;
+  --butter-deep: 138 92 26;
+  --butter-soft: 250 241 224;
+  --butter-border: 230 204 162;
 
-  --grade-err: 242 122 66; /* #F27A42 burnt orange warning */
-  --grade-err-text: 255 156 104; /* #FF9C68 */
-  --grade-err-soft: 60 27 16; /* #3C1B10 */
-  --grade-err-border: 152 70 36; /* #984624 */
+  --grade-ok: 79 154 116; /* #4F9A74 */
+  --grade-ok-text: 41 108 75;
+  --grade-ok-soft: 230 244 236;
+  --grade-ok-border: 162 206 183;
 
-  --dot-color: rgba(212, 161, 84, 0.055);
-  --rule-color: rgba(212, 161, 84, 0.09);
-  --shadow-cozy: 0 3px 10px -3px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-float: 0 10px 24px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.38);
+  --grade-err: 204 78 28;
+  --grade-err-text: 164 56 16;
+  --grade-err-soft: 254 235 224;
+  --grade-err-border: 236 172 138;
+
+  --dot-color: rgba(181, 43, 43, 0.05);
+  --rule-color: rgba(181, 43, 43, 0.085);
+  --shadow-cozy: 0 4px 12px -4px rgba(35, 29, 29, 0.1), 0 1px 2px rgba(35, 29, 29, 0.05);
+  --shadow-float: 0 10px 22px -6px rgba(35, 29, 29, 0.18), 0 2px 6px rgba(35, 29, 29, 0.08);
 }
 
-/* Ensure crimson text labels on dark Obsidian Crimson stay >= 5.5:1 contrast */
-html[data-skin='warrior'][data-warrior='obsidian-crimson'] .text-sage {
-  color: rgb(232 118 118);
+/* 2. Trường Thành Hoàng Hôn (Sunset Great Wall — Warm Inviting Light) */
+html[data-skin='warrior'][data-warrior='sunset-wall'] {
+  --bg: 245 236 226; /* #F5ECE2 sunlit desert sand */
+  --surface: 253 251 247; /* #FDFBF7 */
+  --surface-subtle: 240 228 214;
+  --border: 226 211 193; /* #E2D3C1 */
+  --ink: 40 32 28; /* #28201C */
+  --ink-muted: 102 88 78;
+
+  --sage: 168 59 46; /* #A83B2E brick red */
+  --sage-deep: 132 42 32;
+  --sage-soft: 249 236 232;
+  --sage-border: 227 190 182;
+
+  --blush: 58 117 99; /* #3A7563 ancient jade */
+  --blush-deep: 42 88 74;
+  --blush-soft: 232 243 239;
+  --blush-border: 184 214 204;
+
+  --coral: 198 84 34;
+  --coral-deep: 156 62 22;
+  --coral-soft: 253 236 225;
+  --coral-border: 236 186 156;
+
+  --butter: 196 123 43; /* #C47B2B warm amber */
+  --butter-deep: 150 92 28;
+  --butter-soft: 252 241 224;
+  --butter-border: 236 205 162;
+
+  --grade-ok: 79 154 116;
+  --grade-ok-text: 41 108 75;
+  --grade-ok-soft: 230 244 236;
+  --grade-ok-border: 162 206 183;
+
+  --grade-err: 204 78 28;
+  --grade-err-text: 164 56 16;
+  --grade-err-soft: 254 235 224;
+  --grade-err-border: 236 172 138;
+
+  --dot-color: rgba(168, 59, 46, 0.05);
+  --rule-color: rgba(168, 59, 46, 0.085);
+  --shadow-cozy: 0 4px 12px -4px rgba(40, 32, 28, 0.1), 0 1px 2px rgba(40, 32, 28, 0.05);
+  --shadow-float: 0 10px 22px -6px rgba(40, 32, 28, 0.18), 0 2px 6px rgba(40, 32, 28, 0.08);
 }
 
-/* 2. Bản Đồ Da Thuộc (War Parchment — High-Contrast Daylight Tactical Mode) */
-html[data-skin='warrior'][data-warrior='war-parchment'] {
-  --bg: 245 239 230; /* #F5EFE6 tactical parchment */
-  --surface: 251 248 243; /* #FBF8F3 crisp map card */
-  --surface-subtle: 237 229 217; /* #EDE5D9 */
-  --border: 223 213 199; /* #DFD5C7 sepia ink hairline */
-  --ink: 38 32 32; /* #262020 charcoal ink (contrast > 14:1) */
-  --ink-muted: 98 86 82; /* #625652 (contrast > 6.5:1) */
+/* 3. Bạch Hổ Giấy Cổ (White Tiger Scroll — Crisp High-Contrast Light) */
+html[data-skin='warrior'][data-warrior='white-tiger'] {
+  --bg: 239 236 232; /* #EFECE8 antique grey scroll */
+  --surface: 255 255 255; /* #FFFFFF crisp paper */
+  --surface-subtle: 243 240 236;
+  --border: 221 215 208; /* #DDD7D0 */
+  --ink: 43 43 46; /* #2B2B2E charcoal ink */
+  --ink-muted: 96 96 102;
 
-  --sage: 168 50 50; /* #A83232 deep vermilion crimson (contrast > 6:1) */
-  --sage-deep: 132 35 35; /* #842323 */
-  --sage-soft: 248 235 233; /* #F8EBE9 */
-  --sage-border: 224 185 181; /* #E0B9B5 */
+  --sage: 158 38 38; /* #9E2626 deep crimson seal */
+  --sage-deep: 122 26 26;
+  --sage-soft: 248 234 234;
+  --sage-border: 224 184 184;
 
-  --blush: 179 129 59; /* #B3813B antique bronze */
-  --blush-deep: 138 96 38; /* #8A6026 */
-  --blush-soft: 249 241 228; /* #F9F1E4 */
-  --blush-border: 227 204 170; /* #E3CCAA */
+  --blush: 168 130 52; /* #A88234 muted antique gold */
+  --blush-deep: 130 98 36;
+  --blush-soft: 249 242 227;
+  --blush-border: 228 208 168;
 
-  --coral: 196 82 36; /* #C45224 burnt orange alert */
-  --coral-deep: 156 60 22; /* #9C3C16 */
-  --coral-soft: 253 236 226; /* #FDECE2 */
-  --coral-border: 235 186 158; /* #EBBA9E */
+  --coral: 196 78 32;
+  --coral-deep: 154 58 20;
+  --coral-soft: 253 236 225;
+  --coral-border: 236 186 156;
 
-  --butter: 179 129 59; /* #B3813B antique bronze */
-  --butter-deep: 134 92 36; /* #865C24 */
-  --butter-soft: 249 241 228;
-  --butter-border: 227 204 170;
+  --butter: 168 130 52;
+  --butter-deep: 128 96 34;
+  --butter-soft: 249 242 227;
+  --butter-border: 228 208 168;
 
-  /* Isolated Grading Palette (Anti-Collision with Vermilion UI) */
-  --grade-ok: 79 154 116; /* #4F9A74 steel emerald */
-  --grade-ok-text: 41 108 75; /* #296C4B contrast > 5.7:1 on parchment */
-  --grade-ok-soft: 230 244 236; /* #E6F4EC */
-  --grade-ok-border: 162 206 183; /* #A2CEB7 */
+  --grade-ok: 79 154 116;
+  --grade-ok-text: 41 108 75;
+  --grade-ok-soft: 230 244 236;
+  --grade-ok-border: 162 206 183;
 
-  --grade-err: 204 78 28; /* #CC4E1C burnt orange warning */
-  --grade-err-text: 164 56 16; /* #A43810 contrast > 6:1 */
-  --grade-err-soft: 254 235 224; /* #FEEBE0 */
-  --grade-err-border: 236 172 138; /* #ECAC8A */
+  --grade-err: 204 78 28;
+  --grade-err-text: 164 56 16;
+  --grade-err-soft: 254 235 224;
+  --grade-err-border: 236 172 138;
 
-  --dot-color: rgba(168, 50, 50, 0.055);
-  --rule-color: rgba(168, 50, 50, 0.09);
-  --shadow-cozy: 0 2px 10px -4px rgba(38, 32, 32, 0.1), 0 1px 2px rgba(38, 32, 32, 0.05);
-  --shadow-float: 0 8px 20px -6px rgba(38, 32, 32, 0.18), 0 2px 6px rgba(38, 32, 32, 0.08);
+  --dot-color: rgba(43, 43, 46, 0.055);
+  --rule-color: rgba(43, 43, 46, 0.09);
+  --shadow-cozy: 0 4px 12px -4px rgba(43, 43, 46, 0.09), 0 1px 2px rgba(43, 43, 46, 0.05);
+  --shadow-float: 0 10px 22px -6px rgba(43, 43, 46, 0.16), 0 2px 6px rgba(43, 43, 46, 0.08);
 }
 
-/* Crimson Vanguard Sharper Tactical Typography & Geometry (100% Static) */
+/* 4. Doanh Trại Đêm (Night Garrison — Relaxing Eastern Dark Default) */
+html[data-skin='warrior'][data-warrior='night-camp'] {
+  --bg: 20 16 17; /* #141011 warm charcoal camp */
+  --surface: 30 24 26; /* #1E181A */
+  --surface-subtle: 39 31 34; /* #271F22 */
+  --border: 51 40 42; /* #33282A */
+  --ink: 232 224 218; /* #E8E0DA warm cream — zero glare */
+  --ink-muted: 168 156 150;
+
+  --sage: 189 79 79; /* #BD4F4F calm lantern crimson */
+  --sage-deep: 146 54 54;
+  --sage-soft: 44 26 28;
+  --sage-border: 92 48 51;
+
+  --blush: 201 149 89; /* #C99559 campfire gold */
+  --blush-deep: 158 112 62;
+  --blush-soft: 44 35 24;
+  --blush-border: 88 68 44;
+
+  --coral: 224 118 72; /* burnt orange alert */
+  --coral-deep: 180 86 46;
+  --coral-soft: 52 28 19;
+  --coral-border: 118 60 36;
+
+  --butter: 201 149 89;
+  --butter-deep: 158 112 62;
+  --butter-soft: 44 35 24;
+  --butter-border: 88 68 44;
+
+  --grade-ok: 79 154 116; /* #4F9A74 */
+  --grade-ok-text: 110 184 146;
+  --grade-ok-soft: 22 42 33;
+  --grade-ok-border: 52 104 78;
+
+  --grade-err: 238 122 68;
+  --grade-err-text: 248 156 108;
+  --grade-err-soft: 58 27 16;
+  --grade-err-border: 142 68 36;
+
+  --dot-color: rgba(201, 149, 89, 0.045);
+  --rule-color: rgba(201, 149, 89, 0.08);
+  --shadow-cozy: 0 3px 10px -3px rgba(0, 0, 0, 0.46), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 10px 24px -6px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+/* 5. Huyền Thiết Lò Rèn (Obsidian Forge — Deep OLED Dark) */
+html[data-skin='warrior'][data-warrior='obsidian-forge'] {
+  --bg: 14 13 15; /* #0E0D0F deep obsidian OLED */
+  --surface: 24 22 25; /* #181619 */
+  --surface-subtle: 33 30 35; /* #211E23 */
+  --border: 45 40 46; /* #2D282E */
+  --ink: 232 224 218; /* #E8E0DA warm cream */
+  --ink-muted: 164 156 160;
+
+  --sage: 168 68 72; /* #A84448 wine crimson */
+  --sage-deep: 128 46 50;
+  --sage-soft: 40 23 26;
+  --sage-border: 84 44 48;
+
+  --blush: 86 143 114; /* #568F72 steel jade */
+  --blush-deep: 62 110 86;
+  --blush-soft: 23 39 32;
+  --blush-border: 48 82 66;
+
+  --coral: 222 116 70;
+  --coral-deep: 178 84 44;
+  --coral-soft: 50 26 18;
+  --coral-border: 114 58 34;
+
+  --butter: 184 138 82; /* #B88A52 muted bronze */
+  --butter-deep: 144 104 58;
+  --butter-soft: 42 33 22;
+  --butter-border: 84 65 42;
+
+  --grade-ok: 79 154 116;
+  --grade-ok-text: 110 184 146;
+  --grade-ok-soft: 22 42 33;
+  --grade-ok-border: 52 104 78;
+
+  --grade-err: 238 122 68;
+  --grade-err-text: 248 156 108;
+  --grade-err-soft: 58 27 16;
+  --grade-err-border: 142 68 36;
+
+  --dot-color: rgba(184, 138, 82, 0.045);
+  --rule-color: rgba(184, 138, 82, 0.08);
+  --shadow-cozy: 0 3px 10px -3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-float: 0 10px 24px -6px rgba(0, 0, 0, 0.66), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* 6. Trúc Đêm Kiếm Các (Bamboo Sword Pavilion — Ultra-Relaxing Moss Ink Dark) */
+html[data-skin='warrior'][data-warrior='bamboo-pavilion'] {
+  --bg: 16 21 20; /* #101514 moss ink night */
+  --surface: 24 32 30; /* #18201E */
+  --surface-subtle: 32 42 39; /* #202A27 */
+  --border: 41 55 52; /* #293734 */
+  --ink: 230 226 216; /* #E6E2D8 warm cream */
+  --ink-muted: 158 172 166;
+
+  --sage: 184 86 82; /* #B85652 muted vermilion */
+  --sage-deep: 142 60 56;
+  --sage-soft: 42 27 27;
+  --sage-border: 88 50 49;
+
+  --blush: 92 148 130; /* #5C9482 calm jade */
+  --blush-deep: 68 114 99;
+  --blush-soft: 24 41 37;
+  --blush-border: 48 82 74;
+
+  --coral: 222 118 74;
+  --coral-deep: 178 86 48;
+  --coral-soft: 50 28 19;
+  --coral-border: 114 60 36;
+
+  --butter: 196 154 94;
+  --butter-deep: 154 118 66;
+  --butter-soft: 43 36 25;
+  --butter-border: 82 68 44;
+
+  --grade-ok: 79 154 116;
+  --grade-ok-text: 110 184 146;
+  --grade-ok-soft: 22 42 33;
+  --grade-ok-border: 52 104 78;
+
+  --grade-err: 238 122 68;
+  --grade-err-text: 248 156 108;
+  --grade-err-soft: 58 27 16;
+  --grade-err-border: 142 68 36;
+
+  --dot-color: rgba(92, 148, 130, 0.05);
+  --rule-color: rgba(92, 148, 130, 0.085);
+  --shadow-cozy: 0 3px 10px -3px rgba(0, 0, 0, 0.46), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-float: 0 10px 24px -6px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+/* Ensure vermilion text labels on dark Warrior themes stay >= 5.2:1 contrast */
+html[data-skin='warrior'].dark .text-sage {
+  color: rgb(224 122 122);
+}
+
+/* Avoid blinding pure #FFFFFF text on primary buttons in dark modes (use warm cream) */
+html.dark .btn-primary,
+html.dark .btn-blush {
+  color: #F3EEE8;
+}
+
+/* Eastern Warrior Sharper Tactical Geometry & Typography (100% Static) */
 html[data-skin='warrior'] body {
   background-image:
     linear-gradient(var(--dot-color) 1px, transparent 1px),
@@ -356,7 +545,7 @@ html[data-skin='warrior'] .font-tactical-num {
 }
 
 html[data-skin='warrior'] .card {
-  border-radius: 0.875rem; /* sharper rounded-xl tactical look */
+  border-radius: 0.875rem;
 }
 
 html[data-skin='warrior'] .btn-primary,
@@ -367,7 +556,7 @@ html[data-skin='warrior'] .input-field {
 }
 
 html[data-skin='warrior'] .btn-primary {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 235, 0.14);
 }
 
 html[data-skin='warrior'] .warrior-tactical-card {
@@ -495,7 +684,7 @@ h3,
   border-top: 4px solid rgb(var(--sage) / 0.55);
 }
 
-/* 5. Active Error Log B5 Loose-Leaf Binder Sheet (left margin line + subtle holes) */
+/* 5. Active Error Log B5 Loose-Leaf Binder Sheet */
 .paper-binder-sheet {
   position: relative;
   background-color: rgb(var(--surface));
@@ -539,20 +728,20 @@ h3,
 
   .progress-fill-sage {
     @apply h-full rounded-full;
-    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--sage) / 0.78) 100%);
+    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--sage) / 0.8) 100%);
   }
 
   .progress-fill-blush {
     @apply h-full rounded-full;
-    background: linear-gradient(90deg, rgb(var(--blush)) 0%, rgb(var(--blush) / 0.78) 100%);
+    background: linear-gradient(90deg, rgb(var(--blush)) 0%, rgb(var(--blush) / 0.8) 100%);
   }
 
   .progress-fill-butter {
     @apply h-full rounded-full;
-    background: linear-gradient(90deg, rgb(var(--butter)) 0%, rgb(var(--butter) / 0.78) 100%);
+    background: linear-gradient(90deg, rgb(var(--butter)) 0%, rgb(var(--butter) / 0.8) 100%);
   }
 
-  /* Crimson Vanguard Armor / Shield progress gradient (Crimson -> Brass Gold) */
+  /* Eastern Warrior Armor / Shield progress gradient (Vermilion -> Brass Gold) */
   .progress-fill-armor {
     @apply h-full rounded-full;
     background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--butter)) 100%);
@@ -577,9 +766,7 @@ h3,
     background-color: rgb(var(--grade-err-soft));
     color: rgb(var(--grade-err-text));
     border: 1px solid rgb(var(--grade-err-border));
-    text-decoration-line: underline;
-    text-decoration-style: dashed;
-    text-underline-offset: 3px;
+    text-decoration-line: line-through;
     text-decoration-thickness: 1.5px;
   }
 

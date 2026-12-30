@@ -26,7 +26,9 @@ import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
 import { LevelTrendChart, RadarStatsChart } from '../components/CozyArt';
 import { BOTANICAL_SPECIES, BotanicalPlantArt, PassportStampArt } from '../components/BotanicalIllustrations';
-import { WARRIOR_ARMORY_ITEMS, WarriorArmoryArt, WaxSealStampArt } from '../components/WarriorIllustrations';
+import { SquareSealStampArt, WARRIOR_ARMORY_ITEMS, WarriorArmoryArt } from '../components/WarriorIllustrations';
+import { getWarriorAvatarTier } from '../utils/botanicalThemes';
+import { getScholarAvatarTier } from '../utils/rpgEngine';
 import {
   commitQuestionBreakdownsToDb,
   QuestionTypeBreakdownPicker,
@@ -1304,20 +1306,76 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Study Passport Stamps (Botanical) OR Red Wax Seals (Warrior) — 100% Shared Milestone Data */}
+      {/* 6-Tier Evolution Roadmap up to Lv. 999 (IELTS 9.0) */}
+      <section className={`card p-5 space-y-3 border-butter-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink">
+              {isWarrior
+                ? t('⚔️ Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '⚔️ 6-Tier Eastern Evolution (Lv. 1 → 999 · IELTS 9.0)')
+                : t('🌿 Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '🌿 6-Tier Botanical Evolution (Lv. 1 → 999 · IELTS 9.0)')}
+            </h2>
+            <p className="text-[11px] text-muted mt-0.5">
+              {t(
+                'Bậc 1–4 (Lv. 1–600) là lộ trình cốt lõi tới IELTS 7.5 · Bậc 5–6 (Lv. 601–999) là cổng mở rộng 7.5 → 9.0.',
+                'Tiers 1–4 (Lv. 1–600) cover the core path to IELTS 7.5 · Tiers 5–6 (Lv. 601–999) are expansion gates to 9.0.'
+              )}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-tactical-num font-bold text-butter-deep dark:text-butter">
+            Lv. {rpgState.activeLevel.toFixed(1)} / 999
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[1, 101, 251, 401, 601, 801].map((sampleLv) => {
+            const tierInfo = isWarrior ? getWarriorAvatarTier(sampleLv) : getScholarAvatarTier(sampleLv);
+            const currentTier = isWarrior
+              ? getWarriorAvatarTier(rpgState.activeLevel).tier
+              : getScholarAvatarTier(rpgState.activeLevel).tier;
+            const isCurrent = tierInfo.tier === currentTier;
+            const reached = rpgState.activeLevel >= tierInfo.minLv;
+            return (
+              <div
+                key={tierInfo.tier}
+                className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-2.5 border text-left space-y-1 ${
+                  isCurrent
+                    ? 'bg-sage-soft border-sage border-b-2'
+                    : tierInfo.isExpansion
+                      ? 'bg-subtle/75 border-dashed border-butter-border opacity-85'
+                      : reached
+                        ? 'bg-surface border-sage-border'
+                        : 'bg-subtle border-line opacity-80'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono">
+                  <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>{tierInfo.rangeLabel}</span>
+                  {tierInfo.isExpansion && <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />}
+                </div>
+                <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                  {uiLang === 'en' ? tierInfo.titleEn : tierInfo.titleVi}
+                </div>
+                <div className="text-[10px] font-medium text-muted">{tierInfo.bandLabel}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Study Passport Stamps (Botanical) OR Red Square Vermilion Seals (Eastern Warrior) — 100% Shared Data */}
       <section className={`card paper-letter-sheet p-5 space-y-4 border-blush-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
               {isWarrior
-                ? t('🔴 Ấn Sáp Niêm Phong (Campaign Wax Seals)', '🔴 Campaign Wax Seals')
+                ? t('🟥 Ấn Triện Vuông Đỏ Chu Sa (Quân Công)', '🟥 Vermilion Square Seals (Campaign Milestones)')
                 : t('📮 Hộ chiếu Con Dấu (Study Passport)', '📮 Study Passport Stamps')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
               {isWarrior
                 ? t(
-                    'Đóng dấu sáp đỏ niêm phong khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc khai mở chiến tuyến mới.',
-                    'Earn static red wax seals for 7 / 14 / 30 / 60-day streaks, Boss clears, and battlefront unlocks.'
+                    'Đóng ấn triện đỏ chu sa khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Cổng Thành Boss hoặc khai mở chiến tuyến mới.',
+                    'Earn static vermilion square seals for 7 / 14 / 30 / 60-day streaks, Boss Gate clears, and new campaign realms.'
                   )
                 : t(
                     'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
@@ -1327,7 +1385,7 @@ export const ProgressPage: React.FC = () => {
           </div>
           <span className="px-3 py-1 rounded-full bg-blush-soft border border-blush-border text-xs font-display font-bold text-blush">
             {passportStamps.filter((s) => s.unlocked).length} / {passportStamps.length}{' '}
-            {isWarrior ? t('ấn sáp', 'seals') : t('con dấu', 'stamps')}
+            {isWarrior ? t('ấn triện', 'seals') : t('con dấu', 'stamps')}
           </span>
         </div>
 
@@ -1340,7 +1398,7 @@ export const ProgressPage: React.FC = () => {
               }`}
             >
               {isWarrior ? (
-                <WaxSealStampArt
+                <SquareSealStampArt
                   label={st.title}
                   sublabel={`${st.subtitle} · ${st.dateLabel}`}
                   earned={st.unlocked}

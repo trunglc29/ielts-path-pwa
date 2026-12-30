@@ -12,7 +12,7 @@ function formatClock(totalSeconds: number): string {
  * Soft Circular Progress Ring Focus Timer with Auto-Chain across daily steps
  * and cumulative study hours indicator (500–800h milestone).
  */
-export const CircularFocusTimer: React.FC = () => {
+export const CircularFocusTimer: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { timer, cumulativeHours, t, toggleTimer, resetTimer, adjustTimerMinutes, toggleAutoChain } = useApp();
 
   const radius = 34;
@@ -22,7 +22,7 @@ export const CircularFocusTimer: React.FC = () => {
 
   return (
     <section className="card p-4 sm:p-5 space-y-3.5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className={`flex flex-col ${compact ? 'gap-3.5' : 'sm:flex-row sm:items-center justify-between gap-4'}`}>
         <div className="flex items-center gap-4">
           <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
             <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">

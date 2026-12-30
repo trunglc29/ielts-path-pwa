@@ -16,7 +16,13 @@ export type ResolvedBotanicalTheme =
   | 'starry-campfire'
   | 'midnight-ink';
 export type BotanicalThemeId = 'auto' | ResolvedBotanicalTheme;
-export type ResolvedWarriorTheme = 'obsidian-crimson' | 'war-parchment';
+export type ResolvedWarriorTheme =
+  | 'crimson-dawn'
+  | 'sunset-wall'
+  | 'white-tiger'
+  | 'night-camp'
+  | 'obsidian-forge'
+  | 'bamboo-pavilion';
 export type WarriorThemeId = 'auto' | ResolvedWarriorTheme;
 export type AtmosphereMode = 'auto' | 'morning' | 'golden' | 'night';
 export type ResolvedAtmosphere = 'morning' | 'golden' | 'night';

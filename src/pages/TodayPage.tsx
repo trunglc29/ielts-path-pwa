@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -32,18 +32,20 @@ import {
   ShiftBadgeIcon,
   SproutProgressArt
 } from '../components/CozyArt';
-import { ShiftPostcardBanner } from '../components/BotanicalIllustrations';
+import { BOTANICAL_SPECIES, BotanicalPlantArt, ShiftPostcardBanner } from '../components/BotanicalIllustrations';
 import {
   SkinModeToggle,
   VanguardStandardArt,
+  WARRIOR_ARMORY_ITEMS,
+  WarriorArmoryArt,
   WarriorAvatarArt,
   WarriorCampfireArt,
   WarriorShiftBanner
 } from '../components/WarriorIllustrations';
 import { formatStudyDate } from '../i18n/translations';
-import type { ShiftCode } from '../types/models';
+import type { ShiftCode, ShiftDayRecord } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
-import { getScholarAvatarTier } from '../utils/rpgEngine';
+import { getScholarAvatarTier, MAX_RPG_LEVEL } from '../utils/rpgEngine';
 import {
   BOTANICAL_THEMES,
   getWarriorAvatarTier,
@@ -116,6 +118,29 @@ export const TodayPage: React.FC = () => {
     0
   );
 
+  const allShiftDays = useLiveQuery(() => db.shiftDays.toArray(), [], [] as ShiftDayRecord[]);
+
+  // Shared 12-week unlock count for Right-Column Garden / Eastern Armory Bento Preview
+  const unlockedCollectionCount = useMemo(() => {
+    const activeDates = allShiftDays
+      .filter((r) => r.completedSession || r.completedStepIds.length > 0 || r.reviewedVocabToday > 0 || (r.immersionMinutes ?? 0) >= 10)
+      .map((r) => r.date);
+    if (activeDates.length === 0) return 1;
+    const weekBuckets = new Map<string, number>();
+    for (const dt of activeDates) {
+      const d = new Date(`${dt}T12:00:00`);
+      const key = String(Math.floor(d.getTime() / (7 * 86400 * 1000)));
+      weekBuckets.set(key, (weekBuckets.get(key) ?? 0) + 1);
+    }
+    const fullWeeks = Array.from(weekBuckets.values()).filter((cnt) => cnt >= 4).length;
+    return Math.min(12, Math.max(1, fullWeeks + 1));
+  }, [allShiftDays]);
+
+  const previewIndices = useMemo(() => {
+    const start = Math.max(0, unlockedCollectionCount - 3);
+    return [start, Math.min(11, start + 1), Math.min(11, start + 2)].filter((v, i, a) => a.indexOf(v) === i);
+  }, [unlockedCollectionCount]);
+
   const completedIds = todayRecord?.completedStepIds ?? [];
   const completedStepsCount = shiftContext.steps.filter((s) => completedIds.includes(s.id)).length;
   const totalSteps = shiftContext.steps.length;
@@ -167,7 +192,7 @@ export const TodayPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header row with Dual-Skin Switcher + Streak + Cumulative Hours + Zen Focus */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +219,7 @@ export const TodayPage: React.FC = () => {
                 ? t('Doanh trại dưỡng quân · Ca K3', 'Night Garrison · Shift K3')
                 : t('Lửa trại ca đêm K3', 'K3 Campfire Night')
               : isWarrior
-                ? t('Sở Chỉ Huy Hôm Nay', 'Today Command')
+                ? t('Soái Phủ Hôm Nay', 'Today Command')
                 : t('Hôm nay', 'Today')}
           </h1>
         </div>
@@ -216,7 +241,7 @@ export const TodayPage: React.FC = () => {
           <button
             type="button"
             onClick={toggleZenMode}
-            className="p-2 rounded-full bg-surface border border-line text-muted hover:text-sage hover:border-sage-border"
+            className="p-2 rounded-full bg-surface border border-line text-muted hover:text-sage hover:border-sage-border min-w-[36px] min-h-[36px] flex items-center justify-center"
             title={t('Bật Zen Focus Mode (ẩn thanh điều hướng)', 'Toggle Zen Focus Mode')}
             aria-label="Toggle Zen Focus Mode"
           >
@@ -225,7 +250,7 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Prominent 1-Tap Dual-Skin Switcher + Palette Strip (PC & Android, Device-Local) */}
+      {/* Prominent 1-Tap Dual-Skin Switcher + 6-Theme Palette Bar (Clean, Zero Clutter) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
 
@@ -241,7 +266,7 @@ export const TodayPage: React.FC = () => {
               }`}
               title={t(
                 'Tự động đổi Sáng/Tối riêng cho Chiến binh: Sáng (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
-                'Auto Light/Dark for Vanguard: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
+                'Auto Light/Dark for Warrior: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
               )}
             >
               <Palette className="w-3 h-3 shrink-0" />
@@ -255,7 +280,7 @@ export const TodayPage: React.FC = () => {
                   key={th.id}
                   type="button"
                   onClick={() => setWarriorTheme(th.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
                     active
                       ? 'bg-sage-soft text-sage border border-sage-border'
                       : 'text-muted hover:text-ink border border-transparent'
@@ -266,7 +291,7 @@ export const TodayPage: React.FC = () => {
                     className="w-3 h-3 rounded-full border border-line shrink-0"
                     style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
                   />
-                  <span>{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
+                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
                 </button>
               );
             })}
@@ -308,7 +333,7 @@ export const TodayPage: React.FC = () => {
                     className="w-3 h-3 rounded-full border border-line shrink-0"
                     style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
                   />
-                  <span className="hidden sm:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
+                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
                 </button>
               );
             })}
@@ -316,53 +341,10 @@ export const TodayPage: React.FC = () => {
         )}
       </div>
 
-      {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}
-      {!zenMode && (
-        isWarrior ? (
-          <WarriorShiftBanner
-            shift={shiftContext.effectiveShift}
-            badge={
-              shiftContext.effectiveShift === 'OFF'
-                ? t('Ngày Nghỉ · Boss Raid Tuần', 'Day Off · Weekly Boss Raid')
-                : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-            }
-            title={
-              shiftContext.effectiveShift === 'K1'
-                ? t('Quân kỳ trên pháo đài đón bình minh', 'Crimson banner over the dawn fortress')
-                : shiftContext.effectiveShift === 'K2'
-                  ? t('Pháo đài hoàng hôn — giữ vững nhịp tiến quân', 'Crimson dusk bastion — hold the advance')
-                  : shiftContext.effectiveShift === 'K3'
-                    ? t('Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên', 'Night garrison — review due cards to hold the Shield')
-                    : t('Cổng thành Boss sẵn sàng cho trận Boss Raid Tuần', 'Boss Gate open — ready for Weekly Boss Raid')
-            }
-            subtitle={`${t('Khung xuất kích:', 'Target window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-          />
-        ) : (
-          <ShiftPostcardBanner
-            shift={shiftContext.effectiveShift}
-            badge={
-              shiftContext.effectiveShift === 'OFF'
-                ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
-                : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-            }
-            title={
-              shiftContext.effectiveShift === 'K1'
-                ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
-                : shiftContext.effectiveShift === 'K2'
-                  ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
-                  : shiftContext.effectiveShift === 'K3'
-                    ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
-                    : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
-            }
-            subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-          />
-        )
-      )}
-
-      {/* Inactivity Warning / Decay Notice Banner */}
+      {/* Notices (Full-Width Above Bento Grid when active) */}
       {inactivityNotice && (
         <div
-          className={`rounded-3xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 border shadow-cozy ${
+          className={`${isWarrior ? 'rounded-xl' : 'rounded-3xl'} px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 border shadow-cozy ${
             inactivityNotice.warningOnly
               ? 'bg-butter-soft border-butter-border text-ink'
               : 'bg-coral-soft border-coral-border text-coral'
@@ -375,8 +357,8 @@ export const TodayPage: React.FC = () => {
                   'You missed 1 day (no level drop yet). Complete today’s session to keep your mastery intact!'
                 )
               : t(
-                  `Bạn gián đoạn ${inactivityNotice.missedDays} ngày → giảm -${inactivityNotice.decayApplied.toFixed(1)} Lv và có ải chuyển sang Rỉ sét. Bấm Đánh bóng để hồi Lv nhanh 1.5x!`,
-                  `Missed ${inactivityNotice.missedDays} days → -${inactivityNotice.decayApplied.toFixed(1)} Lv & nodes rusted. Tap Polish for 1.5x Recovery Boost!`
+                  `Bạn gián đoạn ${inactivityNotice.missedDays} ngày → giảm -${inactivityNotice.decayApplied.toFixed(1)} Lv và có ải chuyển sang Rỉ sét. Bấm để hồi Lv nhanh 1.5x!`,
+                  `Missed ${inactivityNotice.missedDays} days → -${inactivityNotice.decayApplied.toFixed(1)} Lv & nodes rusted. Tap for 1.5x Recovery Boost!`
                 )}
           </p>
           {!inactivityNotice.warningOnly && (
@@ -386,345 +368,14 @@ export const TodayPage: React.FC = () => {
               className="btn-primary bg-coral border-b-coral-deep text-white text-xs py-1.5 px-3 shrink-0"
             >
               <Wrench className="w-3.5 h-3.5" />
-              {t('Đánh bóng ngay', 'Polish Now')}
+              {isWarrior ? t('Tái chiếm ngay', 'Retake Now') : t('Đánh bóng ngay', 'Polish Now')}
             </button>
           )}
         </div>
       )}
 
-      {/* COZY RPG / CRIMSON VANGUARD DYNAMIC MASTERY HERO CARD */}
-      <section
-        className={`card relative overflow-hidden p-5 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''} ${
-          needsRecovery
-            ? 'border-coral-border'
-            : isK3
-              ? 'border-coral-border'
-              : currentDayType === 'B'
-                ? 'border-blush-border'
-                : 'border-sage-border'
-        }`}
-      >
-        {/* Top Avatar + Dynamic Active Level / Peak Level */}
-        <div className="flex items-start gap-3.5">
-          <button
-            type="button"
-            onClick={() => navigate('/map')}
-            className="shrink-0 transition-transform active:scale-95"
-            title={isWarrior ? t('Mở Bản đồ Chiến dịch', 'Open Campaign Map') : t('Mở Bản đồ Ải', 'Open Quest Map')}
-          >
-            {isWarrior ? (
-              <WarriorAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[72px] h-[72px]" />
-            ) : (
-              <ScholarAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[72px] h-[72px]" />
-            )}
-          </button>
-
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display font-tactical-num font-extrabold text-2xl sm:text-3xl tracking-tight text-ink leading-none">
-                Lv. {rpgState.activeLevel.toFixed(1)}
-              </span>
-
-              {/* Weekly ▲/▼ Movement Pill */}
-              <span
-                className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-display font-bold border ${
-                  weeklyLevelDelta > 0
-                    ? 'bg-sage-soft border-sage-border text-sage'
-                    : weeklyLevelDelta < 0
-                      ? 'bg-coral-soft border-coral-border text-coral'
-                      : 'bg-subtle border-line text-muted'
-                }`}
-              >
-                {weeklyLevelDelta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                {weeklyLevelDelta > 0 ? `+${weeklyLevelDelta.toFixed(1)}` : weeklyLevelDelta.toFixed(1)} {t('tuần', '7d')}
-              </span>
-
-              {/* Peak Level Badge */}
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-display font-bold bg-butter-soft border border-butter-border text-butter-deep dark:text-butter">
-                {t('Đỉnh', 'Peak')}: Lv. {rpgState.peakLevel.toFixed(1)}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-              <span className="font-display font-bold text-sage">
-                {uiLang === 'en' ? avatarTier.titleEn : avatarTier.titleVi}
-              </span>
-              <span>·</span>
-              <span>
-                {isK3
-                  ? t(`Ca đêm K3 · ${shiftContext.totalMinutes}p`, `Night K3 · ${shiftContext.totalMinutes}m`)
-                  : t(`Ngày ${currentDayType} · ${shiftContext.totalMinutes}p`, `Day ${currentDayType} · ${shiftContext.totalMinutes}m`)}
-              </span>
-              {!isK3 && (
-                <div className="ml-auto inline-flex rounded-full bg-subtle p-0.5 border border-line">
-                  {(['A', 'B'] as const).map((dt) => (
-                    <button
-                      key={dt}
-                      type="button"
-                      onClick={() => setTodayDayType(dt)}
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold transition-colors ${
-                        currentDayType === dt
-                          ? dt === 'A'
-                            ? 'bg-sage text-white'
-                            : 'bg-blush text-white'
-                          : 'text-muted hover:text-ink'
-                      }`}
-                    >
-                      {dt}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Memory Shield / Armor Bar */}
-            <div className="space-y-1 pt-0.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-display font-bold text-ink inline-flex items-center gap-1">
-                  {isWarrior && (memoryShield.hp < 50 || needsRecovery) ? (
-                    <ShieldAlert className="w-3.5 h-3.5 text-coral" />
-                  ) : (
-                    <Shield className={`w-3.5 h-3.5 ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`} />
-                  )}
-                  {isWarrior
-                    ? t('Giáp Phòng Thủ (Armor / Shield)', 'Armor / Shield')
-                    : t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
-                </span>
-                <span className={`font-display font-tactical-num font-extrabold ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`}>
-                  {memoryShield.hp}%
-                  {memoryShield.rustyCount > 0
-                    ? ` · ${memoryShield.rustyCount} ${isWarrior ? t('bị vây', 'besieged') : t('rỉ sét', 'rusty')}`
-                    : ''}
-                </span>
-              </div>
-              <div className="h-2.5 rounded-full bg-subtle overflow-hidden">
-                <div
-                  className={
-                    memoryShield.hp < 50
-                      ? 'h-full rounded-full bg-coral transition-all'
-                      : isWarrior
-                        ? 'progress-fill-armor'
-                        : 'progress-fill-sage'
-                  }
-                  style={{ width: `${memoryShield.hp}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 5 Real RPG Stats Mini Strip */}
-        <div className="grid grid-cols-5 gap-1.5">
-          {(
-            [
-              { code: 'VOC', val: rpgStats.voc, cls: 'bg-sage-soft text-sage border-sage-border' },
-              { code: 'GRM', val: rpgStats.grm, cls: 'bg-butter-soft text-butter-deep dark:text-butter border-butter-border' },
-              { code: 'EAR', val: rpgStats.ear, cls: 'bg-blush-soft text-blush border-blush-border' },
-              { code: 'OUT', val: rpgStats.out, cls: 'bg-sage-soft/75 text-sage border-sage-border' },
-              { code: 'ACC', val: rpgStats.acc, cls: 'bg-coral-soft/75 text-coral border-coral-border' }
-            ] as const
-          ).map((st) => (
-            <button
-              key={st.code}
-              type="button"
-              onClick={() => navigate('/progress')}
-              className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} border py-1.5 px-1 text-center transition-transform active:scale-95 ${st.cls}`}
-              title={t('Xem biểu đồ Radar 5 chỉ số trong Tiến độ', 'View 5-stat Radar in Progress')}
-            >
-              <div className="text-[10px] font-display font-bold opacity-85">{st.code}</div>
-              <div className="text-xs font-display font-tactical-num font-extrabold leading-tight">{st.val}</div>
-            </button>
-          ))}
-        </div>
-
-        {/* Top Priority 1-Tap Action CTA */}
-        <div className="flex flex-wrap items-center gap-2">
-          {needsRecovery ? (
-            <button
-              type="button"
-              onClick={() => setRecoveryOpen(true)}
-              className="btn-primary bg-coral border-b-coral-deep text-white py-3 px-5 text-sm flex-1 sm:flex-none"
-            >
-              <Wrench className="w-4 h-4" />
-              <span>
-                {isWarrior
-                  ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
-                  : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={launchActiveQuestNode}
-              className="btn-primary py-3 px-5 text-sm flex-1 sm:flex-none"
-            >
-              <span>
-                {isWarrior
-                  ? t(`Xuất kích Ải Lv. ${activeQuestDef.levelNumber}`, `Deploy Lv. ${activeQuestDef.levelNumber}`)
-                  : t(
-                      `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
-                      `Conquer Lv. ${activeQuestDef.levelNumber}`
-                    )}
-              </span>
-              <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => navigate('/map')}
-            className="btn-secondary py-3 px-3.5 text-xs border-sage-border text-sage bg-sage-soft/55"
-          >
-            <Compass className="w-4 h-4" />
-            {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải', 'Quest Map')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              startTimer(isFastTrack ? 5 : 2, t('Gõ sửa lỗi cũ (Warmup)', 'Active Error Warmup'), shiftContext.steps[0]?.id);
-              setWarmupOpen(true);
-            }}
-            className="btn-secondary py-3 px-3.5 text-xs border-blush-border text-blush bg-blush-soft/75 hover:bg-blush-soft"
-          >
-            <Sparkles className="w-4 h-4" strokeWidth={2} />
-            {isWarrior ? t(`Báo cáo lỗi (${errorCount})`, `Report (${errorCount})`) : t(`Sổ lỗi (${errorCount})`, `Errors (${errorCount})`)}
-          </button>
-        </div>
-
-        {/* Today's Progress Art + 3 Quick Situational Pills */}
-        <div className="pt-2 border-t border-line space-y-3">
-          <div className="flex items-center gap-3">
-            {isWarrior ? (
-              <VanguardStandardArt percent={progressPct} className="w-11 h-11 shrink-0" />
-            ) : (
-              <SproutProgressArt percent={progressPct} className="w-11 h-11 shrink-0" />
-            )}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-ink truncate">
-                  {isAllDone
-                    ? isWarrior
-                      ? t('Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã xong.', 'Mission accomplished! All sectors secured.')
-                      : t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
-                    : nextStep?.title}
-                </span>
-                <span className="font-display font-tactical-num font-extrabold text-sage shrink-0 ml-2">
-                  {completedStepsCount}/{totalSteps} ({progressPct}%)
-                </span>
-              </div>
-              <div className="progress-track">
-                <div
-                  className={isK3 ? 'progress-fill-blush' : isWarrior ? 'progress-fill-armor' : 'progress-fill-sage'}
-                  style={{ width: `${Math.max(progressPct > 0 ? 8 : 0, progressPct)}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setZenMode(true);
-                navigate('/vocab');
-              }}
-              className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-sage-soft/60 transition-colors flex flex-col gap-0.5"
-            >
-              <span className="w-6 h-6 rounded-full bg-sage-soft text-sage flex items-center justify-center">
-                <Layers className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-              <div className="text-[11px] text-muted">{t('Thẻ đến hạn', 'Due FSRS')}</div>
-              <div className={`text-xs font-display font-extrabold ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
-                {dueVocabCount} {t('thẻ', 'due')} · {isK3 ? (todayRecord?.k3FeelingGood && isFastTrack ? 5 : 0) : settings.dailyNewLimit} {t('mới', 'new')}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setZenMode(true);
-                navigate('/grammar');
-              }}
-              className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-butter-soft/70 transition-colors flex flex-col gap-0.5"
-            >
-              <span className="w-6 h-6 rounded-full bg-butter-soft text-butter-deep dark:text-butter flex items-center justify-center">
-                <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-              <div className="text-[11px] text-muted">{t('Ngữ pháp yếu', 'Weak units')}</div>
-              <div className={`text-xs font-display font-extrabold ${weakGrammarCount > 0 ? 'text-coral' : 'text-sage'}`}>
-                {weakGrammarCount > 0
-                  ? t(`${weakGrammarCount} mục đỏ`, `${weakGrammarCount} flagged`)
-                  : settings.diagnosticCompleted
-                    ? t('Ổn định', 'Steady')
-                    : t('Chưa test', 'Untested')}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/errors')}
-              className="rounded-2xl bg-subtle/85 p-2.5 text-left hover:bg-coral-soft/60 transition-colors flex flex-col gap-0.5"
-            >
-              <span className="w-6 h-6 rounded-full bg-coral-soft text-coral flex items-center justify-center">
-                <AlertCircle className="w-3.5 h-3.5" strokeWidth={2} />
-              </span>
-              <div className="text-[11px] text-muted">
-                {isWarrior ? t('Báo cáo thương vong', 'Casualty Report') : t('Sổ lỗi sai', 'Error Log')}
-              </div>
-              <div className="text-xs font-display font-extrabold text-blush">
-                {errorCount} {t('mục', 'items')}
-              </div>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* K3 Campfire / Night Garrison Banner (100% Static) */}
-      {isK3 && (
-        <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
-          {isWarrior ? (
-            <WarriorCampfireArt className="w-14 h-14 shrink-0" />
-          ) : (
-            <CampfireNightArt className="w-14 h-14 shrink-0" />
-          )}
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-display font-extrabold text-coral">
-                {isWarrior
-                  ? t('🛡️ Đóng trại dưỡng quân · Ca đêm K3 (23:30–07:30)', '🛡️ Night Garrison · Shift K3 (23:30–07:30)')
-                  : t('🔥 Campfire Mode · Ca đêm K3 (23:30–07:30)', '🔥 Campfire Mode · Night Shift K3')}
-              </span>
-              <span
-                className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
-                  campfireShieldActive
-                    ? 'bg-sage-soft border-sage-border text-sage'
-                    : 'bg-surface border-coral-border text-coral'
-                }`}
-              >
-                {campfireShieldActive
-                  ? t('Khiên K3: ĐÃ BẬT ✓', 'K3 Shield: ACTIVE ✓')
-                  : t(`Hoàn thành ${Math.min(2, completedStepsCount)}/2 nhiệm vụ nhẹ`, `${Math.min(2, completedStepsCount)}/2 light tasks`)}
-              </span>
-            </div>
-            <p className="text-xs text-ink/85 leading-relaxed">
-              {isWarrior
-                ? t(
-                    'Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên chống tụt cấp. Nghỉ ngơi đủ sức cho trận ngày mai!',
-                    'Hold the night camp — review due cards only to keep your Shield intact. Rest up for tomorrow!'
-                  )
-                : t(
-                    'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
-                    'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
-                  )}
-            </p>
-          </div>
-        </section>
-      )}
-
-      {/* 7-day backup nudge */}
       {needsBackupReminder && (
-        <div className="rounded-3xl bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3 shadow-cozy">
+        <div className={`${isWarrior ? 'rounded-xl' : 'rounded-3xl'} bg-blush-soft border border-blush-border px-4 py-3 flex items-center justify-between gap-3 shadow-cozy`}>
           <p className="text-xs sm:text-sm text-ink">
             {t(
               'Đã hơn 7 ngày rồi — lưu 1 bản .json hoặc bật Private Gist Sync để giữ an toàn dữ liệu giữa PC & Android nhé.',
@@ -741,264 +392,703 @@ export const TodayPage: React.FC = () => {
         </div>
       )}
 
-      {/* Smart 1-tap Intensity & Shift Selector */}
-      <section className="card p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-full bg-sage-soft text-sage flex items-center justify-center shrink-0">
-              <Zap className="w-3.5 h-3.5" strokeWidth={2.2} />
-            </span>
-            <div>
-              <div className="text-xs font-display font-bold text-ink">
-                {t('Nhịp học hôm nay', 'Daily Intensity Mode')}
-              </div>
-              <div className="text-[11px] text-muted">
-                {isFastTrack
-                  ? t('Fast-Track: 75–90p (K1/K2) · 110–120p (Nghỉ) · 25–30p (K3)', 'Fast-Track: 75–90m (K1/K2) · 110–120m (Off) · 25–30m (K3)')
-                  : t('Standard: 40p nhẹ nhàng · K3 15–20p giữ chuỗi khi mệt', 'Standard: 40m gentle pace · K3 15–20m streak protection')}
-              </div>
-            </div>
-          </div>
+      {/* =====================================================================
+          PC BENTO 2-COLUMN LAYOUT (62% Left Study Core | 38% Right Tools)
+          Android (375px–430px): Clean Single Vertical Column, >= 44px Touch Targets
+          ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] gap-5 items-start">
+        {/* ================= LEFT COLUMN (62%): Banner + Hero Card + Daily Quests ================= */}
+        <div className="space-y-5 min-w-0">
+          {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}
+          {!zenMode && (
+            isWarrior ? (
+              <WarriorShiftBanner
+                shift={shiftContext.effectiveShift}
+                badge={
+                  shiftContext.effectiveShift === 'OFF'
+                    ? t('Ngày Nghỉ · Cổng Thành Boss', 'Day Off · Ancient Boss Gate')
+                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+                }
+                title={
+                  shiftContext.effectiveShift === 'K1'
+                    ? t('Mái ngói cổ & tường thành đón nắng bình minh', 'Ancient eaves & stone wall at vermilion dawn')
+                    : shiftContext.effectiveShift === 'K2'
+                      ? t('Trường thành hoàng hôn — đèn lồng đỏ rọi bước', 'Great Wall dusk — red lanterns light the march')
+                      : shiftContext.effectiveShift === 'K3'
+                        ? t('Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên', 'Night garrison — review due cards to hold the Shield')
+                        : t('Cổng Thành Cổ khai mở — sẵn sàng Boss Raid Tuần', 'Ancient City Gate opens — ready for Weekly Boss Raid')
+                }
+                subtitle={`${t('Khung xuất kích:', 'Target window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+              />
+            ) : (
+              <ShiftPostcardBanner
+                shift={shiftContext.effectiveShift}
+                badge={
+                  shiftContext.effectiveShift === 'OFF'
+                    ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
+                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+                }
+                title={
+                  shiftContext.effectiveShift === 'K1'
+                    ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
+                    : shiftContext.effectiveShift === 'K2'
+                      ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
+                      : shiftContext.effectiveShift === 'K3'
+                        ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
+                        : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
+                }
+                subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+              />
+            )
+          )}
 
-          <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line">
-            <button
-              type="button"
-              onClick={() => setIntensityMode('fast-track')}
-              className={`px-3 py-1.5 rounded-full text-xs font-display font-bold transition-all ${
-                isFastTrack ? 'bg-sage text-white shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              ⚡ Fast-Track
-            </button>
-            <button
-              type="button"
-              onClick={() => setIntensityMode('standard')}
-              className={`px-3 py-1.5 rounded-full text-xs font-display font-bold transition-all ${
-                !isFastTrack ? 'bg-blush text-white shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {t('🌿 Standard 40p', '🌿 Standard 40m')}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {/* Today shift */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-display font-bold text-ink">{t('Ca hôm nay', "Today's shift")}</span>
-              <span className="text-[11px] text-muted">
-                {uiLang === 'en'
-                  ? SHIFT_META[shiftContext.effectiveShift].hoursEn
-                  : SHIFT_META[shiftContext.effectiveShift].hours}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {SHIFT_OPTIONS.map((code) => {
-                const active = (todayRecord?.shift ?? settings.todayShift) === code;
-                const activeCls =
-                  code === 'K3'
-                    ? 'bg-coral-soft border-coral text-coral border-b-2'
-                    : code === 'K1'
-                      ? 'bg-butter-soft border-butter text-butter-deep dark:text-butter border-b-2'
-                      : code === 'K2'
-                        ? 'bg-blush-soft border-blush text-blush border-b-2'
-                        : 'bg-sage-soft border-sage text-sage border-b-2';
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setTodayShift(code)}
-                    className={`py-2 px-1 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 min-h-[42px] inline-flex items-center justify-center gap-1 ${
-                      active ? activeCls : 'bg-subtle border-line text-muted hover:text-ink'
-                    }`}
-                  >
-                    <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
-                    <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Tomorrow shift */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-display font-bold text-ink">
-                {t('Ca ngày mai', "Tomorrow's shift")}
-              </span>
-              <span className="text-[11px] text-muted">
-                {uiLang === 'en'
-                  ? SHIFT_META[settings.tomorrowShift].hoursEn
-                  : SHIFT_META[settings.tomorrowShift].hours}
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {SHIFT_OPTIONS.map((code) => {
-                const active = settings.tomorrowShift === code;
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setTomorrowShift(code)}
-                    className={`py-2 px-1 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 min-h-[42px] inline-flex items-center justify-center gap-1 ${
-                      active
-                        ? code === 'K3'
-                          ? 'bg-coral-soft border-coral-border text-coral'
-                          : 'bg-blush-soft border-blush-border text-blush'
-                        : 'bg-subtle border-line text-muted hover:text-ink'
-                    }`}
-                  >
-                    <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
-                    <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Tomorrow 1-line preparation banner */}
-        <div
-          className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
-            shiftContext.tomorrowBanner.tone === 'coral'
-              ? 'bg-coral-soft border-coral-border text-coral'
-              : shiftContext.tomorrowBanner.tone === 'blush'
-                ? 'bg-blush-soft border-blush-border text-ink'
-                : 'bg-sage-soft border-sage-border text-ink'
-          }`}
-        >
-          {shiftContext.tomorrowBanner.text}
-        </div>
-
-        {/* K3 / Post-K3 recovery note + Optional K3 "Hôm nay khỏe (+5 từ)" switch */}
-        {shiftContext.recoveryNote && (
-          <div className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-start gap-2 flex-1 min-w-[200px]">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
-              <span>{shiftContext.recoveryNote}</span>
-            </div>
-
-            {isK3 && isFastTrack && (
+          {/* DYNAMIC MASTERY HERO CARD (Lv. 1–999 + 6-Tier Avatar + Armor/HP + 5 Stats + Bold CTA) */}
+          <section
+            className={`card relative overflow-hidden p-5 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''} ${
+              needsRecovery
+                ? 'border-coral-border'
+                : isK3
+                  ? 'border-coral-border'
+                  : currentDayType === 'B'
+                    ? 'border-blush-border'
+                    : 'border-sage-border'
+            }`}
+          >
+            <div className="flex items-start gap-3.5">
               <button
                 type="button"
-                onClick={toggleK3FeelingGood}
-                className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-display font-bold border transition-all ${
-                  todayRecord?.k3FeelingGood
-                    ? 'bg-sage text-white border-sage'
-                    : 'bg-surface border-coral-border text-coral hover:bg-white'
-                }`}
+                onClick={() => navigate('/map')}
+                className="shrink-0 transition-transform active:scale-95"
+                title={isWarrior ? t('Mở Bản đồ Chiến dịch', 'Open Campaign Map') : t('Mở Bản đồ Ải', 'Open Quest Map')}
               >
-                {todayRecord?.k3FeelingGood
-                  ? t('Hôm nay khỏe: +5 từ mới', 'Feeling good: +5 new')
-                  : t('Hôm nay khỏe? Mở +5 từ', 'Feeling good? +5 new')}
+                {isWarrior ? (
+                  <WarriorAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[74px] h-[74px]" />
+                ) : (
+                  <ScholarAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[74px] h-[74px]" />
+                )}
               </button>
-            )}
-          </div>
-        )}
 
-        {/* Day Off Deep 60m switch in Standard mode */}
-        {!isK3 && !isFastTrack && shiftContext.effectiveShift === 'OFF' && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={toggleDeepMode}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold border transition-all active:scale-95 ${
-                todayRecord?.deepMode
-                  ? 'bg-sage-soft border-sage text-sage'
-                  : 'bg-subtle border-line text-muted hover:text-ink'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              {t(
-                `Học sâu 60p: ${todayRecord?.deepMode ? 'Đang bật' : 'Tắt'}`,
-                `Deep 60m: ${todayRecord?.deepMode ? 'On' : 'Off'}`
-              )}
-            </button>
-          </div>
-        )}
-      </section>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display font-tactical-num font-extrabold text-2xl sm:text-3xl tracking-tight text-ink leading-none">
+                    Lv. {rpgState.activeLevel.toFixed(1)}
+                  </span>
+                  <span className="text-[11px] font-mono text-muted">/ {MAX_RPG_LEVEL}</span>
 
-      {/* Sequential Daily Quest Steps (auto-enters Zen Focus Mode when launched) */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <h2 className="text-sm font-extrabold text-ink">
-            {t(
-              `Nhiệm vụ ngày · ${isFastTrack ? 'Fast-Track' : 'Standard'} (${shiftContext.totalMinutes} phút)`,
-              `Daily Quests · ${isFastTrack ? 'Fast-Track' : 'Standard'} (${shiftContext.totalMinutes} min)`
-            )}
-          </h2>
-          <span className="text-xs text-muted">{t('Khung gợi ý:', 'Window:')} {shiftContext.recommendedWindow}</span>
-        </div>
+                  {/* Weekly ▲/▼ Movement Pill */}
+                  <span
+                    className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-display font-bold border ${
+                      weeklyLevelDelta > 0
+                        ? 'bg-sage-soft border-sage-border text-sage'
+                        : weeklyLevelDelta < 0
+                          ? 'bg-coral-soft border-coral-border text-coral'
+                          : 'bg-subtle border-line text-muted'
+                    }`}
+                  >
+                    {weeklyLevelDelta >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                    {weeklyLevelDelta > 0 ? `+${weeklyLevelDelta.toFixed(1)}` : weeklyLevelDelta.toFixed(1)} {t('tuần', '7d')}
+                  </span>
 
-        <div className="space-y-2.5">
-          {shiftContext.steps.map((step) => {
-            const done = completedIds.includes(step.id);
-            const isNext = !isAllDone && nextStep?.id === step.id;
-            const accentPill =
-              step.accent === 'blush'
-                ? 'bg-blush-soft text-blush'
-                : step.accent === 'coral'
-                  ? 'bg-coral-soft text-coral'
-                  : 'bg-sage-soft text-sage';
-            return (
-              <div
-                key={step.id}
-                className={`card p-3.5 sm:p-4 flex items-start gap-3 transition-all ${
-                  done ? 'bg-sage-soft/45 border-sage-border' : isNext ? 'border-sage' : 'border-line'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => handleToggleStep(step.id, step.minutes)}
-                  className="mt-0.5 shrink-0 transition-transform active:scale-90"
-                  aria-label={done ? `Uncheck ${step.title}` : `Check ${step.title}`}
-                >
-                  {done ? (
-                    <CheckCircle2 className="w-6 h-6 text-sage" strokeWidth={2.2} />
-                  ) : (
-                    <Circle className="w-6 h-6 text-line hover:text-sage" strokeWidth={2} />
-                  )}
-                </button>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full ${accentPill}`}>
-                      {step.order}. {step.minutes}
-                      {t('p', 'm')}
-                    </span>
-                    <h3 className={`text-sm sm:text-[15px] font-bold ${done ? 'line-through text-muted' : 'text-ink'}`}>
-                      {step.title}
-                    </h3>
-                  </div>
-                  <p className="text-xs sm:text-sm text-muted leading-relaxed">{step.subtitle}</p>
+                  {/* Peak Level Badge */}
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-display font-bold bg-butter-soft border border-butter-border text-butter-deep dark:text-butter">
+                    {t('Đỉnh', 'Peak')}: Lv. {rpgState.peakLevel.toFixed(1)}
+                  </span>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                  <span className="font-display font-bold text-sage">
+                    {uiLang === 'en' ? avatarTier.titleEn : avatarTier.titleVi}
+                  </span>
+                  <span>·</span>
+                  <span className="font-mono text-[11px]">{avatarTier.bandLabel}</span>
+                  <span>·</span>
+                  <span>
+                    {isK3
+                      ? t(`Ca K3 · ${shiftContext.totalMinutes}p`, `Night K3 · ${shiftContext.totalMinutes}m`)
+                      : t(`Ngày ${currentDayType} · ${shiftContext.totalMinutes}p`, `Day ${currentDayType} · ${shiftContext.totalMinutes}m`)}
+                  </span>
+                  {!isK3 && (
+                    <div className="ml-auto inline-flex rounded-full bg-subtle p-0.5 border border-line">
+                      {(['A', 'B'] as const).map((dt) => (
+                        <button
+                          key={dt}
+                          type="button"
+                          onClick={() => setTodayDayType(dt)}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold transition-colors ${
+                            currentDayType === dt
+                              ? dt === 'A'
+                                ? 'bg-sage text-white'
+                                : 'bg-blush text-white'
+                              : 'text-muted hover:text-ink'
+                          }`}
+                        >
+                          {dt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Memory Shield / Armor Bar */}
+                <div className="space-y-1 pt-0.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-display font-bold text-ink inline-flex items-center gap-1">
+                      {isWarrior && (memoryShield.hp < 50 || needsRecovery) ? (
+                        <ShieldAlert className="w-3.5 h-3.5 text-coral" />
+                      ) : (
+                        <Shield className={`w-3.5 h-3.5 ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`} />
+                      )}
+                      {isWarrior
+                        ? t('Giáp Phòng Thủ (Armor / Shield)', 'Armor / Shield')
+                        : t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
+                    </span>
+                    <span className={`font-display font-tactical-num font-extrabold ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`}>
+                      {memoryShield.hp}%
+                      {memoryShield.rustyCount > 0
+                        ? ` · ${memoryShield.rustyCount} ${isWarrior ? t('ải bị vây', 'besieged') : t('rỉ sét', 'rusty')}`
+                        : ''}
+                    </span>
+                  </div>
+                  <div className="h-2.5 rounded-full bg-subtle overflow-hidden">
+                    <div
+                      className={
+                        memoryShield.hp < 50
+                          ? 'h-full rounded-full bg-coral transition-all'
+                          : isWarrior
+                            ? 'progress-fill-armor'
+                            : 'progress-fill-sage'
+                      }
+                      style={{ width: `${memoryShield.hp}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 5 Real RPG Stats Mini Strip */}
+            <div className="grid grid-cols-5 gap-1.5">
+              {(
+                [
+                  { code: 'VOC', val: rpgStats.voc, cls: 'bg-sage-soft text-sage border-sage-border' },
+                  { code: 'GRM', val: rpgStats.grm, cls: 'bg-butter-soft text-butter-deep dark:text-butter border-butter-border' },
+                  { code: 'EAR', val: rpgStats.ear, cls: 'bg-blush-soft text-blush border-blush-border' },
+                  { code: 'OUT', val: rpgStats.out, cls: 'bg-sage-soft/75 text-sage border-sage-border' },
+                  { code: 'ACC', val: rpgStats.acc, cls: 'bg-coral-soft/75 text-coral border-coral-border' }
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.code}
+                  type="button"
+                  onClick={() => navigate('/progress')}
+                  className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} border py-1.5 px-1 text-center transition-transform active:scale-95 ${st.cls}`}
+                  title={t('Xem biểu đồ Radar 5 chỉ số trong Tiến độ', 'View 5-stat Radar in Progress')}
+                >
+                  <div className="text-[10px] font-display font-bold opacity-85">{st.code}</div>
+                  <div className="text-xs font-display font-tactical-num font-extrabold leading-tight">{st.val}</div>
+                </button>
+              ))}
+            </div>
+
+            {/* High-Appeal Primary CTA (border-b-[3px]) + Secondary Shortcuts */}
+            <div className="flex flex-wrap items-center gap-2">
+              {needsRecovery ? (
                 <button
                   type="button"
-                  onClick={() => launchStep(step)}
-                  className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs font-display font-bold border transition-all active:scale-95 ${
-                    isNext
-                      ? 'bg-sage text-white border-sage border-b-2 border-b-sage-deep'
-                      : 'bg-surface border-line text-ink hover:border-sage'
+                  onClick={() => setRecoveryOpen(true)}
+                  className="btn-primary bg-coral border-b-[3px] border-b-coral-deep text-white py-3 px-5 text-sm min-h-[46px] flex-1 sm:flex-none shadow-cozy"
+                >
+                  <Wrench className="w-4 h-4" />
+                  <span>
+                    {isWarrior
+                      ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                      : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={launchActiveQuestNode}
+                  className="btn-primary border-b-[3px] py-3 px-5 text-sm min-h-[46px] flex-1 sm:flex-none shadow-cozy"
+                >
+                  <span>
+                    {isWarrior
+                      ? t(`Xuất kích Ải Lv. ${activeQuestDef.levelNumber}`, `Deploy Lv. ${activeQuestDef.levelNumber}`)
+                      : t(
+                          `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
+                          `Conquer Lv. ${activeQuestDef.levelNumber}`
+                        )}
+                  </span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => navigate('/map')}
+                className="btn-secondary py-3 px-3.5 text-xs min-h-[46px] border-sage-border text-sage bg-sage-soft/55"
+              >
+                <Compass className="w-4 h-4" />
+                {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải', 'Quest Map')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  startTimer(isFastTrack ? 5 : 2, t('Gõ sửa lỗi cũ (Warmup)', 'Active Error Warmup'), shiftContext.steps[0]?.id);
+                  setWarmupOpen(true);
+                }}
+                className="btn-secondary py-3 px-3.5 text-xs min-h-[46px] border-blush-border text-blush bg-blush-soft/75 hover:bg-blush-soft"
+              >
+                <Sparkles className="w-4 h-4" strokeWidth={2} />
+                {isWarrior ? t(`Báo cáo lỗi (${errorCount})`, `Report (${errorCount})`) : t(`Sổ lỗi (${errorCount})`, `Errors (${errorCount})`)}
+              </button>
+            </div>
+
+            {/* Today's Sprout / Command Banner Progress Bar */}
+            <div className="pt-2 border-t border-line flex items-center gap-3">
+              {isWarrior ? (
+                <VanguardStandardArt percent={progressPct} className="w-11 h-11 shrink-0" />
+              ) : (
+                <SproutProgressArt percent={progressPct} className="w-11 h-11 shrink-0" />
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-ink truncate">
+                    {isAllDone
+                      ? isWarrior
+                        ? t('Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã xong.', 'Mission accomplished! All sectors secured.')
+                        : t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
+                      : nextStep?.title}
+                  </span>
+                  <span className="font-display font-tactical-num font-extrabold text-sage shrink-0 ml-2">
+                    {completedStepsCount}/{totalSteps} ({progressPct}%)
+                  </span>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className={isK3 ? 'progress-fill-blush' : isWarrior ? 'progress-fill-armor' : 'progress-fill-sage'}
+                    style={{ width: `${Math.max(progressPct > 0 ? 8 : 0, progressPct)}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* K3 Night Garrison / Campfire Dedicated Banner */}
+          {isK3 && (
+            <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
+              {isWarrior ? (
+                <WarriorCampfireArt className="w-14 h-14 shrink-0" />
+              ) : (
+                <CampfireNightArt className="w-14 h-14 shrink-0" />
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-display font-extrabold text-coral">
+                    {isWarrior
+                      ? t('🏮 Đóng trại dưỡng quân · Ca đêm K3 (23:30–07:30)', '🏮 Night Garrison · Shift K3 (23:30–07:30)')
+                      : t('🔥 Campfire Mode · Ca đêm K3 (23:30–07:30)', '🔥 Campfire Mode · Night Shift K3')}
+                  </span>
+                  <span
+                    className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
+                      campfireShieldActive
+                        ? 'bg-sage-soft border-sage-border text-sage'
+                        : 'bg-surface border-coral-border text-coral'
+                    }`}
+                  >
+                    {campfireShieldActive
+                      ? t('Khiên K3: ĐÃ BẬT ✓', 'K3 Shield: ACTIVE ✓')
+                      : t(`Hoàn thành ${Math.min(2, completedStepsCount)}/2 nhiệm vụ nhẹ`, `${Math.min(2, completedStepsCount)}/2 light tasks`)}
+                  </span>
+                </div>
+                <p className="text-xs text-ink/85 leading-relaxed">
+                  {isWarrior
+                    ? t(
+                        'Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên chống tụt cấp. Nghỉ ngơi đủ sức cho trận ngày mai!',
+                        'Hold the night camp — review due cards only to keep your Shield intact. Rest up for tomorrow!'
+                      )
+                    : t(
+                        'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
+                        'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
+                      )}
+                </p>
+              </div>
+            </section>
+          )}
+
+          {/* Sequential Daily Quest Steps (Active Next Step Highlighted Clearly!) */}
+          <section className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <h2 className="text-sm font-extrabold text-ink">
+                {t(
+                  `Nhiệm vụ ngày · ${isFastTrack ? 'Fast-Track' : 'Standard'} (${shiftContext.totalMinutes} phút)`,
+                  `Daily Quests · ${isFastTrack ? 'Fast-Track' : 'Standard'} (${shiftContext.totalMinutes} min)`
+                )}
+              </h2>
+              <span className="text-xs text-muted">{t('Khung gợi ý:', 'Window:')} {shiftContext.recommendedWindow}</span>
+            </div>
+
+            <div className="space-y-2.5">
+              {shiftContext.steps.map((step) => {
+                const done = completedIds.includes(step.id);
+                const isNext = !isAllDone && nextStep?.id === step.id;
+                const accentPill =
+                  step.accent === 'blush'
+                    ? 'bg-blush-soft text-blush'
+                    : step.accent === 'coral'
+                      ? 'bg-coral-soft text-coral'
+                      : 'bg-sage-soft text-sage';
+                return (
+                  <div
+                    key={step.id}
+                    className={`card p-3.5 sm:p-4 flex items-start gap-3 transition-all ${
+                      done
+                        ? 'bg-sage-soft/45 border-sage-border'
+                        : isNext
+                          ? 'border-2 border-sage ring-2 ring-sage-soft shadow-cozy-float'
+                          : 'border-line'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStep(step.id, step.minutes)}
+                      className="mt-0.5 shrink-0 transition-transform active:scale-90 min-w-[28px] min-h-[28px] flex items-center justify-center"
+                      aria-label={done ? `Uncheck ${step.title}` : `Check ${step.title}`}
+                    >
+                      {done ? (
+                        <CheckCircle2 className="w-6 h-6 text-sage" strokeWidth={2.2} />
+                      ) : (
+                        <Circle className={`w-6 h-6 ${isNext ? 'text-sage' : 'text-line hover:text-sage'}`} strokeWidth={2} />
+                      )}
+                    </button>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`font-display font-bold text-[11px] px-2.5 py-0.5 rounded-full ${accentPill}`}>
+                          {step.order}. {step.minutes}
+                          {t('p', 'm')}
+                        </span>
+                        {isNext && (
+                          <span className="font-display font-bold text-[10px] px-2 py-0.5 rounded-full bg-sage text-white">
+                            {t('Đang tới bước này', 'Up Next')}
+                          </span>
+                        )}
+                        <h3 className={`text-sm sm:text-[15px] font-bold ${done ? 'line-through text-muted' : 'text-ink'}`}>
+                          {step.title}
+                        </h3>
+                      </div>
+                      <p className="text-xs sm:text-sm text-muted leading-relaxed">{step.subtitle}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => launchStep(step)}
+                      className={`shrink-0 px-3.5 py-2.5 min-h-[42px] ${isWarrior ? 'rounded-xl' : 'rounded-2xl'} text-xs font-display font-bold border transition-all active:scale-95 ${
+                        isNext
+                          ? 'bg-sage text-white border-sage border-b-[3px] border-b-sage-deep shadow-sm'
+                          : 'bg-surface border-line text-ink hover:border-sage'
+                      }`}
+                    >
+                      {step.actionLabel}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* ================= RIGHT COLUMN (38%): Shift Picker + Focus Timer + 3 Quick Stats + Armory/Garden Preview ================= */}
+        <div className="space-y-4 min-w-0">
+          {/* 1. Smart 1-Tap Intensity & Shift Selector */}
+          <section className="card p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-sage-soft text-sage flex items-center justify-center shrink-0">
+                  <Zap className="w-3.5 h-3.5" strokeWidth={2.2} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-display font-bold text-ink truncate">
+                    {t('Nhịp học & Lịch ca', 'Intensity & Shifts')}
+                  </div>
+                  <div className="text-[11px] text-muted truncate">
+                    {isFastTrack ? t('Fast-Track · 75–120p', 'Fast-Track · 75–120m') : t('Standard · 40p nhẹ nhàng', 'Standard · 40m steady')}
+                  </div>
+                </div>
+              </div>
+
+              <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIntensityMode('fast-track')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-display font-bold transition-all ${
+                    isFastTrack ? 'bg-sage text-white shadow-sm' : 'text-muted hover:text-ink'
                   }`}
                 >
-                  {step.actionLabel}
+                  ⚡ Fast-Track
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIntensityMode('standard')}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-display font-bold transition-all ${
+                    !isFastTrack ? 'bg-blush text-white shadow-sm' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {t('Standard', 'Standard')}
                 </button>
               </div>
-            );
-          })}
+            </div>
+
+            {/* Today Shift */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-display font-bold text-ink">{t('Ca hôm nay', "Today's shift")}</span>
+                <span className="text-[11px] text-muted">
+                  {uiLang === 'en'
+                    ? SHIFT_META[shiftContext.effectiveShift].hoursEn
+                    : SHIFT_META[shiftContext.effectiveShift].hours}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {SHIFT_OPTIONS.map((code) => {
+                  const active = (todayRecord?.shift ?? settings.todayShift) === code;
+                  const activeCls =
+                    code === 'K3'
+                      ? 'bg-coral-soft border-coral text-coral border-b-2'
+                      : code === 'K1'
+                        ? 'bg-butter-soft border-butter text-butter-deep dark:text-butter border-b-2'
+                        : code === 'K2'
+                          ? 'bg-blush-soft border-blush text-blush border-b-2'
+                          : 'bg-sage-soft border-sage text-sage border-b-2';
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setTodayShift(code)}
+                      className={`py-2 px-1 ${isWarrior ? 'rounded-xl' : 'rounded-2xl'} text-xs font-display font-bold border transition-all active:scale-95 min-h-[44px] inline-flex items-center justify-center gap-1 ${
+                        active ? activeCls : 'bg-subtle border-line text-muted hover:text-ink'
+                      }`}
+                    >
+                      <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
+                      <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tomorrow Shift */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-display font-bold text-ink">
+                  {t('Ca ngày mai', "Tomorrow's shift")}
+                </span>
+                <span className="text-[11px] text-muted">
+                  {uiLang === 'en'
+                    ? SHIFT_META[settings.tomorrowShift].hoursEn
+                    : SHIFT_META[settings.tomorrowShift].hours}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {SHIFT_OPTIONS.map((code) => {
+                  const active = settings.tomorrowShift === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setTomorrowShift(code)}
+                      className={`py-2 px-1 ${isWarrior ? 'rounded-xl' : 'rounded-2xl'} text-xs font-display font-bold border transition-all active:scale-95 min-h-[44px] inline-flex items-center justify-center gap-1 ${
+                        active
+                          ? code === 'K3'
+                            ? 'bg-coral-soft border-coral-border text-coral'
+                            : 'bg-blush-soft border-blush-border text-blush'
+                          : 'bg-subtle border-line text-muted hover:text-ink'
+                      }`}
+                    >
+                      <ShiftBadgeIcon shift={code} className="w-3.5 h-3.5 shrink-0" />
+                      <span>{uiLang === 'en' ? SHIFT_META[code].shortLabelEn : SHIFT_META[code].shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tomorrow 1-line preparation banner */}
+            <div
+              className={`rounded-xl px-3 py-2 text-xs leading-relaxed border ${
+                shiftContext.tomorrowBanner.tone === 'coral'
+                  ? 'bg-coral-soft border-coral-border text-coral'
+                  : shiftContext.tomorrowBanner.tone === 'blush'
+                    ? 'bg-blush-soft border-blush-border text-ink'
+                    : 'bg-sage-soft border-sage-border text-ink'
+              }`}
+            >
+              {shiftContext.tomorrowBanner.text}
+            </div>
+
+            {/* K3 / Post-K3 recovery note + Optional K3 +5 switch */}
+            {shiftContext.recoveryNote && (
+              <div className="rounded-xl px-3 py-2 text-xs leading-relaxed bg-coral-soft border border-coral-border text-coral space-y-2">
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
+                  <span>{shiftContext.recoveryNote}</span>
+                </div>
+                {isK3 && isFastTrack && (
+                  <button
+                    type="button"
+                    onClick={toggleK3FeelingGood}
+                    className={`w-full px-3 py-1.5 rounded-full text-[11px] font-display font-bold border transition-all ${
+                      todayRecord?.k3FeelingGood
+                        ? 'bg-sage text-white border-sage'
+                        : 'bg-surface border-coral-border text-coral hover:bg-subtle'
+                    }`}
+                  >
+                    {todayRecord?.k3FeelingGood
+                      ? t('Hôm nay khỏe: +5 từ mới', 'Feeling good: +5 new')
+                      : t('Hôm nay khỏe? Mở +5 từ', 'Feeling good? +5 new')}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Day Off Deep 60m switch in Standard mode */}
+            {!isK3 && !isFastTrack && shiftContext.effectiveShift === 'OFF' && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={toggleDeepMode}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-display font-bold border transition-all active:scale-95 ${
+                    todayRecord?.deepMode
+                      ? 'bg-sage-soft border-sage text-sage'
+                      : 'bg-subtle border-line text-muted hover:text-ink'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {t(
+                    `Học sâu 60p: ${todayRecord?.deepMode ? 'Đang bật' : 'Tắt'}`,
+                    `Deep 60m: ${todayRecord?.deepMode ? 'On' : 'Off'}`
+                  )}
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* 2. Circular Focus Timer (Compact for Bento Right Column) */}
+          <CircularFocusTimer compact />
+
+          {/* 3. Three Quick Stat Tiles (FSRS Due · Weak Grammar · Error Log) */}
+          <section className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setZenMode(true);
+                navigate('/vocab');
+              }}
+              className="card p-3 text-left hover:border-sage-border transition-colors flex flex-col gap-1 min-h-[84px]"
+            >
+              <span className="w-6 h-6 rounded-full bg-sage-soft text-sage flex items-center justify-center">
+                <Layers className="w-3.5 h-3.5" strokeWidth={2} />
+              </span>
+              <div className="text-[11px] text-muted leading-tight">{t('Thẻ đến hạn', 'Due FSRS')}</div>
+              <div className={`text-xs font-display font-extrabold leading-tight ${dueVocabCount > 0 ? 'text-coral' : 'text-sage'}`}>
+                {dueVocabCount} {t('thẻ', 'due')} · {isK3 ? (todayRecord?.k3FeelingGood && isFastTrack ? 5 : 0) : settings.dailyNewLimit} {t('mới', 'new')}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setZenMode(true);
+                navigate('/grammar');
+              }}
+              className="card p-3 text-left hover:border-butter-border transition-colors flex flex-col gap-1 min-h-[84px]"
+            >
+              <span className="w-6 h-6 rounded-full bg-butter-soft text-butter-deep dark:text-butter flex items-center justify-center">
+                <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
+              </span>
+              <div className="text-[11px] text-muted leading-tight">{t('Ngữ pháp yếu', 'Weak units')}</div>
+              <div className={`text-xs font-display font-extrabold leading-tight ${weakGrammarCount > 0 ? 'text-coral' : 'text-sage'}`}>
+                {weakGrammarCount > 0
+                  ? t(`${weakGrammarCount} mục đỏ`, `${weakGrammarCount} flagged`)
+                  : settings.diagnosticCompleted
+                    ? t('Ổn định', 'Steady')
+                    : t('Chưa test', 'Untested')}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/errors')}
+              className="card p-3 text-left hover:border-coral-border transition-colors flex flex-col gap-1 min-h-[84px]"
+            >
+              <span className="w-6 h-6 rounded-full bg-coral-soft text-coral flex items-center justify-center">
+                <AlertCircle className="w-3.5 h-3.5" strokeWidth={2} />
+              </span>
+              <div className="text-[11px] text-muted leading-tight">
+                {isWarrior ? t('Báo cáo lỗi', 'Casualties') : t('Sổ lỗi sai', 'Error Log')}
+              </div>
+              <div className="text-xs font-display font-extrabold text-blush leading-tight">
+                {errorCount} {t('mục', 'items')}
+              </div>
+            </button>
+          </section>
+
+          {/* 4. Botanical Garden / Eastern Armory Preview Widget */}
+          <section className={`card p-4 space-y-3 ${isWarrior ? 'warrior-tactical-card border-sage-border' : 'border-sage-border'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-xs font-display font-extrabold text-ink truncate">
+                  {isWarrior
+                    ? t('⚔️ Phòng Quân Công (12 Bảo Vật)', '⚔️ Eastern Armory (12 Relics)')
+                    : t('🌿 Vườn Thực Vật (12 Loài Cây)', '🌿 Botanical Garden (12 Plants)')}
+                </h2>
+                <p className="text-[11px] text-muted">
+                  {t(`Đã mở ${unlockedCollectionCount}/12 mốc tuần`, `${unlockedCollectionCount}/12 weekly unlocks`)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/progress')}
+                className="text-[11px] font-display font-bold text-sage hover:underline shrink-0"
+              >
+                {t('Xem tất cả →', 'View all →')}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {previewIndices.map((idx) => {
+                const item = isWarrior ? WARRIOR_ARMORY_ITEMS[idx] : BOTANICAL_SPECIES[idx];
+                const unlocked = idx < unlockedCollectionCount;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate('/progress')}
+                    className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-2 border flex flex-col items-center gap-1 text-center transition-colors ${
+                      unlocked ? 'bg-sage-soft/50 border-sage-border' : 'bg-subtle border-line opacity-75'
+                    }`}
+                  >
+                    {isWarrior ? (
+                      <WarriorArmoryArt itemIndex={idx} unlocked={unlocked} className="w-11 h-11" />
+                    ) : (
+                      <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-11 h-11" />
+                    )}
+                    <span className="text-[10px] font-display font-bold text-ink truncate w-full">
+                      {uiLang === 'en' ? item.nameEn : item.nameVi}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 5. Contextual Quick-Launch External Links */}
+          <QuickLinksStrip
+            context="today"
+            title={t('Mở nhanh bài nghe / tin tức', 'Quick-launch listening & news')}
+          />
         </div>
-      </section>
-
-      {/* Circular Progress Ring Focus Timer with Auto-Chain + Cumulative Hours */}
-      <CircularFocusTimer />
-
-      {/* Contextual Quick-Launch External Links */}
-      <QuickLinksStrip
-        context="today"
-        title={t('Mở nhanh bài nghe / tin tức ngoài app', 'Quick-launch listening & news sites')}
-      />
+      </div>
     </div>
   );
 };
