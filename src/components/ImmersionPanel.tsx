@@ -153,7 +153,7 @@ export const ImmersionPanel: React.FC = () => {
           <input
             type="text"
             className="input-field sm:col-span-2"
-            placeholder="URL YouTube / Podcast / DOL / Study4 (tùy chọn)"
+            placeholder={t('URL YouTube / Podcast / DOL / Study4 (tùy chọn)', 'YouTube / Podcast / DOL / Study4 URL (optional)')}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
@@ -162,7 +162,7 @@ export const ImmersionPanel: React.FC = () => {
             min={1}
             max={180}
             className="input-field font-mono"
-            placeholder="Phút"
+            placeholder={t('Phút', 'Min')}
             value={minutes}
             onChange={(e) => setMinutes(e.target.value)}
           />
@@ -171,7 +171,7 @@ export const ImmersionPanel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs text-muted inline-flex items-center gap-2">
             <FileAudio className="w-4 h-4 text-sage" />
-            <span>MP3 cục bộ (tùy chọn):</span>
+            <span>{t('MP3 cục bộ (tùy chọn):', 'Local MP3 (optional):')}</span>
             <input
               type="file"
               accept="audio/*"
@@ -184,7 +184,7 @@ export const ImmersionPanel: React.FC = () => {
         <textarea
           rows={2}
           className="input-field text-xs"
-          placeholder="Ghi chú / transcript ngắn đi kèm (tùy chọn)..."
+          placeholder={t('Ghi chú / transcript ngắn đi kèm (tùy chọn)...', 'Optional notes or short transcript...')}
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
         />
@@ -231,7 +231,7 @@ export const ImmersionPanel: React.FC = () => {
                     onClick={() => setPlayingAudioId(playingAudioId === item.audioAssetId ? null : item.audioAssetId!)}
                     className="px-2.5 py-1.5 rounded-xl bg-sage-soft text-sage text-xs font-bold"
                   >
-                    {playingAudioId === item.audioAssetId ? 'Ẩn MP3' : 'Phát MP3'}
+                    {playingAudioId === item.audioAssetId ? t('Ẩn MP3', 'Hide MP3') : t('Phát MP3', 'Play MP3')}
                   </button>
                 )}
                 <button

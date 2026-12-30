@@ -386,7 +386,10 @@ export const GistSyncPanel: React.FC = () => {
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-bold text-ink flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-sage" />
-            GitHub Personal Access Token <span className="font-normal text-muted">(chỉ lưu trong localStorage thiết bị này)</span>
+            GitHub Personal Access Token{' '}
+            <span className="font-normal text-muted">
+              {t('(chỉ lưu trong localStorage thiết bị này)', '(stored only in this device localStorage)')}
+            </span>
           </span>
           <button
             type="button"
@@ -402,7 +405,7 @@ export const GistSyncPanel: React.FC = () => {
           <input
             type={showToken ? 'text' : 'password'}
             className="input-field py-2 text-xs font-mono flex-1"
-            placeholder="Dán GitHub Token (ghp_... hoặc github_pat_...)"
+            placeholder={t('Dán GitHub Token (ghp_... hoặc github_pat_...)', 'Paste GitHub Token (ghp_... or github_pat_...)')}
             value={tokenInput}
             onChange={(e) => setTokenInput(e.target.value)}
             autoComplete="off"
@@ -433,7 +436,8 @@ export const GistSyncPanel: React.FC = () => {
               </div>
               <div className="text-[11px] text-muted font-mono">
                 ID: {settings.gistId?.slice(0, 10)}…
-                {settings.lastGistSyncAt && ` · Lần cuối: ${new Date(settings.lastGistSyncAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} (${settings.lastGistSyncAt.slice(0, 10)})`}
+                {settings.lastGistSyncAt &&
+                  ` · ${t('Lần cuối', 'Last sync')}: ${new Date(settings.lastGistSyncAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} (${settings.lastGistSyncAt.slice(0, 10)})`}
                 {lastSyncSizeKb ? ` · ${lastSyncSizeKb} KB` : ''}
               </div>
             </div>

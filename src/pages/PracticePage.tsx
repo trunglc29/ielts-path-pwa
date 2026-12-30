@@ -587,18 +587,20 @@ const DictationStudio: React.FC = () => {
         <form onSubmit={handleSaveCustomAudioLesson} className="card p-4 space-y-3 border-sage-border">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
             <FileAudio className="w-4 h-4 text-sage" />
-            Thêm bài Dictation cá nhân (audio người thật .mp3 lưu offline trong IndexedDB)
+            {t('Thêm bài Dictation cá nhân (audio người thật .mp3 lưu offline trong IndexedDB)', 'Add Custom Dictation Lesson (local .mp3 saved offline in IndexedDB)')}
           </div>
           <input
             type="text"
             className="input-field"
-            placeholder="Tiêu đề bài nghe (VD: IELTS Listening Section 1 - Cam 18)"
+            placeholder={t('Tiêu đề bài nghe (VD: IELTS Listening Section 1 - Cam 18)', 'Lesson title (e.g. IELTS Listening Section 1 - Cam 18)')}
             value={customTitle}
             onChange={(e) => setCustomTitle(e.target.value)}
             required
           />
           <div>
-            <label className="block text-xs text-muted mb-1">File audio .mp3 / .m4a (tùy chọn — bỏ trống sẽ đọc bằng TTS)</label>
+            <label className="block text-xs text-muted mb-1">
+              {t('File audio .mp3 / .m4a (tùy chọn — bỏ trống sẽ đọc bằng TTS)', 'Audio file .mp3 / .m4a (optional — leave empty to use TTS)')}
+            </label>
             <input
               type="file"
               accept="audio/*"
@@ -609,17 +611,17 @@ const DictationStudio: React.FC = () => {
           <textarea
             rows={4}
             className="input-field"
-            placeholder="Dán transcript (mỗi dòng là 1 câu để chép từng câu)..."
+            placeholder={t('Dán transcript (mỗi dòng là 1 câu để chép từng câu)...', 'Paste transcript (1 sentence per line)...')}
             value={customTranscript}
             onChange={(e) => setCustomTranscript(e.target.value)}
             required
           />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setUploadOpen(false)} className="btn-secondary text-xs">
-              Hủy
+              {t('Hủy', 'Cancel')}
             </button>
             <button type="submit" className="btn-primary text-xs">
-              Lưu bài nghe
+              {t('Lưu bài nghe', 'Save Lesson')}
             </button>
           </div>
         </form>
@@ -638,7 +640,10 @@ const DictationStudio: React.FC = () => {
               showToast('Đã xác nhận không có lỗi mới & chốt hoàn thành bài Dictation!', 'sage');
             }}
             onOpenWarmup={() => setWarmupOpen(true)}
-            learnHint="Đẩy lỗi sang Sổ lỗi sai, chạm 1 từ lưu kèm câu ngữ cảnh vào SRS, hoặc xác nhận không có lỗi mới."
+            learnHint={t(
+              'Đẩy lỗi sang Sổ lỗi sai, chạm 1 từ lưu kèm câu ngữ cảnh vào SRS, hoặc xác nhận không có lỗi mới.',
+              'Push misses to Error Log, tap any word to save with context to SRS, or confirm no new errors.'
+            )}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -696,8 +701,11 @@ const DictationStudio: React.FC = () => {
             <div className="rounded-2xl bg-coral-soft/50 border border-coral-border px-3.5 py-2 text-[11px] text-coral flex items-center gap-2">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
               <span>
-                <strong>Strict Dictation:</strong> Ẩn gợi ý độ dài từ · Chấm gắt <code>-s/-es</code>, <code>-ed</code>,{' '}
-                <code>a/an/the</code> & dấu câu · Khóa đáp án đến khi bạn gõ thử ít nhất 1 lần.
+                <strong>Strict Dictation:</strong>{' '}
+                {t(
+                  'Ẩn gợi ý độ dài từ · Chấm gắt -s/-es, -ed, a/an/the & dấu câu · Khóa đáp án đến khi bạn gõ thử ít nhất 1 lần.',
+                  'Word-count hints hidden · Strictly checks -s/-es, -ed, a/an/the & punctuation · Answer locked until you attempt typing.'
+                )}
               </span>
             </div>
           )}
@@ -743,7 +751,7 @@ const DictationStudio: React.FC = () => {
           <form onSubmit={handleCheck} className="space-y-3">
             {!strictMode && currentSentence && (
               <div className="text-[11px] text-muted px-1">
-                Gợi ý độ dài (tắt Strict): {currentSentence.split(/\s+/).length} từ
+                {t('Gợi ý độ dài (tắt Strict):', 'Word count hint (Strict off):')} {currentSentence.split(/\s+/).length} {t('từ', 'words')}
               </div>
             )}
             <textarea
@@ -806,14 +814,15 @@ const DictationStudio: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink">
                   <span>
-                    Độ chính xác:{' '}
+                    {t('Độ chính xác:', 'Accuracy:')}{' '}
                     <span className={diffResult.accuracy >= 85 ? 'text-sage' : 'text-coral'}>
                       {diffResult.accuracy}%
                     </span>
                   </span>
                   {strictMode && diffResult.strictIssueCount > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-coral-soft text-coral text-[11px]">
-                      {diffResult.strictIssueCount} lỗi Strict (-s/-ed/mạo từ/dấu câu)
+                      {diffResult.strictIssueCount}{' '}
+                      {t('lỗi Strict (-s/-ed/mạo từ/dấu câu)', 'Strict misses (-s/-ed/articles/punct)')}
                     </span>
                   )}
                 </div>
@@ -824,7 +833,10 @@ const DictationStudio: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-coral-soft border border-coral-border text-coral text-xs font-display font-bold hover:opacity-90"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Đẩy {diffResult.missedWords.length} lỗi sang Sổ lỗi sai
+                    {t(
+                      `Đẩy ${diffResult.missedWords.length} lỗi sang Sổ lỗi sai`,
+                      `Push ${diffResult.missedWords.length} misses to Error Log`
+                    )}
                   </button>
                 )}
               </div>
@@ -846,7 +858,7 @@ const DictationStudio: React.FC = () => {
                         ? 'bg-sage-soft text-sage-deep dark:text-sage font-semibold'
                         : 'bg-coral-soft text-coral-deep dark:text-coral font-semibold underline decoration-coral/70'
                     }`}
-                    title={tok.strictReason || 'Chạm từ này để lưu kèm cả câu ngữ cảnh vào SRS'}
+                    title={tok.strictReason || t('Chạm từ này để lưu kèm cả câu ngữ cảnh vào SRS', 'Tap word to save with full context to SRS')}
                   >
                     <span>{tok.expected}</span>
                     {tok.strictReason && (
@@ -858,7 +870,10 @@ const DictationStudio: React.FC = () => {
                 ))}
               </div>
               <p className="text-[11px] text-muted">
-                Mẹo: Chạm vào bất kỳ từ nào ở trên để lưu thẳng vào SRS kèm cả câu ngữ cảnh gốc.
+                {t(
+                  'Mẹo: Chạm vào bất kỳ từ nào ở trên để lưu thẳng vào SRS kèm cả câu ngữ cảnh gốc.',
+                  'Tip: Tap any word above to save it to SRS with the full original context sentence.'
+                )}
               </p>
 
               {pickedWord && (
@@ -868,24 +883,24 @@ const DictationStudio: React.FC = () => {
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-ink">
-                      Lưu từ ngữ cảnh: <span className="text-sage">{pickedWord}</span>
+                      {t('Lưu từ ngữ cảnh:', 'Save context word:')} <span className="text-sage">{pickedWord}</span>
                     </span>
                     <button type="button" onClick={() => setPickedWord(null)} className="text-muted">
-                      Đóng
+                      {t('Đóng', 'Close')}
                     </button>
                   </div>
-                  <p className="text-xs text-muted italic">Câu ngữ cảnh: “{currentSentence}”</p>
+                  <p className="text-xs text-muted italic">{t('Câu ngữ cảnh:', 'Context:')} “{currentSentence}”</p>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       className="input-field py-1.5 text-xs flex-1"
-                      placeholder="Nhập nghĩa tiếng Việt ngắn gọn..."
+                      placeholder={t('Nhập nghĩa tiếng Việt ngắn gọn...', 'Short Vietnamese meaning...')}
                       value={pickedMeaning}
                       onChange={(e) => setPickedMeaning(e.target.value)}
                       required
                     />
                     <button type="submit" className="btn-primary text-xs py-1.5 shrink-0">
-                      Lưu SRS
+                      {t('Lưu SRS', 'Save SRS')}
                     </button>
                   </div>
                 </form>
@@ -895,7 +910,7 @@ const DictationStudio: React.FC = () => {
         </section>
       )}
 
-      <QuickLinksStrip context="dictation" title="Luyện thêm trên DOL English & DailyDictation" />
+      <QuickLinksStrip context="dictation" title={t('Luyện thêm trên DOL English & DailyDictation', 'Extra practice on DOL English & DailyDictation')} />
     </div>
   );
 };
@@ -1155,16 +1170,16 @@ const SpeakingStudio: React.FC = () => {
                   <div className="text-xs font-display font-bold text-blush flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     {isPart2
-                      ? 'IELTS Part 2 Pressure Timer (1m Prep · max 15 từ khóa → tự mờ → 2m nói)'
-                      : 'No-Script Pressure Timer (ẩn mẫu, nói ngay không nhìn kịch bản)'}
+                      ? t('IELTS Part 2 Pressure Timer (1m Prep · max 15 từ khóa → tự mờ → 2m nói)', 'IELTS Part 2 Pressure Timer (1m Prep · max 15 keywords → auto-blur → 2m speak)')
+                      : t('No-Script Pressure Timer (ẩn mẫu, nói ngay không nhìn kịch bản)', 'No-Script Pressure Timer (model hidden while speaking)')}
                   </div>
                   {phase !== 'idle' && (
                     <div className="text-lg font-display font-extrabold text-coral mt-1">
                       {phase === 'prep'
-                        ? `Chuẩn bị: ${formatSec(phaseRemaining)}`
+                        ? `${t('Chuẩn bị:', 'Prep:')} ${formatSec(phaseRemaining)}`
                         : phase === 'speaking'
-                          ? `Đang nói: ${formatSec(phaseRemaining)}`
-                          : 'Hoàn tất lượt nói!'}
+                          ? `${t('Đang nói:', 'Speaking:')} ${formatSec(phaseRemaining)}`
+                          : t('Hoàn tất lượt nói!', 'Session complete!')}
                     </div>
                   )}
                 </div>
@@ -1189,7 +1204,9 @@ const SpeakingStudio: React.FC = () => {
                   {phase === 'idle' || phase === 'done' ? (
                     <button type="button" onClick={startPressureSession} className="btn-primary bg-blush border-b-blush-deep text-xs py-2">
                       <Play className="w-3.5 h-3.5" />
-                      {isPart2 ? 'Bắt đầu 1m Prep → 2m Speak' : `Bấm giờ ${stage1Duration}s No-Script`}
+                      {isPart2
+                        ? t('Bắt đầu 1m Prep → 2m Speak', 'Start 1m Prep → 2m Speak')
+                        : t(`Bấm giờ ${stage1Duration}s No-Script`, `Start ${stage1Duration}s No-Script`)}
                     </button>
                   ) : (
                     <button
@@ -1201,7 +1218,7 @@ const SpeakingStudio: React.FC = () => {
                       className="btn-secondary text-xs py-1.5 border-coral-border text-coral"
                     >
                       <Square className="w-3 h-3" />
-                      Dừng sớm
+                      {t('Dừng sớm', 'Stop early')}
                     </button>
                   )}
                 </div>
@@ -1210,9 +1227,9 @@ const SpeakingStudio: React.FC = () => {
               {isPart2 && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] text-muted">
-                    <span>Ghi chú từ khóa Part 2 (tự làm mờ khi hết 1 phút chuẩn bị)</span>
+                    <span>{t('Ghi chú từ khóa Part 2 (tự làm mờ khi hết 1 phút chuẩn bị)', 'Part 2 keyword notes (auto-blurs after 1m prep)')}</span>
                     <span className={cueWordCount >= 15 ? 'text-coral font-bold' : 'text-sage font-bold'}>
-                      {cueWordCount}/15 từ
+                      {cueWordCount}/15 {t('từ', 'words')}
                     </span>
                   </div>
                   <textarea
@@ -1220,7 +1237,7 @@ const SpeakingStudio: React.FC = () => {
                     disabled={phase === 'speaking'}
                     value={cueNotes}
                     onChange={(e) => handleCueNoteChange(e.target.value)}
-                    placeholder="Chỉ ghi tối đa 15 từ khóa rời (VD: rotating shifts · FSRS · connected speech · confidence)..."
+                    placeholder={t('Chỉ ghi tối đa 15 từ khóa rời...', 'Max 15 bullet keywords only (e.g. rotating shifts · FSRS · connected speech)...')}
                     className={`input-field text-xs transition-all ${
                       phase === 'speaking' ? 'blur-sm select-none opacity-60' : ''
                     }`}
@@ -1235,8 +1252,8 @@ const SpeakingStudio: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-muted">
                 {hideModelForPressure
-                  ? 'Đã ẩn bài mẫu để ép nói không nhìn kịch bản (No-Script)'
-                  : 'Câu trả lời mẫu để Shadowing'}
+                  ? t('Đã ẩn bài mẫu để ép nói không nhìn kịch bản (No-Script)', 'Model answer hidden during No-Script Pressure Mode')
+                  : t('Câu trả lời mẫu để Shadowing', 'Model Answer for Shadowing')}
               </span>
               {!hideModelForPressure && (
                 <div className="flex items-center gap-1.5">
@@ -1261,7 +1278,7 @@ const SpeakingStudio: React.FC = () => {
                     className="btn-primary text-xs py-1.5 px-3"
                   >
                     <Volume2 className="w-3.5 h-3.5" />
-                    Nghe mẫu
+                    {t('Nghe mẫu', 'Listen')}
                   </button>
                 </div>
               )}
@@ -1280,7 +1297,7 @@ const SpeakingStudio: React.FC = () => {
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-muted">Gợi ý: {activePrompt.tipsVi}</p>
+                <p className="text-xs text-muted">{t('Gợi ý:', 'Tip:')} {activePrompt.tipsVi}</p>
               </>
             )}
           </div>
@@ -1321,7 +1338,7 @@ const SpeakingStudio: React.FC = () => {
 
             {audioUrl && (
               <div className="space-y-1.5 pt-1">
-                <div className="text-xs font-bold text-sage">Bản ghi âm của bạn ({recSeconds}s):</div>
+                <div className="text-xs font-bold text-sage">{t('Bản ghi âm của bạn', 'Your recording')} ({recSeconds}s):</div>
                 <audio controls src={audioUrl} className="w-full h-9" />
               </div>
             )}
@@ -1332,14 +1349,16 @@ const SpeakingStudio: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1 font-display font-bold text-sage">
                     <Gauge className="w-3.5 h-3.5" />
-                    Tốc độ: {spokenMetrics.wpm > 0 ? `${spokenMetrics.wpm} WPM` : '—'}
-                    <span className="font-normal text-muted">(chuẩn 120–150)</span>
+                    {t('Tốc độ:', 'Pace:')} {spokenMetrics.wpm > 0 ? `${spokenMetrics.wpm} WPM` : '—'}
+                    <span className="font-normal text-muted">({t('chuẩn', 'target')} 120–150)</span>
                   </span>
-                  <span className="text-muted">Số từ: <strong className="text-ink">{spokenMetrics.words}</strong></span>
+                  <span className="text-muted">
+                    {t('Số từ:', 'Words:')} <strong className="text-ink">{spokenMetrics.words}</strong>
+                  </span>
                 </div>
                 {spokenMetrics.repeated.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1">
-                    <span className="text-coral font-semibold">Từ lặp nhiều:</span>
+                    <span className="text-coral font-semibold">{t('Từ lặp nhiều:', 'Repeated words:')}</span>
                     {spokenMetrics.repeated.map((r) => (
                       <span key={r.word} className="px-2 py-0.5 rounded-full bg-coral-soft text-coral font-bold text-[11px]">
                         {r.word} ×{r.count}
@@ -1353,21 +1372,21 @@ const SpeakingStudio: React.FC = () => {
             {levelGate.stage3Unlocked ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-ink">Ô 1 · Safe Draft (nói đúng ý tự nhiên)</label>
+                  <label className="text-xs font-bold text-ink">{t('Ô 1 · Safe Draft (nói đúng ý tự nhiên)', 'Box 1 · Safe Draft (clear & accurate)')}</label>
                   <textarea
                     rows={3}
                     className="input-field text-xs leading-relaxed"
-                    placeholder="Transcript bản nói tự nhiên ban đầu..."
+                    placeholder={t('Transcript bản nói tự nhiên ban đầu...', 'Initial natural spoken transcript...')}
                     value={transcript}
                     onChange={(e) => setTranscript(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-blush">Ô 2 · Stretch Upgrade (nâng 1–2 cụm/cấu trúc)</label>
+                  <label className="text-xs font-bold text-blush">{t('Ô 2 · Stretch Upgrade (nâng 1–2 cụm/cấu trúc)', 'Box 2 · Stretch Upgrade (push past safe zone)')}</label>
                   <textarea
                     rows={3}
                     className="input-field text-xs leading-relaxed border-blush-border"
-                    placeholder="Thử nói lại với 1–2 collocation tự nhiên hoặc cấu trúc phức hơn..."
+                    placeholder={t('Thử nói lại với 1–2 collocation tự nhiên hoặc cấu trúc phức hơn...', 'Retry using 1–2 natural collocations or stronger structures...')}
                     value={stretchTranscript}
                     onChange={(e) => setStretchTranscript(e.target.value)}
                   />
@@ -1376,12 +1395,18 @@ const SpeakingStudio: React.FC = () => {
             ) : (
               <div className="space-y-1 pt-1">
                 <label className="text-xs font-bold text-muted">
-                  Transcript câu nói của bạn (tự nhận diện hoặc tự gõ ngắn để gửi AI sửa):
+                  {t(
+                    'Transcript câu nói của bạn (tự nhận diện hoặc tự gõ ngắn để gửi AI sửa):',
+                    'Your spoken transcript (auto-transcribed or typed for AI feedback):'
+                  )}
                 </label>
                 <textarea
                   rows={3}
                   className="input-field text-sm leading-relaxed"
-                  placeholder="Transcript sẽ tự hiện khi bạn nói, hoặc bạn có thể tự gõ lại 3–4 câu vừa nói..."
+                  placeholder={t(
+                    'Transcript sẽ tự hiện khi bạn nói, hoặc bạn có thể tự gõ lại 3–4 câu vừa nói...',
+                    'Transcript appears as you speak, or type your 3–4 spoken sentences here...'
+                  )}
                   value={transcript}
                   onChange={(e) => setTranscript(e.target.value)}
                 />
@@ -1398,7 +1423,7 @@ const SpeakingStudio: React.FC = () => {
         </section>
       )}
 
-      <QuickLinksStrip context="speaking" title="Shadowing thêm trên DOL English" />
+      <QuickLinksStrip context="speaking" title={t('Shadowing thêm trên DOL English', 'Extra shadowing on DOL English')} />
     </div>
   );
 };
@@ -1576,7 +1601,10 @@ const ReadingStudio: React.FC = () => {
               showToast('Đã xác nhận hoàn thành bài Đọc hiểu!', 'sage');
             }}
             onOpenWarmup={() => setWarmupOpen(true)}
-            learnHint="Chạm lưu ít nhất 1 từ kèm câu ngữ cảnh gốc vào SRS, hoặc xác nhận không có lỗi mới để chốt bài."
+            learnHint={t(
+              'Chạm lưu ít nhất 1 từ kèm câu ngữ cảnh gốc vào SRS, hoặc xác nhận không có lỗi mới để chốt bài.',
+              'Tap any word to save with full context to SRS, or confirm no new errors to finish.'
+            )}
           />
 
           {/* Stage 2-3 Speed Reading WPM Exam Tracker */}
@@ -1585,13 +1613,15 @@ const ReadingStudio: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-display font-bold text-butter-deep dark:text-butter inline-flex items-center gap-1.5">
                   <Gauge className="w-4 h-4" />
-                  Speed Reading ({passageWordCount} từ)
+                  Speed Reading ({passageWordCount} {t('từ', 'words')})
                 </span>
                 <span className="font-display font-extrabold text-ink">{formatSec(speedElapsedSec)}</span>
                 {readingWpm > 0 && (
                   <span className={`font-display font-bold ${readingWpm >= 180 ? 'text-sage' : 'text-coral'}`}>
                     {readingWpm} WPM
-                    <span className="font-normal text-muted ml-1">(mục tiêu ~200 WPM · 2.500 từ/60p)</span>
+                    <span className="font-normal text-muted ml-1">
+                      ({t('mục tiêu ~200 WPM · 2.500 từ/60p', 'target ~200 WPM · 2,500w/60m')})
+                    </span>
                   </span>
                 )}
               </div>
@@ -1602,7 +1632,7 @@ const ReadingStudio: React.FC = () => {
                   className="btn-primary py-1 px-3 text-xs"
                 >
                   {speedTimerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                  {speedTimerRunning ? 'Dừng đo' : 'Đo WPM'}
+                  {speedTimerRunning ? t('Dừng đo', 'Stop') : t('Đo WPM', 'Time WPM')}
                 </button>
                 <button
                   type="button"
@@ -1620,7 +1650,12 @@ const ReadingStudio: React.FC = () => {
           ) : (
             <div className="text-[11px] text-muted flex items-center gap-1.5 px-1">
               <Lock className="w-3 h-3 text-coral" />
-              <span>Speed Reading WPM & Exam 60p Simulation tự mở khi lên Stage 2 (B1 → 6.0).</span>
+              <span>
+                {t(
+                  'Speed Reading WPM & Exam 60p Simulation tự mở khi lên Stage 2 (B1 → 6.0).',
+                  'Speed Reading WPM & 60m Exam Simulation unlock automatically at Stage 2 (B1 → 6.0).'
+                )}
+              </span>
             </div>
           )}
 
@@ -1681,12 +1716,14 @@ const ReadingStudio: React.FC = () => {
                   onClick={() => setPickedWord(null)}
                   className="text-xs text-muted hover:text-ink"
                 >
-                  Đóng
+                  {t('Đóng', 'Close')}
                 </button>
               </div>
 
               <div className="rounded-xl bg-surface/85 border border-blush-border/70 px-3 py-2 text-xs text-ink leading-relaxed">
-                <span className="font-bold text-sage block mb-0.5">Câu ngữ cảnh gốc sẽ lưu vào mặt sau SRS:</span>
+                <span className="font-bold text-sage block mb-0.5">
+                  {t('Câu ngữ cảnh gốc sẽ lưu vào mặt sau SRS:', 'Original context sentence saved to SRS back:')}
+                </span>
                 {pickedContext.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
                   part.startsWith('**') && part.endsWith('**') ? (
                     <strong key={idx} className="text-sage font-bold">
@@ -1702,14 +1739,14 @@ const ReadingStudio: React.FC = () => {
                 <input
                   type="text"
                   className="input-field text-xs py-2 font-mono"
-                  placeholder="IPA (tùy chọn)"
+                  placeholder={t('IPA (tùy chọn)', 'IPA (optional)')}
                   value={pickedIpa}
                   onChange={(e) => setPickedIpa(e.target.value)}
                 />
                 <input
                   type="text"
                   className="input-field text-xs py-2 sm:col-span-2"
-                  placeholder="Nghĩa tiếng Việt theo ngữ cảnh câu trên..."
+                  placeholder={t('Nghĩa tiếng Việt theo ngữ cảnh câu trên...', 'Vietnamese meaning in this context...')}
                   value={pickedMeaning}
                   onChange={(e) => setPickedMeaning(e.target.value)}
                   required
@@ -1718,14 +1755,14 @@ const ReadingStudio: React.FC = () => {
               <div className="flex justify-end">
                 <button type="submit" className="btn-primary text-xs py-1.5">
                   <Plus className="w-3.5 h-3.5" />
-                  Lưu thẻ SRS theo ngữ cảnh
+                  {t('Lưu thẻ SRS theo ngữ cảnh', 'Save Context SRS Card')}
                 </button>
               </div>
             </form>
           )}
 
           <div className="space-y-3 pt-4 border-t border-line">
-            <h3 className="text-sm font-bold text-ink">Câu hỏi đọc hiểu</h3>
+            <h3 className="text-sm font-bold text-ink">{t('Câu hỏi đọc hiểu', 'Comprehension Questions')}</h3>
             {activePassage.questions.map((q, idx) => {
               const picked = answers[q.id];
               const right = picked === q.answer;
@@ -1775,7 +1812,7 @@ const ReadingStudio: React.FC = () => {
         </section>
       )}
 
-      <QuickLinksStrip context="reading" title="Đọc tin ngắn ngoài app & NotebookLM Reading" />
+      <QuickLinksStrip context="reading" title={t('Đọc tin ngắn ngoài app & NotebookLM Reading', 'Short News Reading & NotebookLM Reading')} />
     </div>
   );
 };
@@ -1938,7 +1975,7 @@ const WritingStudio: React.FC = () => {
               taskMode === 'stage1' ? 'bg-sage-soft border-sage text-sage' : 'bg-surface border-line text-muted'
             }`}
           >
-            Stage 1 · Đoạn ngắn
+            {t('Stage 1 · Đoạn ngắn', 'Stage 1 · Short Paragraph')}
           </button>
           <button
             type="button"
@@ -2211,10 +2248,10 @@ const WritingStudio: React.FC = () => {
                 className="input-field leading-relaxed"
                 placeholder={
                   taskMode === 'task1'
-                    ? 'Viết báo cáo Task 1 (Intro → Overview 2 ý nổi bật nhất → Body 1 & Body 2 có số liệu so sánh)...'
+                    ? t('Viết báo cáo Task 1 (Intro → Overview → Body 1 & 2 có số liệu so sánh)...', 'Write Task 1 report (Intro → Overview → Body 1 & 2 with key comparisons)...')
                     : taskMode === 'task2'
-                      ? 'Viết bài luận Task 2 (≥250 từ: Intro → Body 1 → Body 2 → Conclusion)...'
-                      : 'Viết đoạn văn ngắn của bạn tại đây...'
+                      ? t('Viết bài luận Task 2 (≥250 từ: Intro → Body 1 → Body 2 → Conclusion)...', 'Write Task 2 essay (≥250 words: Intro → Body 1 → Body 2 → Conclusion)...')
+                      : t('Viết đoạn văn ngắn của bạn tại đây...', 'Write your short paragraph here...')
                 }
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
@@ -2299,7 +2336,7 @@ const WritingStudio: React.FC = () => {
       {/* Writing history */}
       {entries.length > 0 && (
         <section className="space-y-2.5">
-          <h3 className="text-xs font-bold text-muted">Lịch sử bài viết ({entries.length})</h3>
+          <h3 className="text-xs font-bold text-muted">{t('Lịch sử bài viết', 'Writing History')} ({entries.length})</h3>
           {entries.map((entry) => (
             <article key={entry.id} className="card p-4 space-y-2">
               <div className="flex items-start justify-between gap-2">

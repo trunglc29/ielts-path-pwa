@@ -637,7 +637,7 @@ export const LibraryPage: React.FC = () => {
         )}
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-sage">Đang học chính (Active)</div>
+          <div className="text-xs font-semibold text-sage">{t('Đang học chính (Active)', 'Active Sources')}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {activeMaterials.map((m) => (
               <div key={m.id} className="rounded-xl bg-sage-soft/45 border border-sage-border p-3 flex items-start justify-between gap-2">
@@ -650,7 +650,7 @@ export const LibraryPage: React.FC = () => {
                   onClick={() => handleToggleMaterial(m)}
                   className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-coral"
                 >
-                  Cất kệ
+                  {t('Cất kệ', 'Shelve')}
                 </button>
               </div>
             ))}
@@ -658,7 +658,7 @@ export const LibraryPage: React.FC = () => {
         </div>
 
         <div className="space-y-2 pt-2 border-t border-line">
-          <div className="text-xs font-semibold text-muted">Kệ chờ / Khóa theo cấp độ (Shelf / Locked)</div>
+          <div className="text-xs font-semibold text-muted">{t('Kệ chờ / Khóa theo cấp độ (Shelf / Locked)', 'Shelf / Stage-Locked')}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {shelfMaterials.map((m) => {
               const stageLocked = m.requiredStage > levelGate.highestUnlockedStage;
@@ -676,7 +676,7 @@ export const LibraryPage: React.FC = () => {
                     onClick={() => handleToggleMaterial(m)}
                     className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-sage"
                   >
-                    {stageLocked ? `Stage ${m.requiredStage}` : 'Kích hoạt'}
+                    {stageLocked ? `Stage ${m.requiredStage}` : t('Kích hoạt', 'Activate')}
                   </button>
                 </div>
               );
@@ -694,15 +694,18 @@ export const LibraryPage: React.FC = () => {
           <div>
             <h2 className="text-base font-bold text-ink flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-sage" />
-              Sao lưu thủ công (.json)
+              {t('Sao lưu thủ công (.json)', 'Manual JSON Backup (.json)')}
             </h2>
             <p className="text-xs text-muted mt-1">
-              Xuất file .json 1 chạm để lưu dự phòng thủ công hoặc chuyển dữ liệu không cần kết nối mạng.
+              {t(
+                'Xuất file .json 1 chạm để lưu dự phòng thủ công hoặc chuyển dữ liệu không cần kết nối mạng.',
+                'Export a portable .json snapshot anytime for manual offline backups or device transfers.'
+              )}
             </p>
           </div>
           {settings.lastBackupAt && (
             <span className="text-[11px] font-mono text-muted">
-              Sao lưu gần nhất: {settings.lastBackupAt.slice(0, 10)}
+              {t('Sao lưu gần nhất:', 'Last backup:')} {settings.lastBackupAt.slice(0, 10)}
             </span>
           )}
         </div>
@@ -721,7 +724,7 @@ export const LibraryPage: React.FC = () => {
                 backupMode === 'merge' ? 'bg-surface text-sage border border-sage-border' : 'text-muted'
               }`}
             >
-              Gộp thông minh
+              {t('Gộp thông minh', 'Smart Merge')}
             </button>
             <button
               type="button"
@@ -730,7 +733,7 @@ export const LibraryPage: React.FC = () => {
                 backupMode === 'replace' ? 'bg-surface text-coral border border-coral-border' : 'text-muted'
               }`}
             >
-              Ghi đè toàn bộ
+              {t('Ghi đè toàn bộ', 'Replace All')}
             </button>
           </div>
 
@@ -788,7 +791,7 @@ export const LibraryPage: React.FC = () => {
                   onClick={() => setSbSqlOpen((v) => !v)}
                   className="text-xs font-semibold text-sage hover:underline"
                 >
-                  {sbSqlOpen ? 'Ẩn file supabase_schema.sql' : 'Xem mẫu supabase_schema.sql'}
+                  {sbSqlOpen ? t('Ẩn file supabase_schema.sql', 'Hide supabase_schema.sql') : t('Xem mẫu supabase_schema.sql', 'View supabase_schema.sql')}
                 </button>
               </div>
 
@@ -811,13 +814,13 @@ create policy "owner_rw" on public.fluentpath_backups
                     type="email"
                     required
                     className="input-field py-2 text-xs flex-1"
-                    placeholder="Nhập email nhận Magic Link..."
+                    placeholder={t('Nhập email nhận Magic Link...', 'Enter email for Magic Link...')}
                     value={sbEmail}
                     onChange={(e) => setSbEmail(e.target.value)}
                   />
                   <button type="submit" disabled={sbBusy} className="btn-primary text-xs py-2 shrink-0">
                     <Mail className="w-3.5 h-3.5" />
-                    Gửi Magic Link
+                    {t('Gửi Magic Link', 'Send Magic Link')}
                   </button>
                 </form>
               )}
@@ -827,7 +830,7 @@ create policy "owner_rw" on public.fluentpath_backups
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" disabled={sbBusy} onClick={handleCloudPush} className="btn-primary text-xs py-2">
                       <CloudUpload className="w-3.5 h-3.5" />
-                      Push lên Cloud
+                      {t('Push lên Cloud', 'Push to Cloud')}
                     </button>
                     <button type="button" disabled={sbBusy} onClick={handleCloudPull} className="btn-secondary text-xs py-2">
                       <CloudDownload className="w-3.5 h-3.5" />
@@ -839,12 +842,12 @@ create policy "owner_rw" on public.fluentpath_backups
                     onClick={async () => {
                       await signOutSupabase(settings);
                       setSbUserEmail(null);
-                      showToast('Đã đăng xuất Supabase Cloud', 'blush');
+                      showToast(t('Đã đăng xuất Supabase Cloud', 'Signed out of Supabase Cloud'), 'blush');
                     }}
                     className="text-xs text-muted hover:text-coral inline-flex items-center gap-1"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    Đăng xuất
+                    {t('Đăng xuất', 'Sign out')}
                   </button>
                 </div>
               )}
@@ -858,17 +861,20 @@ create policy "owner_rw" on public.fluentpath_backups
         <div className="space-y-1">
           <h2 className="text-base font-bold text-ink flex items-center gap-2">
             <FileSpreadsheet className="w-4 h-4 text-sage" />
-            Anki / CSV / TSV Importer (hỗ trợ câu ngữ cảnh SRS)
+            {t('Anki / CSV / TSV Importer (hỗ trợ câu ngữ cảnh SRS)', 'Anki / CSV / TSV Importer (with SRS context sentences)')}
           </h2>
           <p className="text-xs text-muted">
-            Chọn file <span className="font-mono">.txt</span> / <span className="font-mono">.csv</span> xuất từ Anki. Câu ví dụ tự động được lưu làm <code>contextSentence</code> với từ đích in đậm.
+            {t(
+              'Chọn file .txt / .csv xuất từ Anki. Câu ví dụ tự động được lưu làm contextSentence với từ đích in đậm.',
+              'Import .txt or .csv exported from Anki. Example sentences are saved as bolded contextSentence cards.'
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="btn-secondary text-xs cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
-            Chọn file .csv / .txt
+            {t('Chọn file .csv / .txt', 'Choose .csv / .txt file')}
             <input
               type="file"
               accept=".csv,.tsv,.txt,text/plain,text/csv"
@@ -885,14 +891,17 @@ create policy "owner_rw" on public.fluentpath_backups
             }
             className="btn-ghost text-xs text-sage"
           >
-            Điền dữ liệu mẫu Unit 3 để thử
+            {t('Điền dữ liệu mẫu Unit 3 để thử', 'Load Unit 3 sample rows')}
           </button>
         </div>
 
         <textarea
           rows={4}
           className="input-field font-mono text-xs"
-          placeholder="Dán nội dung CSV/TSV tại đây (VD: word,meaning_vi,ipa,contextSentence,unit)..."
+          placeholder={t(
+            'Dán nội dung CSV/TSV tại đây (VD: word,meaning_vi,ipa,contextSentence,unit)...',
+            'Paste CSV/TSV rows here (e.g. word,meaning_vi,ipa,contextSentence,unit)...'
+          )}
           value={rawDelimited}
           onChange={(e) => setRawDelimited(e.target.value)}
         />
@@ -901,7 +910,7 @@ create policy "owner_rw" on public.fluentpath_backups
           <div className="space-y-3 rounded-xl bg-subtle border border-line p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-ink">
-                Phát hiện {parsedCsv.rows.length} dòng · dấu phân tách{' '}
+                {t(`Phát hiện ${parsedCsv.rows.length} dòng · dấu phân tách`, `Detected ${parsedCsv.rows.length} rows · delimiter`)}{' '}
                 <code className="font-mono">{parsedCsv.delimiter === '\t' ? 'TAB' : parsedCsv.delimiter}</code>
               </span>
               <label className="inline-flex items-center gap-1.5 text-muted cursor-pointer">
@@ -911,13 +920,13 @@ create policy "owner_rw" on public.fluentpath_backups
                   onChange={(e) => setHasHeader(e.target.checked)}
                   className="accent-[#4E7E63]"
                 />
-                Dòng đầu là tiêu đề cột
+                {t('Dòng đầu là tiêu đề cột', 'First row is header')}
               </label>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               <label className="space-y-1">
-                <span className="text-muted">Nạp vào Book</span>
+                <span className="text-muted">{t('Nạp vào Book', 'Target Book')}</span>
                 <select
                   className="input-field py-1.5 text-xs"
                   value={targetBook}
@@ -936,11 +945,11 @@ create policy "owner_rw" on public.fluentpath_backups
                 >
                   <option value={1}>Stage 1 (A2 → B1)</option>
                   <option value={2}>Stage 2 (B1 → 6.0)</option>
-                  <option value={3}>Stage 3 (6.0 → 7.5)</option>
+                  <option value={3}>Stage 3 (6.0 → 7.5+)</option>
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-muted">Unit mặc định</span>
+                <span className="text-muted">{t('Unit mặc định', 'Default Unit')}</span>
                 <input
                   type="number"
                   min={1}
@@ -951,11 +960,11 @@ create policy "owner_rw" on public.fluentpath_backups
                 />
               </label>
               {[
-                { label: 'Cột Từ (Front)', val: colWord, set: setColWord, optional: false },
-                { label: 'Cột Nghĩa (Back)', val: colMeaning, set: setColMeaning, optional: false },
-                { label: 'Cột IPA / Pinyin', val: colIpa, set: setColIpa, optional: true },
-                { label: 'Cột Câu ngữ cảnh', val: colExample, set: setColExample, optional: true },
-                { label: 'Cột Tag / Unit', val: colUnit, set: setColUnit, optional: true }
+                { label: t('Cột Từ (Front)', 'Word Column (Front)'), val: colWord, set: setColWord, optional: false },
+                { label: t('Cột Nghĩa (Back)', 'Meaning Column (Back)'), val: colMeaning, set: setColMeaning, optional: false },
+                { label: t('Cột IPA / Pinyin', 'IPA / Pinyin Column'), val: colIpa, set: setColIpa, optional: true },
+                { label: t('Cột Câu ngữ cảnh', 'Context Sentence Column'), val: colExample, set: setColExample, optional: true },
+                { label: t('Cột Tag / Unit', 'Unit / Tag Column'), val: colUnit, set: setColUnit, optional: true }
               ].map((m) => (
                 <label key={m.label} className="space-y-1">
                   <span className="text-muted">{m.label}</span>
@@ -964,10 +973,10 @@ create policy "owner_rw" on public.fluentpath_backups
                     value={m.val}
                     onChange={(e) => m.set(Number(e.target.value))}
                   >
-                    {m.optional && <option value={-1}>(Bỏ qua)</option>}
+                    {m.optional && <option value={-1}>{t('(Bỏ qua)', '(Skip)')}</option>}
                     {Array.from({ length: Math.max(1, maxColumns) }, (_, idx) => (
                       <option key={idx} value={idx}>
-                        Cột {idx + 1} ({parsedCsv.rows[0]?.[idx]?.slice(0, 14) || '...'})
+                        {t('Cột', 'Col')} {idx + 1} ({parsedCsv.rows[0]?.[idx]?.slice(0, 14) || '...'})
                       </option>
                     ))}
                   </select>
@@ -979,10 +988,10 @@ create policy "owner_rw" on public.fluentpath_backups
               <table className="w-full text-left text-xs">
                 <thead className="bg-subtle/80 text-muted">
                   <tr>
-                    <th className="py-1.5 px-2.5">Từ</th>
-                    <th className="py-1.5 px-2.5">Nghĩa</th>
+                    <th className="py-1.5 px-2.5">{t('Từ', 'Word')}</th>
+                    <th className="py-1.5 px-2.5">{t('Nghĩa', 'Meaning')}</th>
                     <th className="py-1.5 px-2.5">IPA/Pinyin</th>
-                    <th className="py-1.5 px-2.5">Câu ngữ cảnh</th>
+                    <th className="py-1.5 px-2.5">{t('Câu ngữ cảnh', 'Context Sentence')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -1003,7 +1012,10 @@ create policy "owner_rw" on public.fluentpath_backups
             <div className="flex justify-end">
               <button type="button" onClick={handleImportVocab} className="btn-primary text-xs">
                 <CheckCircle2 className="w-4 h-4" />
-                Nạp {hasHeader ? parsedCsv.rows.length - 1 : parsedCsv.rows.length} thẻ vào SRS
+                {t(
+                  `Nạp ${hasHeader ? parsedCsv.rows.length - 1 : parsedCsv.rows.length} thẻ vào SRS`,
+                  `Import ${hasHeader ? parsedCsv.rows.length - 1 : parsedCsv.rows.length} cards to SRS`
+                )}
               </button>
             </div>
           </div>
@@ -1015,43 +1027,46 @@ create policy "owner_rw" on public.fluentpath_backups
         <div>
           <h2 className="text-base font-bold text-ink flex items-center gap-2">
             <FileJson className="w-4 h-4 text-blush" />
-            Nạp nội dung theo cấp độ (JSON — hỗ trợ requiredStage & contextSentence)
+            {t('Nạp nội dung theo cấp độ (JSON — hỗ trợ requiredStage & contextSentence)', 'Level-Gated Content Importer (JSON)')}
           </h2>
           <p className="text-xs text-muted mt-0.5">
-            Tải file JSON mẫu cho Grammar, Dictation, Reading, Vocab SRS hoặc Collocations/C1–C2 Academic.
+            {t(
+              'Tải file JSON mẫu cho Grammar, Dictation, Reading, Vocab SRS hoặc Collocations/C1–C2 Academic.',
+              'Download sample JSON templates for Grammar, Dictation, Reading, Vocab SRS, or Collocations/C1–C2.'
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'grammar', label: 'Ngữ pháp' },
+              { id: 'grammar', label: t('Ngữ pháp', 'Grammar') },
               { id: 'dictation', label: 'Dictation' },
               { id: 'reading', label: 'Reading' },
               { id: 'vocab', label: 'Vocab (contextSentence)' },
               { id: 'academic', label: 'Collocations / C1–C2' }
             ] as const
-          ).map((t) => (
+          ).map((item) => (
             <button
-              key={t.id}
+              key={item.id}
               type="button"
               onClick={() => {
-                setJsonType(t.id);
+                setJsonType(item.id);
                 setJsonValidation(null);
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-                jsonType === t.id
+                jsonType === item.id
                   ? 'bg-blush-soft border-blush text-blush'
                   : 'bg-subtle border-line text-muted'
               }`}
             >
-              {t.label}
+              {item.label}
             </button>
           ))}
 
           <button type="button" onClick={downloadSampleJson} className="btn-secondary text-xs py-1.5">
             <Download className="w-3.5 h-3.5" />
-            Tải file JSON mẫu
+            {t('Tải file JSON mẫu', 'Download Sample JSON')}
           </button>
           <button
             type="button"
@@ -1061,14 +1076,17 @@ create policy "owner_rw" on public.fluentpath_backups
             }}
             className="btn-ghost text-xs text-sage"
           >
-            Dán mẫu vào khung
+            {t('Dán mẫu vào khung', 'Paste template')}
           </button>
         </div>
 
         <textarea
           rows={6}
           className="input-field font-mono text-xs"
-          placeholder='Dán JSON theo schema mẫu ({ "type": "grammar", "items": [{ "requiredStage": 2, ... }] })...'
+          placeholder={t(
+            'Dán JSON theo schema mẫu ({ "type": "grammar", "items": [{ "requiredStage": 2, ... }] })...',
+            'Paste JSON matching the schema ({ "type": "grammar", "items": [{ "requiredStage": 2, ... }] })...'
+          )}
           value={jsonText}
           onChange={(e) => {
             setJsonText(e.target.value);
@@ -1098,7 +1116,7 @@ create policy "owner_rw" on public.fluentpath_backups
             className="btn-secondary text-xs"
             disabled={!jsonText.trim()}
           >
-            Kiểm tra hợp lệ
+            {t('Kiểm tra hợp lệ', 'Validate JSON')}
           </button>
           <button
             type="button"
@@ -1106,7 +1124,7 @@ create policy "owner_rw" on public.fluentpath_backups
             className="btn-primary text-xs"
             disabled={!jsonText.trim()}
           >
-            Nạp nội dung vào app
+            {t('Nạp nội dung vào app', 'Import Content')}
           </button>
         </div>
       </section>
@@ -1165,20 +1183,26 @@ create policy "owner_rw" on public.fluentpath_backups
               value={settings.desiredRetention ?? 0.92}
               onChange={(e) => {
                 updateSettings({ desiredRetention: Number(e.target.value) });
-                showToast(`Đã cập nhật FSRS desiredRetention = ${Math.round(Number(e.target.value) * 100)}%`, 'sage');
+                showToast(
+                  t(
+                    `Đã cập nhật FSRS desiredRetention = ${Math.round(Number(e.target.value) * 100)}%`,
+                    `Updated FSRS desiredRetention = ${Math.round(Number(e.target.value) * 100)}%`
+                  ),
+                  'sage'
+                );
               }}
             >
-              <option value={0.88}>88% — Nhẹ nhàng hơn, ít thẻ ôn</option>
-              <option value={0.9}>90% — Chuẩn Anki cân bằng</option>
-              <option value={0.92}>92% — Mặc định Fast-Track (nhớ cực chắc)</option>
-              <option value={0.95}>95% — Rất gắt (ôn dày hơn)</option>
+              <option value={0.88}>{t('88% — Nhẹ nhàng hơn, ít thẻ ôn', '88% — Lighter daily workload')}</option>
+              <option value={0.9}>{t('90% — Chuẩn Anki cân bằng', '90% — Balanced Anki default')}</option>
+              <option value={0.92}>{t('92% — Mặc định Fast-Track (nhớ cực chắc)', '92% — Fast-Track default (high retention)')}</option>
+              <option value={0.95}>{t('95% — Rất gắt (ôn dày hơn)', '95% — Very strict (frequent reviews)')}</option>
             </select>
           </label>
 
           <div className="flex items-center justify-between gap-3 rounded-xl bg-surface/85 border border-line px-3 py-2.5">
             <div>
-              <div className="text-xs font-bold text-ink">Hardcore Recall (Gõ Cloze bắt buộc)</div>
-              <p className="text-[11px] text-muted">Mặc định ép gõ đúng từ/câu sửa trước khi chấm điểm SRS.</p>
+              <div className="text-xs font-bold text-ink">{t('Hardcore Recall (Gõ Cloze bắt buộc)', 'Hardcore Recall (Mandatory Cloze Typing)')}</div>
+              <p className="text-[11px] text-muted">{t('Mặc định ép gõ đúng từ/câu sửa trước khi chấm điểm SRS.', 'Require typing the exact word/fix before grading SRS cards.')}</p>
             </div>
             <input
               type="checkbox"
@@ -1238,19 +1262,25 @@ create policy "owner_rw" on public.fluentpath_backups
                       : 'bg-surface border-line text-muted'
                   }`}
                 >
-                  Tiếng Trung (HSK 1→4)
+                  {t('Tiếng Trung (HSK 1→4)', 'Chinese (HSK 1→4)')}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
                     updateSettings({ zhUnlocked: true });
-                    showToast('Đã mở khóa khung Tiếng Trung HSK 1→4 (dữ liệu Anh không bị ảnh hưởng)', 'blush');
+                    showToast(
+                      t(
+                        'Đã mở khóa khung Tiếng Trung HSK 1→4 (dữ liệu Anh không bị ảnh hưởng)',
+                        'Unlocked Chinese HSK 1→4 track (English progress untouched)'
+                      ),
+                      'blush'
+                    );
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface border border-line text-muted hover:text-ink"
                 >
                   <Lock className="w-3 h-3" />
-                  Tiếng Trung HSK 1→4 (Tạm khóa)
+                  {t('Tiếng Trung HSK 1→4 (Tạm khóa)', 'Chinese HSK 1→4 (Locked)')}
                 </button>
               )}
             </div>
@@ -1260,12 +1290,12 @@ create policy "owner_rw" on public.fluentpath_backups
                 type="button"
                 onClick={() => {
                   updateSettings({ zhUnlocked: false, activeTrack: 'en-ielts' });
-                  showToast('Đã ẩn lại lộ trình Tiếng Trung để tập trung Tiếng Anh', 'sage');
+                  showToast(t('Đã ẩn lại lộ trình Tiếng Trung để tập trung Tiếng Anh', 'Relocked Chinese track to focus on English'), 'sage');
                 }}
                 className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-ink"
               >
                 <Unlock className="w-3 h-3" />
-                Khóa lại track Tiếng Trung
+                {t('Khóa lại track Tiếng Trung', 'Relock Chinese track')}
               </button>
             )}
           </div>
@@ -1278,31 +1308,45 @@ create policy "owner_rw" on public.fluentpath_backups
             onClick={() => setOverrideOpen((v) => !v)}
             className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-muted hover:text-ink"
           >
-            <span>Mở khóa sớm theo cấp độ (Override thủ công — dành cho người đã tự lên trình ngoài app)</span>
+            <span>
+              {t(
+                'Mở khóa sớm theo cấp độ (Override thủ công — dành cho người đã tự lên trình ngoài app)',
+                'Manual LevelGate Override (for learners who already reached higher bands externally)'
+              )}
+            </span>
             {overrideOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
           {overrideOpen && (
             <div className="px-3.5 pb-3.5 pt-2 border-t border-line space-y-2 text-xs">
               <p className="text-[11px] text-coral">
-                Chỉ nên bật nếu bạn đã vững trình độ tương ứng bên ngoài app. Ca đêm K3 vẫn luôn tự khóa từ mới về 0 ở mọi giai đoạn.
+                {t(
+                  'Chỉ nên bật nếu bạn đã vững trình độ tương ứng bên ngoài app. Ca đêm K3 vẫn luôn tự khóa từ mới về 0 ở mọi giai đoạn.',
+                  'Only enable if you already master the prerequisite band. Night shift K3 still locks new cards to 0 by default.'
+                )}
               </p>
 
               {(
                 [
                   {
                     key: 'stage2Override' as const,
-                    label: 'Mở khóa sớm Stage 2 (B1 → 6.0): Study4 Hub, Collocations, Rubric 5.0→6.0',
+                    label: t(
+                      'Mở khóa sớm Stage 2 (B1 → 6.0): Study4 Hub, Collocations, Rubric 5.0→6.0',
+                      'Unlock Stage 2 early (B1 → 6.0): Study4 Hub, Collocations, Band 5.0→6.0 Rubric'
+                    ),
                     checked: gateState.stage2Override
                   },
                   {
                     key: 'stage3Override' as const,
-                    label: 'Mở khóa sớm Stage 3 (6.0 → 7.5): C1–C2 Lab, Safe→Stretch, 1 Test = 1 Deep Review',
+                    label: t(
+                      'Mở khóa sớm Stage 3 (6.0 → 7.5): C1–C2 Lab, Safe→Stretch, 1 Test = 1 Deep Review',
+                      'Unlock Stage 3 early (6.0 → 7.5+): C1–C2 Lab, Safe→Stretch, 1 Test = 1 Deep Review'
+                    ),
                     checked: gateState.stage3Override
                   },
                   {
                     key: 'stretch8Override' as const,
-                    label: 'Mở khóa sớm tab 8.0 Stretch',
+                    label: t('Mở khóa sớm tab 8.0 Stretch', 'Unlock 8.0+ Stretch tab early'),
                     checked: gateState.stretch8Override
                   }
                 ]
@@ -1314,7 +1358,9 @@ create policy "owner_rw" on public.fluentpath_backups
                     onChange={async (e) => {
                       await updateGateState({ [ov.key]: e.target.checked });
                       showToast(
-                        e.target.checked ? 'Đã bật mở khóa thủ công!' : 'Đã trả về cơ chế khóa tự động theo tiến độ.',
+                        e.target.checked
+                          ? t('Đã bật mở khóa thủ công!', 'Manual unlock enabled!')
+                          : t('Đã trả về cơ chế khóa tự động theo tiến độ.', 'Restored automatic progression gate.'),
                         'blush'
                       );
                     }}

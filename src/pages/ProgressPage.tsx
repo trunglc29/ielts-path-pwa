@@ -47,12 +47,12 @@ const ALL_ERROR_TAGS: ErrorTag[] = [
   'Sentence Structure'
 ];
 
-const MISTAKE_REASON_LABELS: Array<{ id: MistakeReason; label: string }> = [
-  { id: 'vocab', label: 'Thiếu từ vựng' },
-  { id: 'paraphrase', label: 'Sập bẫy paraphrase' },
-  { id: 'final-sound', label: 'Nghe sót âm cuối (-s/-ed)' },
-  { id: 'misread', label: 'Đọc nhầm / nghe sót' },
-  { id: 'time', label: 'Hết giờ / áp lực tốc độ' }
+const MISTAKE_REASON_LABELS: Array<{ id: MistakeReason; labelVi: string; labelEn: string }> = [
+  { id: 'vocab', labelVi: 'Thiếu từ vựng', labelEn: 'Missing vocabulary' },
+  { id: 'paraphrase', labelVi: 'Sập bẫy paraphrase', labelEn: 'Paraphrase trap' },
+  { id: 'final-sound', labelVi: 'Nghe sót âm cuối (-s/-ed)', labelEn: 'Missed final sounds (-s/-ed)' },
+  { id: 'misread', labelVi: 'Đọc nhầm / nghe sót', labelEn: 'Misread / misheard' },
+  { id: 'time', labelVi: 'Hết giờ / áp lực tốc độ', labelEn: 'Time pressure' }
 ];
 
 type StageTabKey = 'stage1' | 'stage2' | 'stage3' | 'stretch8';
@@ -504,7 +504,7 @@ export const ProgressPage: React.FC = () => {
               Stage 1 · A2 → B1 (~Band 4.5–5.0)
             </span>
             <span className="text-xs text-muted">
-              Chỉ tập trung 1 nấc band tiếp theo (ẩn rubric 6.0–8.0)
+              {t('Chỉ tập trung 1 nấc band tiếp theo (ẩn rubric 6.0–8.0)', 'Focused on 1 band step ahead (6.0–8.0 rubrics hidden)')}
             </span>
           </div>
 
@@ -526,7 +526,7 @@ export const ProgressPage: React.FC = () => {
 
             <div className="rounded-2xl bg-subtle p-3.5 border border-line space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="font-display font-bold text-ink">Grammar lõi (4 nhóm)</span>
+                <span className="font-display font-bold text-ink">{t('Grammar lõi (4 nhóm)', 'Core Grammar (4 groups)')}</span>
                 <span className="font-display font-extrabold text-sage">
                   {levelGate.stage2Requirements.grammarGroupsDone}/{levelGate.stage2Requirements.grammarGroupsTotal}
                 </span>
@@ -562,7 +562,7 @@ export const ProgressPage: React.FC = () => {
 
           {/* B1 Capability Checklist (1 band step ahead only) */}
           <div className="space-y-2 pt-2 border-t border-line">
-            <h2 className="text-xs font-bold text-ink">Checklist năng lực mốc B1 (mục tiêu trước mắt)</h2>
+            <h2 className="text-xs font-bold text-ink">{t('Checklist năng lực mốc B1 (mục tiêu trước mắt)', 'B1 Capability Checklist (next milestone)')}</h2>
             <div className="space-y-1.5">
               {B1_CAPABILITY_CHECKLIST.map((item) => {
                 const checked = (gateState.b1ChecklistIds ?? []).includes(item.id);
@@ -590,14 +590,15 @@ export const ProgressPage: React.FC = () => {
           {!levelGate.stage2Unlocked && (
             <div className="rounded-xl bg-blush-soft/50 border border-blush-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-ink/85">
-                Tiến độ tự mở <strong>Stage 2 (B1 → 6.0)</strong>: <strong className="text-blush">{levelGate.stage2ProgressPct}%</strong>
+                {t('Tiến độ tự mở', 'Auto-unlock progress for')} <strong>Stage 2 (B1 → 6.0)</strong>:{' '}
+                <strong className="text-blush">{levelGate.stage2ProgressPct}%</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setLockedModalTarget('stage2')}
                 className="font-semibold text-blush hover:underline"
               >
-                Xem điều kiện mở khóa
+                {t('Xem điều kiện mở khóa', 'View unlock criteria')}
               </button>
             </div>
           )}
@@ -622,7 +623,7 @@ export const ProgressPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="btn-secondary text-xs py-1.5"
               >
-                <span>Mở Study4</span>
+                <span>{t('Mở Study4', 'Open Study4')}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -630,7 +631,7 @@ export const ProgressPage: React.FC = () => {
             {/* Method video checklist */}
             <div className="space-y-2">
               <div className="text-xs font-semibold text-muted">
-                Checklist phương pháp từng dạng bài Listening / Reading ({(gateState.methodVideoIds ?? []).length}/{STAGE2_METHOD_VIDEOS.length})
+                {t('Checklist phương pháp từng dạng bài Listening / Reading', 'Listening / Reading Method Checklist')} ({(gateState.methodVideoIds ?? []).length}/{STAGE2_METHOD_VIDEOS.length})
               </div>
               <div className="space-y-1.5">
                 {STAGE2_METHOD_VIDEOS.map((vid) => {
@@ -665,10 +666,13 @@ export const ProgressPage: React.FC = () => {
             <form onSubmit={handleSaveStage2ReviewSheet} className="rounded-xl bg-subtle border border-line p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-ink">
-                  Phiếu chữa đề chuẩn (Làm → Chữa → Học → Lặp lại)
+                  {t('Phiếu chữa đề chuẩn (Làm → Chữa → Học → Lặp lại)', 'Test Review Sheet (Do → Review → Learn → Repeat)')}
                 </h3>
                 <span className="text-[11px] font-mono text-sage">
-                  Đã chữa {levelGate.stage3Requirements.stage2ReviewCount}/5 đề mở Stage 3
+                  {t(
+                    `Đã chữa ${levelGate.stage3Requirements.stage2ReviewCount}/5 đề mở Stage 3`,
+                    `${levelGate.stage3Requirements.stage2ReviewCount}/5 reviewed to unlock Stage 3`
+                  )}
                 </span>
               </div>
 
@@ -676,7 +680,7 @@ export const ProgressPage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field py-2 text-xs"
-                  placeholder="Tên đề / Part vừa làm (VD: Study4 Reading Passage 1)"
+                  placeholder={t('Tên đề / Part vừa làm (VD: Study4 Reading Passage 1)', 'Test / Part title (e.g. Study4 Reading Passage 1)')}
                   value={s2TestTitle}
                   onChange={(e) => setS2TestTitle(e.target.value)}
                   required
@@ -684,14 +688,16 @@ export const ProgressPage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field py-2 text-xs"
-                  placeholder="Kết quả (VD: 9/13 đúng · 69%)"
+                  placeholder={t('Kết quả (VD: 9/13 đúng · 69%)', 'Score (e.g. 9/13 · 69%)')}
                   value={s2ScoreNote}
                   onChange={(e) => setS2ScoreNote(e.target.value)}
                 />
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold text-coral">Bắt buộc gắn lý do sai (chọn 1 hoặc nhiều):</span>
+                <span className="text-[11px] font-semibold text-coral">
+                  {t('Bắt buộc gắn lý do sai (chọn 1 hoặc nhiều):', 'Select mistake reasons (1 or more):')}
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {MISTAKE_REASON_LABELS.map((r) => {
                     const active = s2Reasons.includes(r.id);
@@ -710,7 +716,7 @@ export const ProgressPage: React.FC = () => {
                             : 'bg-surface border-line text-muted hover:text-ink'
                         }`}
                       >
-                        {r.label}
+                        {uiLang === 'en' ? r.labelEn : r.labelVi}
                       </button>
                     );
                   })}
@@ -720,7 +726,7 @@ export const ProgressPage: React.FC = () => {
               <input
                 type="text"
                 className="input-field py-2 text-xs"
-                placeholder="Bài học rút ra / bẫy paraphrase cần nhớ (tự đẩy vào Sổ lỗi sai)..."
+                placeholder={t('Bài học rút ra / bẫy paraphrase cần nhớ (tự đẩy vào Sổ lỗi sai)...', 'Key takeaway / paraphrase trap to save to Error Log...')}
                 value={s2KeyLesson}
                 onChange={(e) => setS2KeyLesson(e.target.value)}
               />
@@ -728,14 +734,16 @@ export const ProgressPage: React.FC = () => {
               <div className="flex justify-end">
                 <button type="submit" className="btn-primary text-xs py-2">
                   <Plus className="w-3.5 h-3.5" />
-                  Lưu phiếu chữa đề
+                  {t('Lưu phiếu chữa đề', 'Save Review Sheet')}
                 </button>
               </div>
             </form>
 
             {stage2TestLogs.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-muted">Đề đã chữa gần đây ({stage2TestLogs.length})</div>
+                <div className="text-xs font-semibold text-muted">
+                  {t('Đề đã chữa gần đây', 'Recently reviewed tests')} ({stage2TestLogs.length})
+                </div>
                 {stage2TestLogs.slice(0, 4).map((log) => (
                   <div key={log.id} className="rounded-xl bg-surface border border-line px-3 py-2 text-xs flex flex-wrap justify-between gap-2">
                     <div>
@@ -1123,7 +1131,7 @@ export const ProgressPage: React.FC = () => {
             <input
               type="text"
               className="input-field py-2 text-xs"
-              placeholder="Tên bài test (VD: Study4 Mini Test 1)"
+              placeholder={t('Tên bài test (VD: Study4 Mini Test 1)', 'Test label (e.g. Study4 Mini Test 1)')}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
             />
@@ -1132,14 +1140,14 @@ export const ProgressPage: React.FC = () => {
               min={0}
               max={100}
               className="input-field py-2 text-xs font-mono"
-              placeholder="% đúng Study4/YouPass (tùy chọn)"
+              placeholder={t('% đúng Study4/YouPass (tùy chọn)', 'Study4/YouPass % score (optional)')}
               value={study4Percent}
               onChange={(e) => setStudy4Percent(e.target.value)}
             />
             <input
               type="text"
               className="input-field py-2 text-xs"
-              placeholder="Ghi chú ngắn (tùy chọn)"
+              placeholder={t('Ghi chú ngắn (tùy chọn)', 'Short note (optional)')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -1168,7 +1176,7 @@ export const ProgressPage: React.FC = () => {
           <div className="flex justify-end">
             <button type="submit" className="btn-primary text-xs py-2">
               <Plus className="w-3.5 h-3.5" />
-              Lưu mốc điểm chẩn đoán
+              {t('Lưu mốc điểm chẩn đoán', 'Save Diagnostic Score')}
             </button>
           </div>
         </form>
@@ -1177,7 +1185,7 @@ export const ProgressPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-line text-muted">
-                <th className="py-2 pr-2 font-semibold">Ngày / Mốc</th>
+                <th className="py-2 pr-2 font-semibold">{t('Ngày / Mốc', 'Date / Milestone')}</th>
                 <th className="py-2 px-1.5 font-mono text-center">L</th>
                 <th className="py-2 px-1.5 font-mono text-center">R</th>
                 <th className="py-2 px-1.5 font-mono text-center">W</th>
@@ -1224,7 +1232,7 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      <QuickLinksStrip context="progress" title="Bài tự test chẩn đoán & NotebookLM phương pháp" />
+      <QuickLinksStrip context="progress" title={t('Bài tự test chẩn đoán & NotebookLM phương pháp', 'Diagnostic Tests & NotebookLM Methods')} />
 
       {/* Locked Gate Modal */}
       {lockedModalTarget && (

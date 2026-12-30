@@ -33,7 +33,7 @@ export const PronunciationLab: React.FC = () => {
   const startRec = async () => {
     setRecErr(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setRecErr('Trình duyệt không hỗ trợ ghi âm hoặc chưa bật HTTPS.');
+      setRecErr(t('Trình duyệt không hỗ trợ ghi âm hoặc chưa bật HTTPS.', 'Microphone recording is unsupported or requires HTTPS.'));
       return;
     }
     try {
@@ -53,7 +53,7 @@ export const PronunciationLab: React.FC = () => {
       recorderRef.current = rec;
       setRecording(true);
     } catch {
-      setRecErr('Không truy cập được micro. Hãy cấp quyền Micro cho trình duyệt.');
+      setRecErr(t('Không truy cập được micro. Hãy cấp quyền Micro cho trình duyệt.', 'Cannot access microphone. Please grant mic permission.'));
     }
   };
 
@@ -84,7 +84,7 @@ export const PronunciationLab: React.FC = () => {
             </span>
             <div className="min-w-0">
               <div className="text-sm font-bold text-ink">
-                Mẫu: <span className="text-sage">{selectedSound.example}</span>
+                {t('Mẫu:', 'Example:')} <span className="text-sage">{selectedSound.example}</span>
               </div>
               <p className="text-xs text-ink/85 leading-relaxed mt-0.5">{selectedSound.mouthVi}</p>
             </div>
@@ -102,9 +102,9 @@ export const PronunciationLab: React.FC = () => {
         {/* 3 IPA groups */}
         {(
           [
-            { key: 'monophthong', label: '12 Nguyên âm đơn (Monophthongs)', pill: 'bg-sage-soft border-sage-border text-sage' },
-            { key: 'diphthong', label: '8 Nguyên âm đôi (Diphthongs)', pill: 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter' },
-            { key: 'consonant', label: '24 Phụ âm (Consonants)', pill: 'bg-blush-soft border-blush-border text-blush' }
+            { key: 'monophthong', label: t('12 Nguyên âm đơn (Monophthongs)', '12 Monophthongs'), pill: 'bg-sage-soft border-sage-border text-sage' },
+            { key: 'diphthong', label: t('8 Nguyên âm đôi (Diphthongs)', '8 Diphthongs'), pill: 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter' },
+            { key: 'consonant', label: t('24 Phụ âm (Consonants)', '24 Consonants'), pill: 'bg-blush-soft border-blush-border text-blush' }
           ] as const
         ).map((grp) => (
           <div key={grp.key} className="space-y-1.5">
@@ -163,7 +163,7 @@ export const PronunciationLab: React.FC = () => {
           <div>
             <div className="text-sm font-bold text-ink">{activeDrill.title}</div>
             <p className="text-xs text-muted mt-0.5">{activeDrill.subtitleVi}</p>
-            <p className="text-xs text-sage font-medium mt-1">Mẹo khẩu hình: {activeDrill.tipVi}</p>
+            <p className="text-xs text-sage font-medium mt-1">{t('Mẹo khẩu hình:', 'Mouth guide:')} {activeDrill.tipVi}</p>
           </div>
 
           {/* 5 Target Words */}

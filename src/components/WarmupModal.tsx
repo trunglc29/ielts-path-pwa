@@ -102,7 +102,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               className={`px-2.5 py-1 rounded-full text-[11px] font-display font-bold border ${
                 hardcore ? 'bg-coral-soft border-coral-border text-coral' : 'bg-subtle border-line text-muted'
               }`}
-              title="Bật/tắt chế độ bắt buộc gõ sửa lỗi"
+              title={t('Bật/tắt chế độ bắt buộc gõ sửa lỗi', 'Toggle mandatory error-typing drill')}
             >
               <Keyboard className="w-3 h-3 inline mr-1" />
               {hardcore ? 'Hardcore' : 'Flip'}

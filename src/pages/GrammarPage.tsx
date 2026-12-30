@@ -433,7 +433,7 @@ export const GrammarPage: React.FC = () => {
                         {unit.weakFlag && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border">
                             <AlertTriangle className="w-3 h-3" />
-                            Ưu tiên
+                            {t('Ưu tiên', 'Priority')}
                           </span>
                         )}
                         {unit.mastered && (
@@ -517,7 +517,7 @@ export const GrammarPage: React.FC = () => {
                   ))}
                 </ul>
                 <div className="rounded-2xl bg-coral-soft border border-coral-border px-3.5 py-2.5 text-xs text-coral">
-                  <strong>Lỗi hay gặp:</strong> {activeUnit.commonMistakeVi}
+                  <strong>{t('Lỗi hay gặp:', 'Common mistake:')}</strong> {activeUnit.commonMistakeVi}
                 </div>
               </div>
             )}
@@ -619,7 +619,7 @@ export const GrammarPage: React.FC = () => {
                       <div className="flex flex-wrap items-start justify-between gap-2 text-xs">
                         <div className="space-y-0.5 flex-1">
                           <p className={right ? 'text-sage font-semibold' : 'text-coral font-semibold'}>
-                            {right ? 'Chính xác!' : `Đáp án đúng: ${ex.answer}`}
+                            {right ? t('Chính xác!', 'Correct!') : `${t('Đáp án đúng:', 'Correct answer:')} ${ex.answer}`}
                           </p>
                           {showViExplain && <p className="text-ink/80">{ex.explanationVi}</p>}
                         </div>
@@ -667,7 +667,7 @@ export const GrammarPage: React.FC = () => {
             <div className="rounded-3xl bg-coral-soft/65 border-2 border-coral-border p-4 sm:p-5 space-y-3.5 animate-cozy-pop">
               <div>
                 <span className="inline-block text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-coral text-white mb-1">
-                  Error Re-drill · Bắt buộc đúng 100%
+                  {t('Error Re-drill · Bắt buộc đúng 100%', 'Error Re-drill · 100% accuracy required')}
                 </span>
                 <h3 className="text-sm font-extrabold text-ink">
                   {t(
@@ -704,7 +704,7 @@ export const GrammarPage: React.FC = () => {
                       <input
                         type="text"
                         className="input-field max-w-sm py-2 text-sm"
-                        placeholder="Gõ lại đáp án đúng..."
+                        placeholder={t('Gõ lại đáp án đúng...', 'Retype the exact answer...')}
                         value={redrillAnswers[ex.id] ?? ''}
                         onChange={(e) => setRedrillAnswers((prev) => ({ ...prev, [ex.id]: e.target.value }))}
                       />
@@ -805,7 +805,7 @@ export const GrammarPage: React.FC = () => {
                 {activeUnit.paragraphOutputs!.slice(0, 3).map((p, idx) => (
                   <div key={idx} className="text-xs sm:text-sm text-ink bg-surface/80 rounded-xl p-2.5 border border-blush-border/60">
                     <div className="text-[11px] text-muted mb-1">
-                      {p.createdAt.slice(0, 10)} · {p.wordCount} từ · {p.matchedCount} cấu trúc
+                      {p.createdAt.slice(0, 10)} · {p.wordCount} {t('từ', 'words')} · {p.matchedCount} {t('cấu trúc', 'patterns')}
                     </div>
                     {p.text}
                   </div>

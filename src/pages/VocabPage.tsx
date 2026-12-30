@@ -506,7 +506,7 @@ export const VocabPage: React.FC = () => {
                     <div
                       key={d.dateStr}
                       className={`w-3.5 h-3.5 rounded-[4px] border ${bg}`}
-                      title={`${d.dateStr}: ${d.count} lượt ôn`}
+                      title={t(`${d.dateStr}: ${d.count} lượt ôn`, `${d.dateStr}: ${d.count} reviews`)}
                     />
                   );
                 })}
@@ -701,7 +701,7 @@ export const VocabPage: React.FC = () => {
                     type="button"
                     onClick={handleBury}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-subtle border border-line text-muted hover:text-ink"
-                    title="Hoãn thẻ sang ngày mai (Bury)"
+                    title={t('Hoãn thẻ sang ngày mai (Bury)', 'Bury card until tomorrow')}
                   >
                     <Clock className="w-3 h-3" />
                     Bury
@@ -710,7 +710,7 @@ export const VocabPage: React.FC = () => {
                     type="button"
                     onClick={handleSuspend}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-subtle border border-line text-muted hover:text-coral"
-                    title="Ẩn từ đã biết (phím @)"
+                    title={t('Ẩn từ đã biết (phím @)', 'Suspend known word (shortcut @)')}
                   >
                     <EyeOff className="w-3 h-3" />
                     @
@@ -766,8 +766,14 @@ export const VocabPage: React.FC = () => {
                     }`}
                   >
                     {typeFeedback === 'correct'
-                      ? `Chuẩn xác: "${currentCard.word}" (${currentCard.pronunciation})`
-                      : `Bạn gõ "${typedInput}" → Đáp án đúng: "${currentCard.word}" (${currentCard.pronunciation})`}
+                      ? t(
+                          `Chuẩn xác: "${currentCard.word}" (${currentCard.pronunciation})`,
+                          `Exact match: "${currentCard.word}" (${currentCard.pronunciation})`
+                        )
+                      : t(
+                          `Bạn gõ "${typedInput}" → Đáp án đúng: "${currentCard.word}" (${currentCard.pronunciation})`,
+                          `You typed "${typedInput}" → Correct: "${currentCard.word}" (${currentCard.pronunciation})`
+                        )}
                   </div>
 
                   <div className="rounded-2xl bg-sage-soft/55 border border-sage-border p-4 flex items-start justify-between gap-2">

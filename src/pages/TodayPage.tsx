@@ -157,7 +157,7 @@ export const TodayPage: React.FC = () => {
             type="button"
             onClick={() => navigate('/progress')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-bold text-sage"
-            title="Tổng giờ học thực tế tích lũy hướng tới mốc 500–800h"
+            title={t('Tổng giờ học thực tế tích lũy hướng tới mốc 500–800h', 'Cumulative real study hours toward 500–800h milestone')}
           >
             <Clock className="w-3.5 h-3.5" />
             {cumulativeHours.totalHours}h

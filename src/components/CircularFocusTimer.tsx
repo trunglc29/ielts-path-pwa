@@ -58,7 +58,7 @@ export const CircularFocusTimer: React.FC = () => {
                     ? 'bg-blush-soft border-blush-border text-blush'
                     : 'bg-subtle border-line text-muted'
                 }`}
-                title="Tự động chuyển sang chặng kế tiếp khi hết giờ"
+                title={t('Tự động chuyển sang chặng kế tiếp khi hết giờ', 'Automatically chain to the next daily step when timer ends')}
               >
                 <Link2 className="w-3 h-3" />
                 {timer.autoChain ? t('Tự nối chặng: BẬT', 'Auto-Chain: ON') : t('Tự nối chặng: TẮT', 'Auto-Chain: OFF')}

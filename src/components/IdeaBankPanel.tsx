@@ -58,7 +58,9 @@ export const IdeaBankPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="inline-block text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-blush-soft text-blush mb-1">
-              {levelGate.stage2Unlocked ? 'Full IELTS Idea Bank (10 Topics)' : 'IELTS Idea Bank (Bản gọn Stage 1)'}
+              {levelGate.stage2Unlocked
+              ? 'Full IELTS Idea Bank (10 Topics)'
+              : t('IELTS Idea Bank (Bản gọn Stage 1)', 'IELTS Idea Bank (Stage 1 Starter)')}
             </span>
             <h2 className="text-base font-extrabold text-ink flex items-center gap-1.5">
               <Lightbulb className="w-4 h-4 text-butter" />
@@ -114,7 +116,7 @@ export const IdeaBankPanel: React.FC = () => {
           <input
             type="text"
             className="input-field sm:col-span-2"
-            placeholder="1. Luận điểm chính (Main Point)..."
+            placeholder={t('1. Luận điểm chính (Main Point)...', '1. Main Point...')}
             value={mainPoint}
             onChange={(e) => setMainPoint(e.target.value)}
             required
@@ -125,14 +127,14 @@ export const IdeaBankPanel: React.FC = () => {
           <input
             type="text"
             className="input-field"
-            placeholder="2. Giải thích ngắn (Why / How)..."
+            placeholder={t('2. Giải thích ngắn (Why / How)...', '2. Short Explanation (Why / How)...')}
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
           />
           <input
             type="text"
             className="input-field"
-            placeholder="3. Ví dụ thực tế (Concrete Example)..."
+            placeholder={t('3. Ví dụ thực tế (Concrete Example)...', '3. Concrete Real-World Example...')}
             value={example}
             onChange={(e) => setExample(e.target.value)}
           />
@@ -191,12 +193,12 @@ export const IdeaBankPanel: React.FC = () => {
             <h3 className="text-sm sm:text-[15px] font-bold text-ink">{card.mainPoint}</h3>
             {card.explanation && (
               <p className="text-xs text-muted leading-relaxed">
-                <strong className="text-ink">Giải thích:</strong> {card.explanation}
+                <strong className="text-ink">{t('Giải thích:', 'Explanation:')}</strong> {card.explanation}
               </p>
             )}
             {card.example && (
               <p className="text-xs text-muted leading-relaxed">
-                <strong className="text-ink">Ví dụ:</strong> {card.example}
+                <strong className="text-ink">{t('Ví dụ:', 'Example:')}</strong> {card.example}
               </p>
             )}
             <div className="flex flex-wrap gap-1.5 pt-1">
