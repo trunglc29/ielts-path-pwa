@@ -85,11 +85,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   gistAutoSync: true,
   skinMode: 'botanical',
   botanicalTheme: 'auto',
-  warriorTheme: 'obsidian-crimson',
+  warriorTheme: 'auto',
   atmosphereMode: 'auto',
   motionEnabled: false,
   autoEcoBelow20: true
 };
+
+const AUTO_THEME_MIGRATION_KEY = 'fluentpath_dual_auto_theme_v17';
 
 export const dataService = {
   loadSettings(): AppSettings {
@@ -97,7 +99,15 @@ export const dataService = {
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (!raw) return { ...DEFAULT_SETTINGS };
       const parsed = JSON.parse(raw) as Partial<AppSettings>;
-      return { ...DEFAULT_SETTINGS, ...parsed };
+      const merged: AppSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      // One-time setup: enable independent Auto Light/Dark (06:00-19:00 Light / 19:00-06:00 & K3 Dark) on both skins
+      if (!localStorage.getItem(AUTO_THEME_MIGRATION_KEY)) {
+        merged.botanicalTheme = 'auto';
+        merged.warriorTheme = 'auto';
+        localStorage.setItem(AUTO_THEME_MIGRATION_KEY, '1');
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+      }
+      return merged;
     } catch {
       return { ...DEFAULT_SETTINGS };
     }

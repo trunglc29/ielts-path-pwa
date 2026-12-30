@@ -239,7 +239,10 @@ export const TodayPage: React.FC = () => {
                   ? 'bg-sage-soft text-sage border border-sage-border'
                   : 'text-muted hover:text-ink border border-transparent'
               }`}
-              title={t('Tự đổi theo ca: K1/Nghỉ Da Thuộc · K2/K3 Đêm Chiến Trường', 'Auto by shift: K1/Off Parchment · K2/K3 Obsidian')}
+              title={t(
+                'Tự động đổi Sáng/Tối riêng cho Chiến binh: Sáng (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
+                'Auto Light/Dark for Vanguard: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
+              )}
             >
               <Palette className="w-3 h-3 shrink-0" />
               <span>{t('Tự động', 'Auto')}</span>
@@ -278,7 +281,10 @@ export const TodayPage: React.FC = () => {
                   ? 'bg-sage-soft text-sage border border-sage-border'
                   : 'text-muted hover:text-ink border border-transparent'
               }`}
-              title={t('Tự đổi chủ đề theo ca K1 / K2 / K3 / Nghỉ', 'Auto-switch theme by shift K1/K2/K3/Off')}
+              title={t(
+                'Tự động đổi Sáng/Tối riêng cho Thiên nhiên: Sáng theo ca (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
+                'Auto Light/Dark for Botanical: Light by shift (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
+              )}
             >
               <Palette className="w-3 h-3 shrink-0" />
               <span>{t('Tự động', 'Auto')}</span>

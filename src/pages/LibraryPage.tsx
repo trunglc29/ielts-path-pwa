@@ -1174,8 +1174,8 @@ create policy "owner_rw" on public.fluentpath_backups
               </div>
               <p className="text-[11px] text-muted mt-0.5">
                 {t(
-                  'Chung 100% dữ liệu học (FSRS, Level, Quest Map, Gist Sync). Lưu riêng trên máy này — đổi qua lại tức thì không tải lại trang.',
-                  '100% shared study data (FSRS, Level, Quest Map, Gist Sync). Saved locally per device — switches instantly without reload.'
+                  'Chung 100% dữ liệu học. Chế độ Sáng/Tối & Tự động (06:00–19:00 Sáng · 19:00–06:00 & K3 Tối) của Thiên nhiên và Chiến binh lưu hoàn toàn riêng biệt trên máy này.',
+                  '100% shared study data. Light/Dark & Auto Day/Night (06:00–19:00 Light · 19:00–06:00 & K3 Dark) are stored separately for Botanical and Vanguard on this device.'
                 )}
               </p>
             </div>
@@ -1207,7 +1207,7 @@ create policy "owner_rw" on public.fluentpath_backups
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  {t('Tự đổi theo ca (K1/Nghỉ Sáng · K2/K3 Tối)', 'Auto by Shift (K1/Off Day · K2/K3 Dark)')}
+                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
                 </button>
               </div>
 
@@ -1304,7 +1304,7 @@ create policy "owner_rw" on public.fluentpath_backups
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  {t('Tự đổi theo ca K1/K2/K3/Nghỉ', 'Auto by Shift K1/K2/K3/Off')}
+                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
                 </button>
               </div>
 

@@ -4,9 +4,13 @@ import type {
   ResolvedWarriorTheme,
   ShiftCode,
   StageId,
-  ThemeMode,
   WarriorThemeId
 } from '../types/models';
+
+/** Returns true during Night Shift K3 or evening/night hours (19:00–05:59 local time) */
+export function isAutoNightWindow(effectiveShift: ShiftCode, currentHour: number): boolean {
+  return effectiveShift === 'K3' || currentHour >= 19 || currentHour < 6;
+}
 
 export interface BotanicalThemeMeta {
   id: ResolvedBotanicalTheme;
@@ -59,19 +63,24 @@ export const WARRIOR_THEME_MAP: Record<ResolvedWarriorTheme, WarriorThemeMeta> =
     return acc;
   }, {} as Record<ResolvedWarriorTheme, WarriorThemeMeta>);
 
+/**
+ * Resolves active static Crimson Vanguard (Warrior) Theme independently of Botanical:
+ * - Explicit theme ID -> returns that theme directly
+ * - 'auto' -> Light (War Parchment) 06:00–18:59, Dark (Obsidian Crimson) 19:00–05:59 or Shift K3
+ */
 export function resolveWarriorTheme(params: {
   selected: WarriorThemeId;
   effectiveShift: ShiftCode;
+  currentHour: number;
 }): ResolvedWarriorTheme {
-  const { selected, effectiveShift } = params;
+  const { selected, effectiveShift, currentHour } = params;
   if (selected !== 'auto' && selected in WARRIOR_THEME_MAP) {
     return selected;
   }
-  // Auto by shift: daytime K1 & OFF -> War Parchment, evening/night K2 & K3 -> Obsidian Crimson
-  if (effectiveShift === 'K1' || effectiveShift === 'OFF') {
-    return 'war-parchment';
+  if (isAutoNightWindow(effectiveShift, currentHour)) {
+    return 'obsidian-crimson';
   }
-  return 'obsidian-crimson';
+  return 'war-parchment';
 }
 
 export interface WarriorAvatarTier {
@@ -188,20 +197,20 @@ export const BOTANICAL_THEME_MAP: Record<ResolvedBotanicalTheme, BotanicalThemeM
   }, {} as Record<ResolvedBotanicalTheme, BotanicalThemeMeta>);
 
 /**
- * Resolves active static Botanical Theme:
+ * Resolves active static Botanical Theme independently of Warrior:
  * - Explicit theme ID -> returns that theme directly
- * - 'auto' -> maps smoothly by Shift (K1 Pine, K2 Meadow, K3 Campfire, OFF Sakura) or Dark preference
+ * - 'auto' -> Dark (Starry Campfire) 19:00–05:59 or Shift K3; Light by shift (K1 Pine, K2 Meadow, OFF Sakura) 06:00–18:59
  */
 export function resolveBotanicalTheme(params: {
   selected: BotanicalThemeId;
   effectiveShift: ShiftCode;
-  legacyTheme: ThemeMode;
+  currentHour: number;
 }): ResolvedBotanicalTheme {
-  const { selected, effectiveShift, legacyTheme } = params;
+  const { selected, effectiveShift, currentHour } = params;
   if (selected !== 'auto' && selected in BOTANICAL_THEME_MAP) {
     return selected;
   }
-  if (effectiveShift === 'K3' || legacyTheme === 'dark') {
+  if (isAutoNightWindow(effectiveShift, currentHour)) {
     return 'starry-campfire';
   }
   if (effectiveShift === 'K2') {

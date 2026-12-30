@@ -165,6 +165,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(() => dataService.loadSettings());
   const [todayStr, setTodayStr] = useState(() => getLocalDateString());
+  const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -219,7 +220,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     })();
 
-    const interval = window.setInterval(async () => {
+    const syncClock = () => {
+      setCurrentHour(new Date().getHours());
       const current = getLocalDateString();
       setTodayStr((prev) => {
         if (prev !== current) {
@@ -229,11 +231,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return prev;
       });
-    }, 60_000);
+    };
+
+    const interval = window.setInterval(syncClock, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncClock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       active = false;
       window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
@@ -346,25 +355,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const skinMode: SkinMode = settings.skinMode === 'warrior' ? 'warrior' : 'botanical';
   const isWarrior = skinMode === 'warrior';
   const botanicalTheme: BotanicalThemeId = settings.botanicalTheme ?? 'auto';
-  const warriorTheme: WarriorThemeId = settings.warriorTheme ?? 'obsidian-crimson';
+  const warriorTheme: WarriorThemeId = settings.warriorTheme ?? 'auto';
 
   const resolvedBotanicalTheme: ResolvedBotanicalTheme = useMemo(
     () =>
       resolveBotanicalTheme({
         selected: botanicalTheme,
         effectiveShift: shiftContext.effectiveShift,
-        legacyTheme: settings.theme
+        currentHour
       }),
-    [botanicalTheme, shiftContext.effectiveShift, settings.theme]
+    [botanicalTheme, shiftContext.effectiveShift, currentHour]
   );
 
   const resolvedWarriorTheme: ResolvedWarriorTheme = useMemo(
     () =>
       resolveWarriorTheme({
         selected: warriorTheme,
-        effectiveShift: shiftContext.effectiveShift
+        effectiveShift: shiftContext.effectiveShift,
+        currentHour
       }),
-    [warriorTheme, shiftContext.effectiveShift]
+    [warriorTheme, shiftContext.effectiveShift, currentHour]
   );
 
   const isDarkTheme = isWarrior
@@ -889,20 +899,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [ready, scheduleDebouncedSync]);
 
+  // Strictly independent Light/Dark toggle per skin (never leaks between Botanical and Warrior)
   const toggleTheme = useCallback(() => {
     if (isWarrior) {
       const nextWarrior: WarriorThemeId = isDarkTheme ? 'war-parchment' : 'obsidian-crimson';
-      updateSettings({
-        warriorTheme: nextWarrior,
-        theme: isDarkTheme ? 'light' : 'dark'
-      });
+      updateSettings({ warriorTheme: nextWarrior });
       return;
     }
     const nextBotanical: BotanicalThemeId = isDarkTheme ? 'morning-pine' : 'starry-campfire';
-    updateSettings({
-      theme: isDarkTheme ? 'light' : 'dark',
-      botanicalTheme: nextBotanical
-    });
+    updateSettings({ botanicalTheme: nextBotanical });
   }, [isWarrior, isDarkTheme, updateSettings]);
 
   const setSkinMode = useCallback(
@@ -925,30 +930,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setBotanicalTheme = useCallback(
     (theme: BotanicalThemeId) => {
-      if (theme === 'auto') {
-        updateSettings({ botanicalTheme: 'auto' });
-        return;
-      }
-      const dark = BOTANICAL_THEME_MAP[theme].isDark;
-      updateSettings({
-        botanicalTheme: theme,
-        theme: dark ? 'dark' : 'light'
-      });
+      updateSettings({ botanicalTheme: theme });
     },
     [updateSettings]
   );
 
   const setWarriorTheme = useCallback(
     (theme: WarriorThemeId) => {
-      if (theme === 'auto') {
-        updateSettings({ warriorTheme: 'auto' });
-        return;
-      }
-      const dark = WARRIOR_THEME_MAP[theme].isDark;
-      updateSettings({
-        warriorTheme: theme,
-        theme: dark ? 'dark' : 'light'
-      });
+      updateSettings({ warriorTheme: theme });
     },
     [updateSettings]
   );
