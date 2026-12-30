@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertTriangle,
-  BatteryCharging,
   BookMarked,
   CheckCircle2,
   ChevronDown,
@@ -14,15 +13,12 @@ import {
   FileJson,
   FileSpreadsheet,
   Globe,
-  Leaf,
   Lock,
   LogOut,
   Mail,
-  MoonStar,
+  Palette,
   ShieldCheck,
   Sparkles,
-  Sun,
-  Sunset,
   Unlock,
   Upload
 } from 'lucide-react';
@@ -40,7 +36,6 @@ import { GistSyncPanel } from '../components/GistSyncPanel';
 import { useApp } from '../context/AppContext';
 import type {
   AcademicPhrase,
-  AtmosphereMode,
   BackupPayload,
   DictationLesson,
   GrammarUnit,
@@ -51,7 +46,7 @@ import type {
 } from '../types/models';
 import { getLocalDateString } from '../utils/shiftEngine';
 import { buildBoldContextSentence } from '../utils/levelGate';
-import { ATMOSPHERE_META } from '../utils/atmosphere';
+import { BOTANICAL_THEME_MAP, BOTANICAL_THEMES } from '../utils/botanicalThemes';
 
 function parseDelimitedText(text: string): { delimiter: string; rows: string[][] } {
   const lines = text
@@ -215,15 +210,9 @@ export const LibraryPage: React.FC = () => {
     updateGateState,
     updateSettings,
     setActiveTrack,
-    atmosphereMode,
-    resolvedAtmosphere,
-    motionEnabled,
-    ecoModeActive,
-    lowBatteryEco,
-    batteryPct,
-    setAtmosphereMode,
-    toggleMotionEnabled,
-    setAutoEcoBelow20,
+    botanicalTheme,
+    resolvedBotanicalTheme,
+    setBotanicalTheme,
     showToast
   } = useApp();
 
@@ -1155,98 +1144,108 @@ create policy "owner_rw" on public.fluentpath_backups
         </div>
       </section>
 
-      {/* 5. Appearance, Battery Eco Mode (Device-Local), Language, Track Switcher & Overrides */}
+      {/* 5. 6 Botanical Stationery Themes (100% Static, Device-Local), Language, Track Switcher & Overrides */}
       <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          {t('Giao diện, Pin (Eco Mode), Ngôn ngữ & Mở khóa sớm', 'Appearance, Battery Eco Mode, Language & Overrides')}
+          {t('Chủ đề Thiên nhiên (Tĩnh), Ngôn ngữ & Mở khóa sớm', 'Botanical Themes (Static), Language & Overrides')}
         </div>
 
-        {/* Living Botanical Atmosphere & Battery-Saving Eco Controls (Device-Local ONLY) */}
-        <div className="rounded-2xl bg-subtle/80 border border-line p-4 space-y-3.5">
+        {/* 6 Illustrated Botanical Stationery Themes (100% Static, Zero Blur, Device-Local ONLY) */}
+        <div className="rounded-2xl bg-subtle border border-line p-4 space-y-3.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
-                {ecoModeActive ? <BatteryCharging className="w-4 h-4 text-butter-deep dark:text-butter" /> : <Leaf className="w-4 h-4 text-sage" />}
-                {t('Không gian ánh sáng & Chuyển động tiết kiệm pin', 'Living Atmosphere & Battery Eco Mode')}
+                <Palette className="w-4 h-4 text-sage" />
+                {t('6 Chủ đề Thiên nhiên (100% tĩnh · không blur · siêu tiết kiệm pin)', '6 Botanical Stationery Themes (100% Static · Zero Blur)')}
               </div>
               <p className="text-[11px] text-muted mt-0.5">
                 {t(
-                  'Lưu riêng trên thiết bị này (KHÔNG đồng bộ lên Gist) — bạn có thể tắt chuyển động trên Android để tiết kiệm pin trong khi PC vẫn giữ Sống động.',
-                  'Saved locally on this device only (NOT synced to Gist) — run Battery Eco on Android while keeping Living Motion on PC.'
+                  'Lưu riêng trong thiết bị này (KHÔNG đồng bộ lên Gist) — PC và Android có thể chọn bảng màu giấy khác nhau tùy ý.',
+                  'Saved locally on this device only (NOT synced to Gist) — pick different paper palettes on PC vs Android.'
                 )}
               </p>
             </div>
 
             <button
               type="button"
-              onClick={toggleMotionEnabled}
+              onClick={() => setBotanicalTheme('auto')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
-                ecoModeActive
-                  ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
-                  : 'bg-sage-soft border-sage-border text-sage'
+                botanicalTheme === 'auto'
+                  ? 'bg-sage-soft border-sage text-sage'
+                  : 'bg-surface border-line text-muted hover:text-ink'
               }`}
             >
-              {ecoModeActive ? <BatteryCharging className="w-3.5 h-3.5" /> : <Leaf className="w-3.5 h-3.5" />}
-              {ecoModeActive
-                ? t('Tiết kiệm pin (Motion OFF)', 'Battery Eco (Motion OFF)')
-                : t('Sống động (Motion ON)', 'Living Motion (ON)')}
+              <Sparkles className="w-3.5 h-3.5" />
+              {t('Tự đổi theo ca K1/K2/K3/Nghỉ', 'Auto by Shift K1/K2/K3/Off')}
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            {(
-              [
-                { id: 'auto' as AtmosphereMode, icon: Sparkles },
-                { id: 'morning' as AtmosphereMode, icon: Sun },
-                { id: 'golden' as AtmosphereMode, icon: Sunset },
-                { id: 'night' as AtmosphereMode, icon: MoonStar }
-              ] as const
-            ).map((opt) => {
-              const Icon = opt.icon;
-              const active = atmosphereMode === opt.id;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {BOTANICAL_THEMES.map((th) => {
+              const selected = botanicalTheme === th.id;
+              const isResolved = resolvedBotanicalTheme === th.id;
               return (
                 <button
-                  key={opt.id}
+                  key={th.id}
                   type="button"
-                  onClick={() => setAtmosphereMode(opt.id)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-2xl text-xs font-display font-bold border transition-colors ${
-                    active
-                      ? 'bg-sage-soft border-sage text-sage'
-                      : 'bg-surface border-line text-muted hover:text-ink'
+                  onClick={() => setBotanicalTheme(th.id)}
+                  className={`rounded-2xl p-3 text-left border transition-colors flex flex-col gap-2 ${
+                    selected
+                      ? 'bg-sage-soft border-sage border-b-2'
+                      : isResolved && botanicalTheme === 'auto'
+                        ? 'bg-surface border-sage-border'
+                        : 'bg-surface border-line hover:border-sage-border'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{uiLang === 'en' ? ATMOSPHERE_META[opt.id].shortEn : ATMOSPHERE_META[opt.id].shortVi}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {th.swatches.map((hex, i) => (
+                        <span
+                          key={i}
+                          className="w-4 h-4 rounded-full border border-line/80"
+                          style={{ background: hex }}
+                        />
+                      ))}
+                    </div>
+                    <span
+                      className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
+                        th.isDark
+                          ? 'bg-subtle border-line text-ink'
+                          : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                      }`}
+                    >
+                      {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                      {uiLang === 'en' ? th.nameEn : th.nameVi}
+                    </div>
+                    <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
+                      {th.id === 'midnight-ink'
+                        ? t('OLED Tối sâu · Siêu mát pin', 'OLED Deep Dark · Battery Saver')
+                        : th.id === 'starry-campfire'
+                          ? t('Mặc định ca đêm K3 · Chống chói', 'K3 Night default · Warm low-glare')
+                          : th.swatches.join(' · ')}
+                    </div>
+                  </div>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-            <label className="inline-flex items-center gap-2 cursor-pointer text-ink">
-              <input
-                type="checkbox"
-                checked={settings.autoEcoBelow20 ?? true}
-                onChange={(e) => setAutoEcoBelow20(e.target.checked)}
-                className="accent-[#4E7E63] w-4 h-4"
-              />
-              <span>
-                {t('Tự tắt chuyển động khi pin dưới 20%', 'Auto-disable motion when battery < 20%')}
-                {batteryPct !== null && (
-                  <span className="ml-1.5 text-[11px] font-mono text-muted">({batteryPct}%)</span>
-                )}
-              </span>
-            </label>
-
-            <span className="text-[11px] text-muted">
-              {t('Ánh sáng hiện tại:', 'Active:')}{' '}
+          <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span>
+              {t('Đang áp dụng:', 'Active palette:')}{' '}
               <strong className="text-ink">
-                {uiLang === 'en' ? ATMOSPHERE_META[resolvedAtmosphere].labelEn : ATMOSPHERE_META[resolvedAtmosphere].labelVi}
+                {uiLang === 'en'
+                  ? BOTANICAL_THEME_MAP[resolvedBotanicalTheme].nameEn
+                  : BOTANICAL_THEME_MAP[resolvedBotanicalTheme].nameVi}
               </strong>
-              {lowBatteryEco && ` · ${t('Đang bảo vệ pin', 'Low-battery Eco')}`}
-              {!motionEnabled && ` · ${t('Tắt blur & lật thẻ tức thì', 'No blur · Instant flip')}`}
+              {botanicalTheme === 'auto' && ` (${t('Tự động theo ca', 'Auto by shift')})`}
             </span>
+            <span>{t('Tắt hoàn toàn chuyển động nền & backdrop-blur', 'Zero background animation & zero backdrop-blur')}</span>
           </div>
         </div>
 

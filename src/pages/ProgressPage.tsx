@@ -24,7 +24,9 @@ import {
 } from '../data/seedLevelGate';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
-import { LevelTrendChart, RadarStatsChart, SproutProgressArt } from '../components/CozyArt';
+import { LevelTrendChart, RadarStatsChart } from '../components/CozyArt';
+import { BOTANICAL_SPECIES, BotanicalPlantArt, PassportStampArt } from '../components/BotanicalIllustrations';
+import { QUEST_NODES } from '../data/seedQuestMap';
 import { buildLevelTrendSeries } from '../utils/rpgEngine';
 import type {
   AcademicPhrase,
@@ -76,9 +78,9 @@ export const ProgressPage: React.FC = () => {
     levelGate,
     rpgState,
     levelHistory,
+    questNodes,
     memoryShield,
     rpgStats,
-    effectiveMotionEnabled,
     setRecoveryOpen,
     updateGateState,
     saveReviewCycle,
@@ -213,6 +215,103 @@ export const ProgressPage: React.FC = () => {
     }
     return weeks;
   }, [shiftDays, todayStr, t]);
+
+  // Count total completed active weeks across all history to unlock the 12 unique Botanical Species
+  const unlockedSpeciesCount = useMemo(() => {
+    const activeDates = shiftDays
+      .filter((r) => r.completedSession || r.completedStepIds.length > 0 || r.reviewedVocabToday > 0 || (r.immersionMinutes ?? 0) >= 10)
+      .map((r) => r.date);
+    if (activeDates.length === 0) return 0;
+    const weekBuckets = new Map<string, number>();
+    for (const dt of activeDates) {
+      const d = new Date(`${dt}T12:00:00`);
+      const weekNum = Math.floor(d.getTime() / (7 * 86400 * 1000));
+      const key = String(weekNum);
+      weekBuckets.set(key, (weekBuckets.get(key) ?? 0) + 1);
+    }
+    const fullWeeks = Array.from(weekBuckets.values()).filter((cnt) => cnt >= 4).length;
+    // Unlock starter species #1 once learner starts, then +1 unique plant species per completed week (max 12)
+    return Math.min(BOTANICAL_SPECIES.length, Math.max(1, fullWeeks + 1));
+  }, [shiftDays]);
+
+  const passportStamps = useMemo(() => {
+    const bossIds = new Set(QUEST_NODES.filter((n) => n.isBoss).map((n) => n.id));
+    const bossesCleared = questNodes.filter((n) => bossIds.has(n.id) && n.status === 'cleared').length;
+    return [
+      {
+        id: 'streak-7',
+        shape: 'circle' as const,
+        tone: 'sage' as const,
+        title: t('7 Ngày', '7 Days'),
+        subtitle: 'STREAK',
+        dateLabel: streak >= 7 ? todayStr.slice(5) : `${streak}/7d`,
+        unlocked: streak >= 7
+      },
+      {
+        id: 'streak-14',
+        shape: 'square' as const,
+        tone: 'butter' as const,
+        title: t('14 Ngày', '14 Days'),
+        subtitle: 'STREAK',
+        dateLabel: streak >= 14 ? todayStr.slice(5) : `${streak}/14d`,
+        unlocked: streak >= 14
+      },
+      {
+        id: 'streak-30',
+        shape: 'postage' as const,
+        tone: 'blush' as const,
+        title: t('30 Ngày', '30 Days'),
+        subtitle: 'STREAK',
+        dateLabel: streak >= 30 ? todayStr.slice(5) : `${streak}/30d`,
+        unlocked: streak >= 30
+      },
+      {
+        id: 'streak-60',
+        shape: 'hexagon' as const,
+        tone: 'coral' as const,
+        title: t('60 Ngày', '60 Days'),
+        subtitle: 'STREAK',
+        dateLabel: streak >= 60 ? todayStr.slice(5) : `${streak}/60d`,
+        unlocked: streak >= 60
+      },
+      {
+        id: 'boss-1',
+        shape: 'postage' as const,
+        tone: 'coral' as const,
+        title: 'BOSS #1',
+        subtitle: t('Hạ Ải', 'Slain'),
+        dateLabel: bossesCleared >= 1 ? 'CLEARED' : '0/1',
+        unlocked: bossesCleared >= 1
+      },
+      {
+        id: 'boss-3',
+        shape: 'hexagon' as const,
+        tone: 'blush' as const,
+        title: '3 BOSS',
+        subtitle: t('Thử Thách', 'Hunter'),
+        dateLabel: bossesCleared >= 3 ? 'MASTER' : `${bossesCleared}/3`,
+        unlocked: bossesCleared >= 3
+      },
+      {
+        id: 'stage-2',
+        shape: 'square' as const,
+        tone: 'sage' as const,
+        title: 'STAGE 2',
+        subtitle: 'B1 → 6.0',
+        dateLabel: levelGate.stage2Unlocked ? 'OPEN' : `${levelGate.stage2ProgressPct}%`,
+        unlocked: levelGate.stage2Unlocked
+      },
+      {
+        id: 'stage-3',
+        shape: 'circle' as const,
+        tone: 'butter' as const,
+        title: 'STAGE 3',
+        subtitle: '6.0 → 7.5',
+        dateLabel: levelGate.stage3Unlocked ? 'SUMMIT' : `${levelGate.stage3ProgressPct}%`,
+        unlocked: levelGate.stage3Unlocked
+      }
+    ];
+  }, [questNodes, streak, todayStr, levelGate.stage2Unlocked, levelGate.stage2ProgressPct, levelGate.stage3Unlocked, levelGate.stage3ProgressPct, t]);
 
   const stage2Collocations = useMemo(
     () => academicPhrases.filter((p) => p.requiredStage === 2),
@@ -1073,17 +1172,17 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Weekly Growth Garden (Khu vườn học tập theo tuần) + Cumulative Hours (500–800h) */}
+      {/* 12-Species Illustrated Botanical Garden + Cumulative Hours (500–800h) */}
       <section className="card p-5 space-y-4 border-sage-border">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              🌱 {t('Khu vườn học tập (Growth Garden)', 'Weekly Growth Garden')}
+              🌿 {t('Vườn Thực Vật Sưu Tập (12 loài cây)', 'Botanical Garden Collection (12 Species)')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
               {t(
-                'Mỗi tuần duy trì ≥4 ngày học (kể cả ca đêm K3) sẽ nở thành 1 cây hoa hoàn chỉnh trong vườn.',
-                'Every week with ≥4 active study days blooms a full plant in your study garden.'
+                `Đã trồng ${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} loài · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) sẽ mở thêm 1 loài cây mới.`,
+                `${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} species collected · Every week with ≥4 active days unlocks a new botanical plant.`
               )}
             </p>
           </div>
@@ -1092,25 +1191,47 @@ export const ProgressPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+        {/* 12 Unique Static Botanical Plant Species Grid */}
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+          {BOTANICAL_SPECIES.map((sp, idx) => {
+            const unlocked = idx < unlockedSpeciesCount;
+            return (
+              <div
+                key={sp.id}
+                className={`rounded-2xl p-2.5 text-center border flex flex-col items-center gap-1 ${
+                  unlocked
+                    ? 'bg-sage-soft/50 border-sage-border'
+                    : 'bg-subtle border-line opacity-75'
+                }`}
+              >
+                <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-12 h-12" />
+                <div className="text-[11px] font-display font-bold text-ink truncate w-full">
+                  {uiLang === 'en' ? sp.nameEn : sp.nameVi}
+                </div>
+                <div className="text-[10px] text-muted">
+                  {unlocked ? t(`Tuần ${idx + 1} ✓`, `Wk ${idx + 1} ✓`) : t(`Tuần ${idx + 1}`, `Wk ${idx + 1}`)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Last 6 Weeks Compact Consistency Strip */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
           {weeklyGarden.map((wk, idx) => (
             <div
               key={idx}
-              className={`rounded-2xl p-2.5 text-center border flex flex-col items-center gap-1 ${
+              className={`rounded-xl px-2 py-1.5 text-center border text-[10px] ${
                 wk.pct >= 100
-                  ? 'bg-sage-soft/55 border-sage-border'
+                  ? 'bg-sage-soft border-sage-border text-sage font-bold'
                   : wk.isCurrent
-                    ? 'bg-blush-soft/40 border-blush-border'
-                    : 'bg-subtle/75 border-line'
+                    ? 'bg-blush-soft border-blush-border text-blush font-bold'
+                    : 'bg-subtle border-line text-muted'
               }`}
             >
-              <SproutProgressArt
-                percent={wk.pct}
-                className={`w-12 h-12 ${effectiveMotionEnabled && wk.pct >= 100 ? 'animate-plant-sway' : ''}`}
-              />
-              <div className="text-[10px] font-display font-bold text-ink truncate w-full">{wk.label}</div>
-              <div className="text-[10px] text-muted">
-                {wk.activeDays}/7 {t('ngày', 'd')} · {Math.round((wk.totalMinutes / 60) * 10) / 10}h
+              <div className="truncate">{wk.label}</div>
+              <div>
+                {wk.activeDays}/7{t('n', 'd')} · {Math.round((wk.totalMinutes / 60) * 10) / 10}h
               </div>
             </div>
           ))}
@@ -1131,6 +1252,45 @@ export const ProgressPage: React.FC = () => {
               style={{ width: `${Math.max(cumulativeHours.totalHours > 0 ? 4 : 0, cumulativeHours.progressPct)}%` }}
             />
           </div>
+        </div>
+      </section>
+
+      {/* Study Passport Stamps (Hộ chiếu Con Dấu bưu điện vintage tĩnh) */}
+      <section className="card paper-letter-sheet p-5 space-y-4 border-blush-border">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink">
+              📮 {t('Hộ chiếu Con Dấu (Study Passport)', 'Study Passport Stamps')}
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              {t(
+                'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
+                'Earn static vintage postal stamps for 7 / 14 / 30 / 60-day streaks, Boss clears, and Stage unlocks.'
+              )}
+            </p>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-blush-soft border border-blush-border text-xs font-display font-bold text-blush">
+            {passportStamps.filter((s) => s.unlocked).length} / {passportStamps.length} {t('con dấu', 'stamps')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {passportStamps.map((st) => (
+            <div
+              key={st.id}
+              className={`rounded-2xl p-3 border flex flex-col items-center justify-center gap-1 ${
+                st.unlocked ? 'bg-surface border-line' : 'bg-subtle/70 border-dashed border-line'
+              }`}
+            >
+              <PassportStampArt
+                shape={st.shape}
+                tone={st.tone}
+                label={st.title}
+                sublabel={`${st.subtitle} · ${st.dateLabel}`}
+                earned={st.unlocked}
+              />
+            </div>
+          ))}
         </div>
       </section>
 

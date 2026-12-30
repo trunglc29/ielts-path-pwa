@@ -6,6 +6,19 @@ import { IDEA_TOPICS } from '../data/seedIntensive';
 import { useApp } from '../context/AppContext';
 import type { IdeaCard, IdeaTopic } from '../types/models';
 
+const TOPIC_TAB_TONES: Record<IdeaTopic, { active: string; badge: string }> = {
+  Work: { active: 'bg-sage-soft border-sage text-sage', badge: 'bg-sage-soft text-sage border-sage-border' },
+  Education: { active: 'bg-butter-soft border-butter text-butter-deep dark:text-butter', badge: 'bg-butter-soft text-butter-deep dark:text-butter border-butter-border' },
+  Technology: { active: 'bg-blush-soft border-blush text-blush', badge: 'bg-blush-soft text-blush border-blush-border' },
+  Environment: { active: 'bg-sage-soft border-sage text-sage', badge: 'bg-sage-soft text-sage border-sage-border' },
+  Health: { active: 'bg-coral-soft border-coral text-coral', badge: 'bg-coral-soft text-coral border-coral-border' },
+  Society: { active: 'bg-blush-soft border-blush text-blush', badge: 'bg-blush-soft text-blush border-blush-border' },
+  Economy: { active: 'bg-butter-soft border-butter text-butter-deep dark:text-butter', badge: 'bg-butter-soft text-butter-deep dark:text-butter border-butter-border' },
+  Media: { active: 'bg-coral-soft border-coral text-coral', badge: 'bg-coral-soft text-coral border-coral-border' },
+  Transport: { active: 'bg-sage-soft border-sage text-sage', badge: 'bg-sage-soft text-sage border-sage-border' },
+  Culture: { active: 'bg-blush-soft border-blush text-blush', badge: 'bg-blush-soft text-blush border-blush-border' }
+};
+
 export const IdeaBankPanel: React.FC = () => {
   const { settings, t, levelGate, showToast } = useApp();
 
@@ -83,13 +96,14 @@ export const IdeaBankPanel: React.FC = () => {
           </button>
           {IDEA_TOPICS.map((tp) => {
             const count = cards.filter((c) => c.topic === tp).length;
+            const tone = TOPIC_TAB_TONES[tp];
             return (
               <button
                 key={tp}
                 type="button"
                 onClick={() => setTopicFilter(tp)}
-                className={`px-3 py-1 rounded-full text-xs font-display font-bold border ${
-                  topicFilter === tp ? 'bg-blush-soft border-blush text-blush' : 'bg-subtle border-line text-muted hover:text-ink'
+                className={`px-3 py-1 rounded-t-xl rounded-b-md text-xs font-display font-bold border ${
+                  topicFilter === tp ? tone.active : 'bg-subtle border-line text-muted hover:text-ink'
                 }`}
               >
                 {tp} {count > 0 ? `(${count})` : ''}
@@ -99,8 +113,8 @@ export const IdeaBankPanel: React.FC = () => {
         </div>
       </section>
 
-      {/* Quick 4-Box Idea Capture Form */}
-      <form onSubmit={handleAdd} className="card p-5 space-y-3">
+      {/* Quick 4-Box Idea Capture Form — Research Stationery Sheet */}
+      <form onSubmit={handleAdd} className="card paper-letter-sheet p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select
             className="input-field"
@@ -172,12 +186,14 @@ export const IdeaBankPanel: React.FC = () => {
         </div>
       </form>
 
-      {/* Idea Cards Grid */}
+      {/* Idea Cards Grid — Color-coded Library Catalog Index Cards */}
       <div className="space-y-3">
-        {filtered.map((card) => (
-          <article key={card.id} className="card p-4 sm:p-5 space-y-2.5">
+        {filtered.map((card) => {
+          const tone = TOPIC_TAB_TONES[card.topic] ?? TOPIC_TAB_TONES.Work;
+          return (
+          <article key={card.id} className="card paper-letter-sheet p-4 sm:p-5 space-y-2.5 border-l-4">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border">
+              <span className={`text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full border ${tone.badge}`}>
                 {card.topic}
               </span>
               <button
@@ -212,7 +228,8 @@ export const IdeaBankPanel: React.FC = () => {
               ))}
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -91,7 +91,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[3px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4">
       <div className="card w-full max-w-lg p-5 sm:p-6 space-y-4 shadow-cozy-float border-blush-border">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -193,7 +193,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {t('Lật xem cách sửa đúng', 'Flip for correct form')}
               </button>
             ) : (
-              <div className="space-y-2.5 animate-cozy-pop">
+              <div className="space-y-2.5">
                 {feedback !== 'idle' && (
                   <div
                     className={`rounded-2xl px-3.5 py-2 text-xs font-semibold border ${

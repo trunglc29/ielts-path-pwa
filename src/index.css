@@ -2,87 +2,215 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ============================================================================
+   ILLUSTRATED BOTANICAL STATIONERY — 100% STATIC, ZERO BLUR, 6 CURATED THEMES
+   All text contrast >= 4.5:1 (primary ink >= 10:1). Zero continuous animations.
+   ============================================================================ */
+
+/* 1. Sương Mai Rừng Thông (Morning Pine — Light Default) */
 :root,
-html[data-atmosphere='morning'] {
-  --bg: 251 248 241; /* #FBF8F1 morning sun cream */
-  --bg-gradient: linear-gradient(155deg, #FBF8F1 0%, #F4F7EF 52%, #EEF5EE 100%);
-  --surface: 255 253 249; /* #FFFDF9 crisp sunlit paper */
-  --surface-subtle: 245 242 234; /* #F5F2EA soft inset */
-  --border: 233 228 219; /* #E9E4DB warm botanical hairline */
-  --ink: 40 48 43; /* #28302B (>= 11:1 contrast) */
-  --ink-muted: 92 106 97; /* #5C6A61 (>= 5.2:1 contrast) */
+html[data-botanical='morning-pine'] {
+  --bg: 252 249 242; /* #FCF9F2 warm pine cream */
+  --surface: 255 253 249; /* #FFFDF9 crisp paper */
+  --surface-subtle: 245 241 232; /* #F5F1E8 */
+  --border: 234 227 213; /* #EAE3D5 light wood hairline */
+  --ink: 40 48 43; /* #28302B */
+  --ink-muted: 91 104 96; /* #5B6860 */
 
   --sage: 78 126 99; /* #4E7E63 */
-  --sage-deep: 60 102 78; /* #3C664E */
-  --sage-soft: 233 243 236; /* #E9F3EC */
-  --sage-border: 196 220 205; /* #C4DCCD */
+  --sage-deep: 58 98 76;
+  --sage-soft: 234 243 236;
+  --sage-border: 196 220 205;
 
-  --blush: 206 129 147; /* #CE8193 */
-  --blush-deep: 179 102 121;
+  --blush: 200 124 142; /* #C87C8E */
+  --blush-deep: 170 98 116;
+  --blush-soft: 252 240 243;
+  --blush-border: 236 205 213;
+
+  --coral: 198 104 104; /* #C66868 */
+  --coral-deep: 168 80 80;
+  --coral-soft: 253 239 239;
+  --coral-border: 237 202 202;
+
+  --butter: 217 167 90; /* #D9A75A warm morning gold */
+  --butter-deep: 168 121 50;
+  --butter-soft: 253 246 232;
+  --butter-border: 238 220 185;
+
+  --dot-color: rgba(78, 126, 99, 0.065);
+  --rule-color: rgba(78, 126, 99, 0.11);
+  --shadow-cozy: 0 3px 12px -4px rgba(48, 60, 52, 0.08), 0 1px 3px rgba(48, 60, 52, 0.04);
+  --shadow-float: 0 8px 22px -6px rgba(40, 48, 43, 0.14), 0 2px 6px rgba(40, 48, 43, 0.06);
+}
+
+/* 2. Nắng Chiều Đồi Cỏ (Golden Meadow — Warm Light for K2) */
+html[data-botanical='golden-meadow'] {
+  --bg: 253 247 238; /* #FDF7EE warm honey paper */
+  --surface: 255 253 249;
+  --surface-subtle: 248 238 226;
+  --border: 237 222 205;
+  --ink: 48 42 36; /* #302A24 */
+  --ink-muted: 106 94 84; /* #6A5E54 */
+
+  --sage: 106 130 88; /* #6A8258 olive meadow */
+  --sage-deep: 82 103 67;
+  --sage-soft: 237 242 232;
+  --sage-border: 204 218 193;
+
+  --blush: 201 122 87; /* #C97A57 warm terracotta */
+  --blush-deep: 168 95 64;
+  --blush-soft: 252 241 235;
+  --blush-border: 238 207 192;
+
+  --coral: 204 108 100; /* #CC6C64 soft peach coral */
+  --coral-deep: 170 84 78;
+  --coral-soft: 253 240 238;
+  --coral-border: 238 204 200;
+
+  --butter: 214 156 84; /* #D69C54 */
+  --butter-deep: 166 114 48;
+  --butter-soft: 253 245 231;
+  --butter-border: 239 218 182;
+
+  --dot-color: rgba(201, 122, 87, 0.075);
+  --rule-color: rgba(201, 122, 87, 0.12);
+}
+
+/* 3. Vườn Anh Đào Giấy Washi (Sakura Stationery — Soft Light for OFF) */
+html[data-botanical='sakura-washi'] {
+  --bg: 253 248 250; /* #FDF8FA ivory washi */
+  --surface: 255 254 254;
+  --surface-subtle: 249 240 244;
+  --border: 239 224 230;
+  --ink: 74 56 64; /* #4A3840 deep plum ink */
+  --ink-muted: 120 100 109; /* #78646D */
+
+  --sage: 92 141 115; /* #5C8D73 young spring leaf */
+  --sage-deep: 69 112 90;
+  --sage-soft: 234 244 239;
+  --sage-border: 197 221 209;
+
+  --blush: 200 122 142; /* #C87A8E sakura petal */
+  --blush-deep: 168 95 114;
   --blush-soft: 253 240 244;
-  --blush-border: 238 206 215;
+  --blush-border: 238 204 214;
 
-  --coral: 206 110 110; /* #CE6E6E */
-  --coral-deep: 178 86 86;
-  --coral-soft: 254 240 240;
-  --coral-border: 239 205 205;
+  --coral: 198 102 114;
+  --coral-deep: 166 78 90;
+  --coral-soft: 253 239 241;
+  --coral-border: 237 201 207;
 
-  --butter: 212 163 89; /* #D4A359 */
-  --butter-deep: 174 126 55;
-  --butter-soft: 253 246 231;
-  --butter-border: 239 222 187;
+  --butter: 212 162 102;
+  --butter-deep: 165 119 64;
+  --butter-soft: 253 246 236;
+  --butter-border: 238 219 194;
 
-  --dot-color: rgba(78, 126, 99, 0.055);
-  --shadow-cozy: 0 6px 20px -10px rgba(78, 126, 99, 0.12), 0 2px 6px -2px rgba(78, 126, 99, 0.05);
-  --shadow-float: 0 12px 28px -8px rgba(42, 50, 45, 0.14), 0 2px 8px -2px rgba(78, 126, 99, 0.08);
+  --dot-color: rgba(200, 122, 142, 0.08);
+  --rule-color: rgba(200, 122, 142, 0.12);
 }
 
-/* Golden Hour (Warm honey - soft peach - stationery cream for K2 / afternoon) */
-html[data-atmosphere='golden'] {
-  --bg: 253 246 238; /* #FDF6EE warm honey paper */
-  --bg-gradient: linear-gradient(155deg, #FDF6EE 0%, #FBF0E9 55%, #F9ECE8 100%);
-  --surface: 255 253 249; /* #FFFDF9 */
-  --surface-subtle: 249 239 230; /* #F9EFE6 */
-  --border: 238 224 212; /* #EEE0D4 */
-  --ink: 44 43 40; /* #2C2B28 (>= 11:1 contrast) */
-  --ink-muted: 102 98 92; /* #66625C (>= 5.2:1 contrast) */
-  --dot-color: rgba(212, 163, 89, 0.07);
+/* 4. Hồ Thu Tĩnh Lặng (Autumn Lake — Calm Light) */
+html[data-botanical='autumn-lake'] {
+  --bg: 246 247 245; /* #F6F7F5 pale sand mist */
+  --surface: 254 254 253;
+  --surface-subtle: 236 240 241;
+  --border: 219 226 229;
+  --ink: 38 48 54; /* #263036 */
+  --ink-muted: 90 105 114; /* #5A6972 */
+
+  --sage: 74 116 138; /* #4A748A calm slate lake */
+  --sage-deep: 54 90 110;
+  --sage-soft: 232 240 244;
+  --sage-border: 194 212 222;
+
+  --blush: 201 138 75; /* #C98A4B autumn amber */
+  --blush-deep: 164 108 52;
+  --blush-soft: 252 244 235;
+  --blush-border: 237 214 188;
+
+  --coral: 184 102 94; /* #B8665E maple leaf */
+  --coral-deep: 150 78 72;
+  --coral-soft: 251 239 238;
+  --coral-border: 233 201 198;
+
+  --butter: 201 148 82;
+  --butter-deep: 158 110 52;
+  --butter-soft: 252 246 234;
+  --butter-border: 236 218 186;
+
+  --dot-color: rgba(74, 116, 138, 0.075);
+  --rule-color: rgba(74, 116, 138, 0.12);
 }
 
-/* Starry Forest (Low-blue-light calm nocturnal forest for Dark Mode / K3 Night Shift) */
+/* 5. Rừng Đêm Lửa Trại (Starry Campfire — Dark Default for K3) */
 .dark,
-html[data-atmosphere='night'] {
-  --bg: 17 24 21; /* #111815 deep starry forest */
-  --bg-gradient: linear-gradient(160deg, #111815 0%, #141E19 52%, #18231E 100%);
-  --surface: 29 38 33; /* #1D2621 solid calm night sheet */
-  --surface-subtle: 36 47 41; /* #242F29 */
-  --border: 48 61 54; /* #303D36 */
-  --ink: 234 240 236; /* #EAF0EC (>= 12:1 contrast) */
-  --ink-muted: 162 178 168; /* #A2B2A8 (>= 5.6:1 contrast) */
+html[data-botanical='starry-campfire'] {
+  --bg: 19 26 22; /* #131A16 deep pine night */
+  --surface: 28 37 32; /* #1C2520 */
+  --surface-subtle: 35 46 40; /* #232E28 */
+  --border: 48 62 54; /* #303E36 */
+  --ink: 236 238 230; /* #ECEEE6 warm cream ink */
+  --ink-muted: 162 176 167; /* #A2B0A7 */
 
-  --sage: 130 181 151; /* #82B597 */
-  --sage-deep: 98 148 119;
-  --sage-soft: 28 45 36;
-  --sage-border: 48 75 60;
+  --sage: 118 168 140; /* #76A88C soft moss */
+  --sage-deep: 88 135 109;
+  --sage-soft: 27 44 35;
+  --sage-border: 48 76 61;
 
-  --blush: 224 156 174; /* #E09CAE */
-  --blush-deep: 194 125 144;
-  --blush-soft: 47 32 39;
-  --blush-border: 77 51 61;
+  --blush: 224 159 103; /* #E09F67 warm campfire glow */
+  --blush-deep: 186 124 72;
+  --blush-soft: 46 35 26;
+  --blush-border: 79 60 44;
 
-  --coral: 225 140 140; /* #E18C8C */
-  --coral-deep: 194 109 109;
-  --coral-soft: 48 32 32;
+  --coral: 222 138 134; /* #DE8A86 */
+  --coral-deep: 186 104 100;
+  --coral-soft: 48 31 31;
   --coral-border: 80 51 51;
 
-  --butter: 230 190 126; /* #E6BE7E */
-  --butter-deep: 194 152 89;
-  --butter-soft: 46 38 26;
-  --butter-border: 78 65 44;
+  --butter: 228 188 122;
+  --butter-deep: 186 146 84;
+  --butter-soft: 46 39 26;
+  --butter-border: 78 66 44;
 
-  --dot-color: rgba(162, 186, 171, 0.045);
-  --shadow-cozy: 0 6px 20px -10px rgba(0, 0, 0, 0.38), 0 2px 6px -2px rgba(0, 0, 0, 0.24);
-  --shadow-float: 0 14px 30px -8px rgba(0, 0, 0, 0.52), 0 2px 8px -2px rgba(0, 0, 0, 0.3);
+  --dot-color: rgba(162, 186, 171, 0.055);
+  --rule-color: rgba(162, 186, 171, 0.09);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.58), 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
+/* 6. Mực Đêm Tối Giản (Midnight Ink — Deep OLED Battery Saver Dark) */
+html[data-botanical='midnight-ink'] {
+  --bg: 15 19 22; /* #0F1316 deep OLED charcoal */
+  --surface: 23 29 34; /* #171D22 */
+  --surface-subtle: 30 38 44; /* #1E262C */
+  --border: 44 54 63; /* #2C363F */
+  --ink: 232 238 242; /* #E8EEF2 */
+  --ink-muted: 152 167 178; /* #98A7B2 */
+
+  --sage: 99 166 159; /* #63A69F deep teal */
+  --sage-deep: 72 132 126;
+  --sage-soft: 22 40 41;
+  --sage-border: 40 72 72;
+
+  --blush: 212 180 106; /* #D4B46A sand gold */
+  --blush-deep: 174 144 76;
+  --blush-soft: 42 37 25;
+  --blush-border: 74 64 42;
+
+  --coral: 218 134 138;
+  --coral-deep: 182 100 104;
+  --coral-soft: 44 29 32;
+  --coral-border: 76 49 54;
+
+  --butter: 212 180 106;
+  --butter-deep: 174 144 76;
+  --butter-soft: 42 37 25;
+  --butter-border: 74 64 42;
+
+  --dot-color: rgba(152, 178, 190, 0.05);
+  --rule-color: rgba(152, 178, 190, 0.09);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 html {
@@ -96,17 +224,10 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: rgb(var(--bg));
-  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px), var(--bg-gradient);
-  background-size: 20px 20px, 100% 100%;
-  background-attachment: scroll;
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
   color: rgb(var(--ink));
   overflow-x: hidden;
-}
-
-/* Auto-Zen Study Lock: calm flat paper backdrop during active study sessions */
-html.study-lock body {
-  background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
-  background-size: 20px 20px;
 }
 
 h1,
@@ -136,219 +257,77 @@ h3,
   border-radius: 999px;
 }
 
-/* 3D Flashcard Flip */
+/* Instant Zero-GPU Flashcard Swap (100% Static — no 3D GPU layer) */
 .flip-scene {
-  perspective: 1100px;
+  position: relative;
 }
 
 .flip-card-inner {
   position: relative;
   width: 100%;
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform-style: preserve-3d;
 }
 
-.flip-card-inner.is-flipped {
-  transform: rotateY(180deg);
-}
-
-.flip-face {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.flip-face-back {
-  transform: rotateY(180deg);
-}
-
-/* ============ ECO / BATTERY-SAVER MODE (Motion OFF) ============ */
-/* Removes 100% of animations, disables GPU-heavy backdrop-filter blur, uses crisp solid paper surfaces & instant card flip */
-html.eco-mode *,
-html.eco-mode *::before,
-html.eco-mode *::after {
-  animation: none !important;
-  transition-duration: 0.01ms !important;
-}
-
-html.eco-mode .backdrop-blur-md,
-html.eco-mode .backdrop-blur-sm,
-html.eco-mode .backdrop-blur-xs {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-html.eco-mode .eco-solid-nav {
-  background-color: #FFFDF9 !important;
-}
-
-html.eco-mode.dark .eco-solid-nav,
-html.eco-mode[data-atmosphere='night'] .eco-solid-nav {
-  background-color: #1D2621 !important;
-}
-
-html.eco-mode .flip-scene {
-  perspective: none;
-}
-
-html.eco-mode .flip-card-inner {
-  transform-style: flat;
-  transition: none;
-}
-
-html.eco-mode .flip-card-inner.is-flipped {
-  transform: none;
-}
-
-html.eco-mode .flip-card-inner:not(.is-flipped) .flip-face-back {
+.flip-card-inner:not(.is-flipped) .flip-face-back {
   display: none;
 }
 
-html.eco-mode .flip-card-inner.is-flipped .flip-face-front {
+.flip-card-inner.is-flipped .flip-face-front {
   display: none;
 }
 
-html.eco-mode .flip-card-inner.is-flipped .flip-face-back {
+.flip-card-inner.is-flipped .flip-face-back {
   position: relative !important;
   inset: auto !important;
-  transform: none !important;
 }
 
-/* ============ LIVING BOTANICAL MOTION KEYFRAMES (Pure GPU-cheap transform/opacity) ============ */
-@keyframes komorebiPulse {
-  0%,
-  100% {
-    opacity: 0.1;
-    transform: translate3d(0, 0, 0) rotate(-26deg);
-  }
-  50% {
-    opacity: 0.15;
-    transform: translate3d(-10px, 6px, 0) rotate(-25deg);
-  }
+/* ============ DISTINCT STATIC STATIONERY ROOM SURFACES ============ */
+
+/* 1. SRS Index Card: subtle ruled lines + top header margin line */
+.paper-index-card {
+  background-color: rgb(var(--surface));
+  background-image:
+    linear-gradient(180deg, transparent 42px, rgb(var(--blush) / 0.28) 42px, rgb(var(--blush) / 0.28) 43.5px, transparent 43.5px),
+    repeating-linear-gradient(180deg, transparent 0px, transparent 27px, var(--rule-color) 27px, var(--rule-color) 28px);
 }
 
-@keyframes dustFloat {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    opacity: 0.65;
-    transform: translate3d(10px, -16px, 0);
-  }
+/* 2. Grammar Dot-Grid Page + Pastel Sticky Note */
+.paper-dot-sheet {
+  background-color: rgb(var(--surface));
+  background-image: radial-gradient(var(--dot-color) 1.3px, transparent 1.3px);
+  background-size: 16px 16px;
 }
 
-@keyframes fireflyDrift {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translate3d(0, 0, 0) scale(0.9);
-  }
-  50% {
-    opacity: 0.6;
-    transform: translate3d(-12px, -18px, 0) scale(1.15);
-  }
+.sticky-note {
+  background-color: rgb(var(--butter-soft));
+  border: 1px solid rgb(var(--butter-border));
+  border-left: 4px solid rgb(var(--butter));
+  border-radius: 1rem;
 }
 
-@keyframes starTwinkle {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.1);
-  }
+/* 3. Dictation / IPA Minimalist Cassette Deck Shell */
+.paper-cassette {
+  background-color: rgb(var(--surface));
+  border: 1.5px solid rgb(var(--border));
+  box-shadow: inset 0 2px 0 rgb(var(--surface-subtle)), var(--shadow-cozy);
 }
 
-@keyframes gentlePlantSway {
-  0%,
-  100% {
-    transform: rotate(-1.6deg);
-  }
-  50% {
-    transform: rotate(1.6deg);
-  }
+/* 4. Writing & Idea Bank Airy Letter Stationery */
+.paper-letter-sheet {
+  background-color: rgb(var(--surface));
+  border-top: 4px solid rgb(var(--sage) / 0.55);
 }
 
-@keyframes campfireHalo {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.96);
-  }
-  50% {
-    opacity: 0.62;
-    transform: scale(1.06);
-  }
-}
-
-.animate-komorebi {
-  animation: komorebiPulse 12s ease-in-out infinite;
-}
-
-.animate-dust {
-  animation: dustFloat 13s ease-in-out infinite;
-}
-
-.animate-firefly {
-  animation: fireflyDrift 10s ease-in-out infinite;
-}
-
-.animate-star {
-  animation: starTwinkle 7.5s ease-in-out infinite;
-}
-
-.animate-plant-sway {
-  transform-origin: bottom center;
-  animation: gentlePlantSway 10s ease-in-out infinite;
-}
-
-.animate-campfire-halo {
-  animation: campfireHalo 5.5s ease-in-out infinite;
-}
-
-/* Subtle tactile checkbox pop & pastel confetti spark (< 600ms) */
-@keyframes cozyPop {
-  0% {
-    transform: scale(0.86);
-  }
-  55% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes sparkBurst {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1);
-  }
-}
-
-.animate-cozy-pop {
-  animation: cozyPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.spark-dot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  pointer-events: none;
-  animation: sparkBurst 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* 5. Active Error Log B5 Loose-Leaf Binder Sheet (left margin line + subtle holes) */
+.paper-binder-sheet {
+  position: relative;
+  background-color: rgb(var(--surface));
+  background-image: linear-gradient(
+    90deg,
+    transparent 30px,
+    rgb(var(--coral) / 0.22) 30px,
+    rgb(var(--coral) / 0.22) 31.5px,
+    transparent 31.5px
+  );
 }
 
 @layer components {
@@ -357,23 +336,23 @@ html.eco-mode .flip-card-inner.is-flipped .flip-face-back {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-sage text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-sage-deep transition-all hover:opacity-95 active:translate-y-[1px] active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-sage text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-sage-deep active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
   }
 
   .btn-blush {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-blush text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-blush-deep transition-all hover:opacity-95 active:translate-y-[1px] active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-blush text-white font-display font-bold px-4 py-2.5 text-sm border-b-2 border-blush-deep active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-surface border border-line border-b-2 text-ink font-display font-bold px-3.5 py-2 text-sm hover:bg-subtle active:translate-y-[1px] active:scale-[0.98] transition-all disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-surface border border-line border-b-2 text-ink font-display font-bold px-3.5 py-2 text-sm hover:bg-subtle active:scale-[0.98] disabled:opacity-45;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-xl text-muted hover:text-ink hover:bg-subtle px-2.5 py-1.5 text-sm font-medium transition-colors;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl text-muted hover:text-ink hover:bg-subtle px-2.5 py-1.5 text-sm font-medium;
   }
 
   .input-field {
-    @apply w-full rounded-2xl bg-surface border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/15 transition-all;
+    @apply w-full rounded-2xl bg-surface border border-line px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-sage focus:ring-2 focus:ring-sage/15;
   }
 
   .progress-track {
@@ -381,27 +360,17 @@ html.eco-mode .flip-card-inner.is-flipped .flip-face-back {
   }
 
   .progress-fill-sage {
-    @apply h-full rounded-full transition-all duration-300;
-    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(111 163 133) 100%);
+    @apply h-full rounded-full;
+    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--sage) / 0.78) 100%);
   }
 
   .progress-fill-blush {
-    @apply h-full rounded-full transition-all duration-300;
-    background: linear-gradient(90deg, rgb(var(--blush)) 0%, rgb(225 162 178) 100%);
+    @apply h-full rounded-full;
+    background: linear-gradient(90deg, rgb(var(--blush)) 0%, rgb(var(--blush) / 0.78) 100%);
   }
 
   .progress-fill-butter {
-    @apply h-full rounded-full transition-all duration-300;
-    background: linear-gradient(90deg, rgb(var(--butter)) 0%, rgb(232 192 126) 100%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-  .flip-card-inner.is-flipped {
-    transition: none;
+    @apply h-full rounded-full;
+    background: linear-gradient(90deg, rgb(var(--butter)) 0%, rgb(var(--butter) / 0.78) 100%);
   }
 }

@@ -236,10 +236,15 @@ export const ErrorLogPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Entries List */}
+      {/* Entries List — B5 Loose-Leaf Binder Sheet */}
       <div className="space-y-2.5">
         {filteredItems.map((item) => (
-          <article key={item.id} className="card p-4 flex items-start justify-between gap-3">
+          <article key={item.id} className="card paper-binder-sheet relative pl-11 pr-4 py-4 flex items-start justify-between gap-3">
+            {/* Static B5 binder punch rings */}
+            <div className="absolute left-2.5 top-4 bottom-4 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+              <span className="w-2.5 h-2.5 rounded-full bg-paper border border-line" />
+              <span className="w-2.5 h-2.5 rounded-full bg-paper border border-line" />
+            </div>
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="px-2 py-0.5 rounded-full bg-coral-soft text-coral border border-coral-border font-medium">

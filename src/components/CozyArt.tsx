@@ -114,33 +114,9 @@ export const ShiftBadgeIcon: React.FC<{ shift: ShiftCode; className?: string }> 
 };
 
 /**
- * Tiny CSS-only pastel spark burst (< 600ms) fired only when finishing the full daily session.
+ * Static celebratory badge hook (100% static — zero confetti/spark animations for battery & focus).
  */
-export const CelebrationSparks: React.FC<{ active: boolean }> = ({ active }) => {
-  if (!active) return null;
-  const dots = [
-    { tx: '-42px', ty: '-34px', color: 'bg-sage' },
-    { tx: '44px', ty: '-32px', color: 'bg-blush' },
-    { tx: '-50px', ty: '8px', color: 'bg-butter' },
-    { tx: '50px', ty: '10px', color: 'bg-sage' },
-    { tx: '-18px', ty: '-48px', color: 'bg-blush' },
-    { tx: '20px', ty: '-46px', color: 'bg-butter' },
-    { tx: '-26px', ty: '36px', color: 'bg-coral' },
-    { tx: '28px', ty: '34px', color: 'bg-blush' }
-  ];
-
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {dots.map((d, idx) => (
-        <span
-          key={idx}
-          className={`spark-dot ${d.color}`}
-          style={{ '--tx': d.tx, '--ty': d.ty } as React.CSSProperties}
-        />
-      ))}
-    </div>
-  );
-};
+export const CelebrationSparks: React.FC<{ active: boolean }> = () => null;
 
 /**
  * Evolving Cute Scholar Sprout Avatar SVG (4 tiers by Active Level)
@@ -211,7 +187,7 @@ export const ScholarAvatarArt: React.FC<{
         </>
       )}
 
-      {/* Tier 1 (Lv 1–20): Sproutling — tiny dual leaves */}
+      {/* Tier 1 (Lv 1–20): Sproutling — tiny straw sproutling leaves */}
       {tier === 1 && (
         <g transform={isDroopy ? 'rotate(12 36 27)' : undefined}>
           <path d="M36 27 V20" className="stroke-sage" strokeWidth="2.5" strokeLinecap="round" />
@@ -220,30 +196,37 @@ export const ScholarAvatarArt: React.FC<{
         </g>
       )}
 
-      {/* Tier 2 (Lv 21–60): Wayfarer — cute leaf explorer beret + blossom */}
+      {/* Tier 2 (Lv 21–60): Wayfarer — cute straw hat + cozy scarf */}
       {tier === 2 && (
-        <g transform={isDroopy ? 'rotate(9 36 26)' : undefined}>
-          <path d="M21 31 C24 21 48 21 51 31 Z" className="fill-sage" />
-          <path d="M19 31 Q36 27 53 31" className="stroke-sage-deep" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="45" cy="23" r="3.2" className="fill-blush" />
-          <circle cx="45" cy="23" r="1.4" className="fill-butter" />
+        <g>
+          <path d="M22 30 C25 20 47 20 50 30 Z" className="fill-butter" />
+          <path d="M16 30 Q36 26 56 30" className="stroke-butter-deep" strokeWidth="2.5" strokeLinecap="round" />
+          <rect x="24" y="26" width="24" height="3" rx="1.5" className="fill-blush" />
+          {/* Cozy scarf */}
+          <path d="M24 55 Q36 60 48 55" className="stroke-blush" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M43 56 L47 64" className="stroke-blush" strokeWidth="3.5" strokeLinecap="round" />
         </g>
       )}
 
-      {/* Tier 3 (Lv 61–120): Knight — sage laurel crest + tiny shield */}
+      {/* Tier 3 (Lv 61–120): Knight — sage laurel crest + warm lantern */}
       {tier === 3 && (
         <g>
           <path d="M22 30 C24 19 48 19 50 30" className="fill-sage-soft stroke-sage" strokeWidth="2.2" />
           <path d="M36 14 L40 22 H32 Z" className="fill-blush" />
-          <path d="M51 43 L59 45 V51 C59 55 55 58 51 59 C47 58 43 55 43 51 V45 Z" className="fill-butter-soft stroke-butter" strokeWidth="1.8" />
+          {/* Mini hanging warm lantern */}
+          <rect x="52" y="42" width="9" height="12" rx="3" className="fill-butter-soft stroke-butter-deep" strokeWidth="1.6" />
+          <circle cx="56.5" cy="48" r="2.2" className="fill-butter" />
         </g>
       )}
 
-      {/* Tier 4 (Lv 121+): Grandmaster — butter-gold crown + blooming lotus */}
+      {/* Tier 4 (Lv 121+): Grandmaster — butter-gold crown + open miniature spellbook */}
       {tier === 4 && (
         <g>
           <path d="M24 27 L27 16 L33 22 L36 13 L39 22 L45 16 L48 27 Z" className="fill-butter stroke-butter-deep" strokeWidth="1.6" strokeLinejoin="round" />
           <circle cx="36" cy="21" r="2.2" className="fill-blush" />
+          {/* Open miniature spellbook */}
+          <path d="M47 49 L55 47 V58 L47 60 Z" className="fill-surface stroke-sage" strokeWidth="1.5" />
+          <path d="M63 49 L55 47 V58 L63 60 Z" className="fill-surface stroke-sage" strokeWidth="1.5" />
         </g>
       )}
     </svg>

@@ -478,9 +478,9 @@ export const GrammarPage: React.FC = () => {
         ))}
       </section>
 
-      {/* Active Unit Studio */}
+      {/* Active Unit Studio — Dot-Grid Notebook Sheet */}
       {activeUnit && (
-        <section className="card p-5 space-y-5">
+        <section className="card paper-dot-sheet p-5 space-y-5">
           <FourStepCycleBar
             stepDo={hasAnsweredAny || checked}
             stepReview={checked && (redrillIds.length === 0 || redrillPassed)}
@@ -520,7 +520,10 @@ export const GrammarPage: React.FC = () => {
             <h2 className="text-lg sm:text-xl font-extrabold text-ink">{activeUnit.title}</h2>
             {showViExplain && <p className="text-sm text-muted leading-relaxed">{activeUnit.summaryVi}</p>}
 
-            <div className="rounded-2xl bg-subtle border border-line p-3.5 space-y-1.5">
+            <div className="sticky-note p-3.5 space-y-1.5">
+              <div className="text-[10px] font-display font-extrabold uppercase tracking-wider text-butter-deep dark:text-butter">
+                {t('Ghi chú công thức · Sticky Note', 'Formula Sticky Note')}
+              </div>
               {activeUnit.formulas.map((f) => (
                 <p key={f} className="font-mono text-xs sm:text-[13px] text-ink">
                   {f}
@@ -537,7 +540,7 @@ export const GrammarPage: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-                <div className="rounded-2xl bg-coral-soft border border-coral-border px-3.5 py-2.5 text-xs text-coral">
+                <div className="rounded-2xl bg-coral-soft border border-coral-border border-l-4 border-l-coral px-3.5 py-2.5 text-xs text-coral">
                   <strong>{t('Lỗi hay gặp:', 'Common mistake:')}</strong> {activeUnit.commonMistakeVi}
                 </div>
               </div>
@@ -685,7 +688,7 @@ export const GrammarPage: React.FC = () => {
 
           {/* MANDATORY ERROR RE-DRILL LOOP */}
           {redrillExercises.length > 0 && !redrillPassed && (
-            <div className="rounded-3xl bg-coral-soft/65 border-2 border-coral-border p-4 sm:p-5 space-y-3.5 animate-cozy-pop">
+            <div className="rounded-3xl bg-coral-soft/65 border-2 border-coral-border p-4 sm:p-5 space-y-3.5">
               <div>
                 <span className="inline-block text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-coral text-white mb-1">
                   {t('Error Re-drill · Bắt buộc đúng 100%', 'Error Re-drill · 100% accuracy required')}

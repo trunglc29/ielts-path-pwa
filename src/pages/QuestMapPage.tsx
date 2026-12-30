@@ -23,6 +23,7 @@ import { QUEST_CHAPTERS, QUEST_NODES } from '../data/seedQuestMap';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
 import { ScholarAvatarArt } from '../components/CozyArt';
 import { ClearedBloomBadge, QuestMapScenery, RustyWitheredBadge } from '../components/QuestMapScenery';
+import { BambooRoofPortalArt } from '../components/BotanicalIllustrations';
 import type { QuestNodeDefinition, QuestNodeKind, StageId } from '../types/models';
 
 const KIND_ICON: Record<QuestNodeKind, React.FC<{ className?: string }>> = {
@@ -52,7 +53,7 @@ export const QuestMapPage: React.FC = () => {
     activeQuestDef,
     memoryShield,
     weeklyLevelDelta,
-    resolvedAtmosphere,
+    isDarkTheme,
     setZenMode,
     setRecoveryOpen
   } = useApp();
@@ -215,9 +216,9 @@ export const QuestMapPage: React.FC = () => {
 
       {/* Main 2-Column PC / Single-Column 1-Hand Android Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,310px] gap-5 items-start">
-        {/* Winding Stepping-Stone Trail with Living Botanical Scenery */}
+        {/* Winding Stepping-Stone Trail with Layered Static Botanical Scenery */}
         <section className="card relative overflow-hidden p-5 sm:p-6 space-y-4">
-          <QuestMapScenery chapter={selectedChapter} atmosphere={resolvedAtmosphere} />
+          <QuestMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
 
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
             <div>
@@ -348,25 +349,32 @@ export const QuestMapPage: React.FC = () => {
             })}
           </div>
 
-          {/* Secret Portal at Bottom of Map: zh-hsk & 8.0 Stretch */}
-          <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs">
+          {/* Secret Portal at Bottom of Map: zh-hsk (Tiled Roof + Bamboo) & 8.0 Stretch */}
+          <div className="relative z-10 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <button
               type="button"
               onClick={() => navigate('/library')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-subtle border border-line text-muted hover:text-blush hover:border-blush-border"
+              className="inline-flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-subtle border border-line text-left text-muted hover:text-ink hover:border-sage-border transition-colors"
             >
-              <Lock className="w-3 h-3" />
-              {settings.zhUnlocked
-                ? t('Cổng Tiếng Trung (HSK 1→4) · Đã mở', 'Chinese Portal (HSK 1→4) · Open')
-                : t('Cổng bí mật: Tiếng Trung HSK 1→4 (Đang ẩn)', 'Secret Portal: Chinese HSK 1→4 (Hidden)')}
+              <BambooRoofPortalArt className="w-12 h-8 shrink-0" />
+              <span className="leading-tight">
+                <span className="block text-[11px] font-display font-extrabold text-ink">
+                  {settings.zhUnlocked
+                    ? t('Cổng Tiếng Trung (HSK 1→4) · Đã mở', 'Chinese Portal (HSK 1→4) · Open')
+                    : t('Cổng bí mật · Tiếng Trung HSK 1→4', 'Secret Portal · Chinese HSK 1→4')}
+                </span>
+                <span className="block text-[10px] text-muted">
+                  {settings.zhUnlocked ? t('Chuyển track trong Kho nội dung', 'Switch track in Library') : t('Mái ngói & trúc xanh · Đang khóa ẩn', 'Tiled roof & bamboo · Locked')}
+                </span>
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => (levelGate.stretch8Unlocked ? navigate('/progress') : setLockedTarget('stretch8'))}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blush-soft/55 border border-blush-border text-blush font-display font-bold"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-blush-soft border border-blush-border text-blush font-display font-bold"
             >
-              <Sparkles className="w-3 h-3" />
+              <Sparkles className="w-3.5 h-3.5" />
               8.0 Stretch {levelGate.stretch8Unlocked ? '✓' : '(≥7.0)'}
             </button>
           </div>

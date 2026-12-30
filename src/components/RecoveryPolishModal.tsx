@@ -127,7 +127,7 @@ export const RecoveryPolishModal: React.FC<RecoveryPolishModalProps> = ({ onClos
   const finalPct = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4">
       <div className="card w-full max-w-lg p-5 sm:p-6 space-y-4 border-coral-border shadow-cozy-float max-h-[90dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-2">
           <div>

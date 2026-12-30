@@ -51,7 +51,7 @@ export const LockedGateModal: React.FC<LockedGateModalProps> = ({ target, levelG
   const r3 = levelGate.stage3Requirements;
 
   return (
-    <div className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[3px] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4">
       <div className="card w-full max-w-md p-5 sm:p-6 space-y-4 border-blush-border shadow-cozy-float">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

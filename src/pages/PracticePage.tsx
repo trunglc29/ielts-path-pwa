@@ -40,6 +40,7 @@ import { FourStepCycleBar } from '../components/FourStepCycleBar';
 import { PronunciationLab } from '../components/PronunciationLab';
 import { ImmersionPanel } from '../components/ImmersionPanel';
 import { IdeaBankPanel } from '../components/IdeaBankPanel';
+import { CassetteWaveformArt } from '../components/BotanicalIllustrations';
 import { WRITING_PROMPTS } from '../data/seedPractice';
 import { BAND_DESCRIPTORS_FULL } from '../data/seedLevelGate';
 import { TASK1_TREND_REFERENCE } from '../data/seedIntensive';
@@ -717,40 +718,47 @@ const DictationStudio: React.FC = () => {
           )}
 
           {customAudioUrl ? (
-            <div className="rounded-2xl bg-subtle p-3 border border-line space-y-1.5">
-              <div className="text-xs font-semibold text-ink">{t('Audio người thật đã tải lên', 'Uploaded native audio')}</div>
+            <div className="paper-cassette rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs font-display font-bold text-ink">
+                <span>{t('Băng Cassette · Audio người thật', 'Cassette Deck · Uploaded Native Audio')}</span>
+                <span className="font-mono text-[10px] text-muted">HI-FI · STATIC</span>
+              </div>
+              <CassetteWaveformArt className="w-full h-6 opacity-85" />
               <audio controls src={customAudioUrl} className="w-full h-9" />
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-subtle p-3 border border-line">
-              <button
-                type="button"
-                onClick={() => handlePlaySentence()}
-                disabled={playLockedByExam}
-                className="btn-primary text-xs py-2"
-              >
-                <Volume2 className="w-4 h-4" />
-                {playLockedByExam
-                  ? t('Đã phát 1/1 lượt (Exam Mode)', 'Played 1/1 (Exam Mode)')
-                  : t(`Nghe câu ${sentenceIdx + 1}`, `Play sentence ${sentenceIdx + 1}`)}
-              </button>
+            <div className="paper-cassette rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => handlePlaySentence()}
+                  disabled={playLockedByExam}
+                  className="btn-primary text-xs py-2"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  {playLockedByExam
+                    ? t('Đã phát 1/1 lượt (Exam Mode)', 'Played 1/1 (Exam Mode)')
+                    : t(`Nghe câu ${sentenceIdx + 1}`, `Play sentence ${sentenceIdx + 1}`)}
+                </button>
 
-              <div className="inline-flex items-center gap-1 flex-wrap">
-                <span className="text-xs text-muted mr-1">{t('Tốc độ:', 'Speed:')}</span>
-                {[0.75, 1.0, 1.15, 1.25].map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    disabled={playLockedByExam}
-                    onClick={() => handlePlaySentence(r)}
-                    className={`px-2.5 py-1 rounded-full font-display font-bold text-xs border transition-colors ${
-                      speed === r ? 'bg-sage text-white border-sage' : 'bg-surface border-line text-muted'
-                    }`}
-                  >
-                    {r}x
-                  </button>
-                ))}
+                <div className="inline-flex items-center gap-1 flex-wrap">
+                  <span className="text-xs text-muted mr-1">{t('Tốc độ:', 'Speed:')}</span>
+                  {[0.75, 1.0, 1.15, 1.25].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      disabled={playLockedByExam}
+                      onClick={() => handlePlaySentence(r)}
+                      className={`px-2.5 py-1 rounded-full font-display font-bold text-xs border transition-colors ${
+                        speed === r ? 'bg-sage text-white border-sage' : 'bg-surface border-line text-muted'
+                      }`}
+                    >
+                      {r}x
+                    </button>
+                  ))}
+                </div>
               </div>
+              <CassetteWaveformArt className="w-full h-6 opacity-85" />
             </div>
           )}
 
@@ -2042,7 +2050,7 @@ const WritingStudio: React.FC = () => {
         </div>
       )}
 
-      <form onSubmit={handleSave} className="card p-5 space-y-4">
+      <form onSubmit={handleSave} className="card paper-letter-sheet p-5 space-y-4">
         {/* Exam Countdown Bar for Task 1 / Task 2 */}
         {taskMode !== 'stage1' && (
           <div className="rounded-2xl bg-subtle border border-line p-3 flex flex-wrap items-center justify-between gap-2">

@@ -7,7 +7,7 @@ import { DEFAULT_LEVEL_GATE_STATE } from '../data/seedLevelGate';
 import { QUEST_NODES } from '../data/seedQuestMap';
 import type {
   AppSettings,
-  AtmosphereMode,
+  BotanicalThemeId,
   DayType,
   ErrorLogItem,
   GrammarUnit,
@@ -18,7 +18,7 @@ import type {
   MockScore,
   QuestNodeDefinition,
   QuestNodeProgress,
-  ResolvedAtmosphere,
+  ResolvedBotanicalTheme,
   ReviewCycleLog,
   ReviewHistoryDay,
   RpgProfileState,
@@ -39,7 +39,7 @@ import {
   resolveShiftContext
 } from '../utils/shiftEngine';
 import { evaluateLevelGate, type StageGateStatus } from '../utils/levelGate';
-import { resolveAtmosphere } from '../utils/atmosphere';
+import { BOTANICAL_THEME_MAP, resolveBotanicalTheme } from '../utils/botanicalThemes';
 import {
   applyDynamicLevelDelta,
   computeFiveRpgStats,
@@ -137,18 +137,11 @@ interface AppContextValue {
   completeQuestNode: (nodeId: string, scorePct: number, usedHint?: boolean) => Promise<void>;
   markNodeCracked: (nodeId: string) => Promise<void>;
   polishRustyKnowledge: (accuracyPct: number) => Promise<number>;
-  // Living Botanical Stationery Atmosphere & Device-local Eco/Motion Battery Saver
-  atmosphereMode: AtmosphereMode;
-  resolvedAtmosphere: ResolvedAtmosphere;
-  motionEnabled: boolean;
-  effectiveMotionEnabled: boolean;
-  ecoModeActive: boolean;
-  lowBatteryEco: boolean;
-  batteryPct: number | null;
-  isTabVisible: boolean;
-  setAtmosphereMode: (mode: AtmosphereMode) => void;
-  toggleMotionEnabled: () => void;
-  setAutoEcoBelow20: (val: boolean) => void;
+  // Illustrated Botanical Stationery Theme (100% Static, Zero-Blur, Device-Local)
+  botanicalTheme: BotanicalThemeId;
+  resolvedBotanicalTheme: ResolvedBotanicalTheme;
+  isDarkTheme: boolean;
+  setBotanicalTheme: (theme: BotanicalThemeId) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -167,14 +160,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     warningOnly: boolean;
   } | null>(null);
   const decayCheckedRef = useRef(false);
-
-  // Smart Battery (<20% auto-eco), Tab Visibility & Clock Hour for Living Botanical Atmosphere
-  const [batteryPct, setBatteryPct] = useState<number | null>(null);
-  const [batteryCharging, setBatteryCharging] = useState<boolean>(true);
-  const [isTabVisible, setIsTabVisible] = useState<boolean>(() =>
-    typeof document === 'undefined' ? true : document.visibilityState === 'visible'
-  );
-  const [currentHour, setCurrentHour] = useState<number>(() => new Date().getHours());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
     typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'idle'
   );
@@ -204,59 +189,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3400);
-  }, []);
-
-  // Safe navigator.getBattery() monitor + Tab Visibility pause + Hourly clock refresh
-  useEffect(() => {
-    const onVisibility = () => {
-      setIsTabVisible(document.visibilityState === 'visible');
-      setCurrentHour(new Date().getHours());
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    let batteryObj: {
-      level: number;
-      charging: boolean;
-      addEventListener?: (ev: string, fn: () => void) => void;
-      removeEventListener?: (ev: string, fn: () => void) => void;
-    } | null = null;
-    const syncBattery = () => {
-      if (!batteryObj) return;
-      setBatteryPct(Math.round(batteryObj.level * 100));
-      setBatteryCharging(Boolean(batteryObj.charging));
-    };
-
-    const nav = navigator as Navigator & {
-      getBattery?: () => Promise<{
-        level: number;
-        charging: boolean;
-        addEventListener?: (ev: string, fn: () => void) => void;
-        removeEventListener?: (ev: string, fn: () => void) => void;
-      }>;
-    };
-
-    if (typeof nav.getBattery === 'function') {
-      nav
-        .getBattery()
-        .then((b) => {
-          batteryObj = b;
-          syncBattery();
-          b.addEventListener?.('levelchange', syncBattery);
-          b.addEventListener?.('chargingchange', syncBattery);
-        })
-        .catch(() => {
-          // Graceful fallback on browsers without Battery API
-        });
-    }
-
-    const hourTimer = window.setInterval(() => setCurrentHour(new Date().getHours()), 5 * 60_000);
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.clearInterval(hourTimer);
-      batteryObj?.removeEventListener?.('levelchange', syncBattery);
-      batteryObj?.removeEventListener?.('chargingchange', syncBattery);
-    };
   }, []);
 
   useEffect(() => {
@@ -396,46 +328,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const streak = useMemo(() => calculateStreak(allShiftDays, todayStr), [allShiftDays, todayStr]);
   const cumulativeHours = useMemo(() => calculateCumulativeHours(allShiftDays), [allShiftDays]);
 
-  const atmosphereMode: AtmosphereMode = settings.atmosphereMode ?? 'auto';
-  const resolvedAtmosphere: ResolvedAtmosphere = useMemo(
+  const botanicalTheme: BotanicalThemeId = settings.botanicalTheme ?? 'auto';
+  const resolvedBotanicalTheme: ResolvedBotanicalTheme = useMemo(
     () =>
-      resolveAtmosphere({
-        mode: atmosphereMode,
-        theme: settings.theme,
+      resolveBotanicalTheme({
+        selected: botanicalTheme,
         effectiveShift: shiftContext.effectiveShift,
-        hour: currentHour
+        legacyTheme: settings.theme
       }),
-    [atmosphereMode, settings.theme, shiftContext.effectiveShift, currentHour]
+    [botanicalTheme, shiftContext.effectiveShift, settings.theme]
   );
+  const isDarkTheme = BOTANICAL_THEME_MAP[resolvedBotanicalTheme].isDark;
 
-  const motionEnabled = settings.motionEnabled ?? true;
-  const lowBatteryEco =
-    (settings.autoEcoBelow20 ?? true) && batteryPct !== null && !batteryCharging && batteryPct < 20;
-  const effectiveMotionEnabled = motionEnabled && !lowBatteryEco;
-  const ecoModeActive = !effectiveMotionEnabled;
-
-  // Apply data-atmosphere, .dark, .eco-mode, and PWA theme-color cleanly on <html>
+  // Apply 100% static data-botanical theme, .dark, and PWA theme-color cleanly on <html>
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.atmosphere = resolvedAtmosphere;
-    if (resolvedAtmosphere === 'night') {
+    root.dataset.botanical = resolvedBotanicalTheme;
+    delete root.dataset.atmosphere;
+    root.classList.remove('eco-mode');
+    if (isDarkTheme) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
-    if (ecoModeActive) {
-      root.classList.add('eco-mode');
-    } else {
-      root.classList.remove('eco-mode');
-    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute(
-        'content',
-        resolvedAtmosphere === 'night' ? '#111815' : resolvedAtmosphere === 'golden' ? '#D4A359' : '#4E7E63'
-      );
+      const def = BOTANICAL_THEME_MAP[resolvedBotanicalTheme];
+      meta.setAttribute('content', def.isDark ? def.swatches[0] : def.swatches[1]);
     }
-  }, [resolvedAtmosphere, ecoModeActive]);
+  }, [resolvedBotanicalTheme, isDarkTheme]);
 
   const campfireShieldActive = useMemo(() => {
     if (rpgState.campfireShieldDate === todayStr) return true;
@@ -927,37 +848,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [ready, scheduleDebouncedSync]);
 
   const toggleTheme = useCallback(() => {
-    const nextTheme = resolvedAtmosphere === 'night' ? 'light' : 'dark';
+    const nextBotanical: BotanicalThemeId = isDarkTheme ? 'morning-pine' : 'starry-campfire';
     updateSettings({
-      theme: nextTheme,
-      atmosphereMode: nextTheme === 'dark' ? 'night' : atmosphereMode === 'night' ? 'morning' : atmosphereMode
+      theme: isDarkTheme ? 'light' : 'dark',
+      botanicalTheme: nextBotanical
     });
-  }, [resolvedAtmosphere, atmosphereMode, updateSettings]);
+  }, [isDarkTheme, updateSettings]);
 
-  const setAtmosphereMode = useCallback(
-    (mode: AtmosphereMode) => {
+  const setBotanicalTheme = useCallback(
+    (theme: BotanicalThemeId) => {
+      if (theme === 'auto') {
+        updateSettings({ botanicalTheme: 'auto' });
+        return;
+      }
+      const dark = BOTANICAL_THEME_MAP[theme].isDark;
       updateSettings({
-        atmosphereMode: mode,
-        ...(mode === 'night' ? { theme: 'dark' } : mode === 'morning' || mode === 'golden' ? { theme: 'light' } : {})
+        botanicalTheme: theme,
+        theme: dark ? 'dark' : 'light'
       });
-    },
-    [updateSettings]
-  );
-
-  const toggleMotionEnabled = useCallback(() => {
-    const next = !(settings.motionEnabled ?? true);
-    updateSettings({ motionEnabled: next });
-    showToast(
-      next
-        ? t('Đã bật chế độ Sống động (tia nắng & đom đóm dịu nhẹ)', 'Living Motion ON (gentle sunlight & fireflies)')
-        : t('Đã bật Tiết kiệm pin (Eco Mode — tắt 100% chuyển động & blur)', 'Battery-Saver Eco Mode ON (all motion & GPU blur off)'),
-      next ? 'sage' : 'blush'
-    );
-  }, [settings.motionEnabled, updateSettings, showToast, t]);
-
-  const setAutoEcoBelow20 = useCallback(
-    (val: boolean) => {
-      updateSettings({ autoEcoBelow20: val });
     },
     [updateSettings]
   );
@@ -1279,17 +1187,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         completeQuestNode,
         markNodeCracked,
         polishRustyKnowledge,
-        atmosphereMode,
-        resolvedAtmosphere,
-        motionEnabled,
-        effectiveMotionEnabled,
-        ecoModeActive,
-        lowBatteryEco,
-        batteryPct,
-        isTabVisible,
-        setAtmosphereMode,
-        toggleMotionEnabled,
-        setAutoEcoBelow20
+        botanicalTheme,
+        resolvedBotanicalTheme,
+        isDarkTheme,
+        setBotanicalTheme
       }}
     >
       {children}

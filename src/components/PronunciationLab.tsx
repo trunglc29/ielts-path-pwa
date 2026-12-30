@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Volume2 } from 'lucide-react';
 import { IPA_44_CHART, VIETNAMESE_PRONUNCIATION_DRILLS, type IpaSoundItem } from '../data/seedIntensive';
 import { useApp } from '../context/AppContext';
+import { CassetteWaveformArt } from './BotanicalIllustrations';
 import { speakText } from '../utils/tts';
 
 export const PronunciationLab: React.FC = () => {
@@ -76,27 +77,30 @@ export const PronunciationLab: React.FC = () => {
           </h2>
         </div>
 
-        {/* Selected sound callout */}
-        <div className="rounded-2xl bg-sage-soft/60 border border-sage-border p-3.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-12 h-12 rounded-2xl bg-surface border border-sage-border font-mono text-lg font-bold text-sage flex items-center justify-center shrink-0">
-              /{selectedSound.symbol}/
-            </span>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-ink">
-                {t('Mẫu:', 'Example:')} <span className="text-sage">{selectedSound.example}</span>
+        {/* Selected sound callout — Minimalist Cassette Acoustic Deck */}
+        <div className="paper-cassette rounded-2xl p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-12 h-12 rounded-2xl bg-surface border border-sage-border font-mono text-lg font-bold text-sage flex items-center justify-center shrink-0">
+                /{selectedSound.symbol}/
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-ink">
+                  {t('Mẫu:', 'Example:')} <span className="text-sage">{selectedSound.example}</span>
+                </div>
+                <p className="text-xs text-ink/85 leading-relaxed mt-0.5">{selectedSound.mouthVi}</p>
               </div>
-              <p className="text-xs text-ink/85 leading-relaxed mt-0.5">{selectedSound.mouthVi}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => speakText(selectedSound.example, { rate: 0.85 })}
+              className="p-2.5 rounded-full bg-surface border border-sage-border text-sage shrink-0 active:scale-95"
+              aria-label="Play IPA example"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => speakText(selectedSound.example, { rate: 0.85 })}
-            className="p-2.5 rounded-full bg-surface border border-sage-border text-sage shrink-0 active:scale-95"
-            aria-label="Play IPA example"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
+          <CassetteWaveformArt className="w-full h-6 opacity-85" />
         </div>
 
         {/* 3 IPA groups */}

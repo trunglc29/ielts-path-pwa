@@ -9,6 +9,7 @@ import {
   Keyboard,
   Lock,
   MoonStar,
+  Paperclip,
   RotateCw,
   Undo2,
   Unlock,
@@ -683,21 +684,30 @@ export const VocabPage: React.FC = () => {
         </section>
       )}
 
-      {viewMode === 'study' && !(selectedBook === 2 && book2Locked) && currentCard && (
+      {viewMode === 'study' && !(selectedBook === 2 && book2Locked) && currentCard && (() => {
+        const cardStage = currentCard.isNew
+          ? { label: t('Thẻ Mới', 'New'), borderCls: 'border-blush-border border-t-4 border-t-blush', pillCls: 'bg-blush-soft text-blush border-blush-border' }
+          : (currentCard.interval ?? 0) >= 21
+            ? { label: t('Thuộc Chắc · Mature', 'Mature'), borderCls: 'border-sage border-t-4 border-t-sage', pillCls: 'bg-sage-soft text-sage border-sage-border' }
+            : (currentCard.interval ?? 0) >= 1
+              ? { label: t('Đang Nhớ · Young', 'Young'), borderCls: 'border-sage-border border-t-4 border-t-sage', pillCls: 'bg-sage-soft text-sage border-sage-border' }
+              : { label: t('Đang Học · Learning', 'Learning'), borderCls: 'border-butter-border border-t-4 border-t-butter', pillCls: 'bg-butter-soft text-butter-deep dark:text-butter border-butter-border' };
+
+        return (
         <div className="space-y-4">
           {hardcoreMode ? (
-            /* HARDCORE RECALL MODE (Must type exact cloze word before rating unlocks) */
-            <section className="card p-5 sm:p-6 space-y-5">
+            /* HARDCORE RECALL MODE — Ruled Index Card with Paperclip & Maturity Ribbon */
+            <section className={`card paper-index-card relative p-5 sm:p-6 space-y-5 ${cardStage.borderCls}`}>
+              <span
+                className="absolute -top-3 right-6 w-7 h-7 rounded-full bg-surface border border-line text-muted flex items-center justify-center shadow-cozy pointer-events-none"
+                aria-hidden="true"
+              >
+                <Paperclip className="w-3.5 h-3.5 -rotate-45" />
+              </span>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`px-3 py-0.5 rounded-full font-display font-bold border ${
-                      currentCard.isNew
-                        ? 'bg-blush-soft text-blush border-blush-border'
-                        : 'bg-coral-soft text-coral border-coral-border'
-                    }`}
-                  >
-                    {currentCard.isNew ? t('Từ mới', 'New') : t('FSRS Review', 'FSRS Review')}
+                  <span className={`px-3 py-0.5 rounded-full font-display font-bold border ${cardStage.pillCls}`}>
+                    {cardStage.label}
                   </span>
                   <span className="text-muted">
                     Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('còn', 'left')}
@@ -768,7 +778,7 @@ export const VocabPage: React.FC = () => {
               </form>
 
               {revealed && (
-                <div className="space-y-4 pt-3 border-t border-line animate-cozy-pop">
+                <div className="space-y-4 pt-3 border-t border-line">
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-xs font-semibold border text-center ${
                       typeFeedback === 'correct'
@@ -817,7 +827,7 @@ export const VocabPage: React.FC = () => {
               )}
             </section>
           ) : (
-            /* 3D FLIP MODE */
+            /* INSTANT ZERO-GPU FLIP INDEX CARD MODE */
             <div className="flip-scene">
               <div className={`flip-card-inner ${revealed ? 'is-flipped' : ''}`}>
                 <section
@@ -827,12 +837,23 @@ export const VocabPage: React.FC = () => {
                       speakText(currentCard.word, { lang: ttsLang });
                     }
                   }}
-                  className={`card flip-face flip-face-front p-5 sm:p-7 space-y-5 cursor-pointer select-none ${revealed ? 'pointer-events-none' : ''}`}
+                  className={`card paper-index-card relative flip-face flip-face-front p-5 sm:p-7 space-y-5 cursor-pointer select-none ${cardStage.borderCls} ${revealed ? 'pointer-events-none' : ''}`}
                 >
+                  <span
+                    className="absolute -top-3 right-6 w-7 h-7 rounded-full bg-surface border border-line text-muted flex items-center justify-center shadow-cozy pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    <Paperclip className="w-3.5 h-3.5 -rotate-45" />
+                  </span>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="px-3 py-0.5 rounded-full bg-blush-soft text-blush border border-blush-border font-display font-bold">
-                      Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('còn', 'left')}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className={`px-2.5 py-0.5 rounded-full border font-display font-bold ${cardStage.pillCls}`}>
+                        {cardStage.label}
+                      </span>
+                      <span className="text-muted">
+                        Book {currentCard.book} · Unit {currentCard.unit} · {queue.length} {t('còn', 'left')}
+                      </span>
+                    </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -885,7 +906,7 @@ export const VocabPage: React.FC = () => {
                 </section>
 
                 <section
-                  className={`card flip-face flip-face-back absolute inset-0 p-5 sm:p-6 flex flex-col justify-between gap-4 border-sage-border overflow-y-auto ${!revealed ? 'pointer-events-none' : ''}`}
+                  className={`card paper-index-card flip-face flip-face-back absolute inset-0 p-5 sm:p-6 flex flex-col justify-between gap-4 border-sage-border border-t-4 border-t-sage overflow-y-auto ${!revealed ? 'pointer-events-none' : ''}`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -921,7 +942,8 @@ export const VocabPage: React.FC = () => {
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       <QuickLinksStrip
         context="vocab"

@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertCircle,
   ArrowRight,
-  BatteryCharging,
   BookOpen,
   CheckCircle2,
   Circle,
@@ -13,14 +12,11 @@ import {
   Download,
   Flame,
   Layers,
-  Leaf,
   Maximize2,
-  MoonStar,
+  Palette,
   Shield,
   ShieldAlert,
   Sparkles,
-  Sun,
-  Sunset,
   TrendingDown,
   TrendingUp,
   Wrench,
@@ -32,16 +28,16 @@ import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { CircularFocusTimer } from '../components/CircularFocusTimer';
 import {
   CampfireNightArt,
-  CelebrationSparks,
   ScholarAvatarArt,
   ShiftBadgeIcon,
   SproutProgressArt
 } from '../components/CozyArt';
+import { ShiftPostcardBanner } from '../components/BotanicalIllustrations';
 import { formatStudyDate } from '../i18n/translations';
-import type { AtmosphereMode, ShiftCode } from '../types/models';
+import type { ShiftCode } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 import { getScholarAvatarTier } from '../utils/rpgEngine';
-import { ATMOSPHERE_META } from '../utils/atmosphere';
+import { BOTANICAL_THEMES } from '../utils/botanicalThemes';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
 
@@ -65,12 +61,9 @@ export const TodayPage: React.FC = () => {
     rpgStats,
     campfireShieldActive,
     inactivityNotice,
-    atmosphereMode,
-    effectiveMotionEnabled,
-    ecoModeActive,
-    lowBatteryEco,
-    setAtmosphereMode,
-    toggleMotionEnabled,
+    botanicalTheme,
+    zenMode,
+    setBotanicalTheme,
     setTodayShift,
     setTomorrowShift,
     setTodayDayType,
@@ -125,28 +118,10 @@ export const TodayPage: React.FC = () => {
         ? 'radiant'
         : 'steady';
 
-  const prevDoneRef = useRef(isAllDone);
-  const [celebrating, setCelebrating] = useState(false);
-  const [poppedStepId, setPoppedStepId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (isAllDone && !prevDoneRef.current) {
-      setCelebrating(true);
-      const id = window.setTimeout(() => setCelebrating(false), 620);
-      prevDoneRef.current = true;
-      return () => window.clearTimeout(id);
-    }
-    prevDoneRef.current = isAllDone;
-  }, [isAllDone]);
-
   const handleToggleStep = async (stepId: string, minutes: number) => {
     const wasDone = completedIds.includes(stepId);
-    if (!wasDone) {
-      setPoppedStepId(stepId);
-      window.setTimeout(() => setPoppedStepId(null), 320);
-      if (completedStepsCount + 1 < totalSteps) {
-        showToast(t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'), 'sage');
-      }
+    if (!wasDone && completedStepsCount + 1 < totalSteps) {
+      showToast(t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'), 'sage');
     }
     await toggleStepCompleted(stepId, minutes);
   };
@@ -216,61 +191,73 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Compact Living Atmosphere & Battery Eco Bar */}
+      {/* Compact 6-Theme Illustrated Botanical Picker Strip (100% Static, Device-Local) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface/90 border border-line p-1 shadow-cozy">
-          {(
-            [
-              { id: 'auto' as AtmosphereMode, icon: Sparkles },
-              { id: 'morning' as AtmosphereMode, icon: Sun },
-              { id: 'golden' as AtmosphereMode, icon: Sunset },
-              { id: 'night' as AtmosphereMode, icon: MoonStar }
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = atmosphereMode === item.id;
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
+          <button
+            type="button"
+            onClick={() => setBotanicalTheme('auto')}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+              botanicalTheme === 'auto'
+                ? 'bg-sage-soft text-sage border border-sage-border'
+                : 'text-muted hover:text-ink border border-transparent'
+            }`}
+            title={t('Tự đổi chủ đề theo ca K1 / K2 / K3 / Nghỉ', 'Auto-switch theme by shift K1/K2/K3/Off')}
+          >
+            <Palette className="w-3 h-3 shrink-0" />
+            <span>{t('Tự động', 'Auto')}</span>
+          </button>
+
+          {BOTANICAL_THEMES.map((th) => {
+            const active = botanicalTheme === th.id;
             return (
               <button
-                key={item.id}
+                key={th.id}
                 type="button"
-                onClick={() => setAtmosphereMode(item.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                onClick={() => setBotanicalTheme(th.id)}
+                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
                   active
-                    ? item.id === 'golden'
-                      ? 'bg-butter-soft text-butter-deep dark:text-butter border border-butter-border'
-                      : item.id === 'night'
-                        ? 'bg-blush-soft text-blush border border-blush-border'
-                        : 'bg-sage-soft text-sage border border-sage-border'
+                    ? 'bg-sage-soft text-sage border border-sage-border'
                     : 'text-muted hover:text-ink border border-transparent'
                 }`}
+                title={uiLang === 'en' ? th.nameEn : th.nameVi}
               >
-                <Icon className="w-3 h-3 shrink-0" />
-                <span>{uiLang === 'en' ? ATMOSPHERE_META[item.id].shortEn : ATMOSPHERE_META[item.id].shortVi}</span>
+                <span
+                  className="w-3 h-3 rounded-full border border-line shrink-0"
+                  style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
+                />
+                <span className="hidden sm:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
               </button>
             );
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={toggleMotionEnabled}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-display font-bold border transition-all active:scale-95 ${
-            ecoModeActive
-              ? 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
-              : 'bg-sage-soft border-sage-border text-sage'
-          }`}
-          title={t('Cài đặt riêng cho thiết bị này (không đồng bộ Gist)', 'Device-local setting (not synced to Gist)')}
-        >
-          {ecoModeActive ? <BatteryCharging className="w-3.5 h-3.5" /> : <Leaf className="w-3.5 h-3.5" />}
-          <span>
-            {lowBatteryEco
-              ? t('Eco tự động (<20% pin)', 'Auto Eco (<20%)')
-              : ecoModeActive
-                ? t('Tiết kiệm pin (Eco)', 'Battery Eco')
-                : t('Sống động', 'Living Motion')}
-          </span>
-        </button>
+        <span className="text-[10px] font-display font-bold px-2.5 py-1 rounded-full bg-subtle border border-line text-muted">
+          {t('100% Tĩnh · Siêu tiết kiệm pin', '100% Static · Ultra-Low Battery')}
+        </span>
       </div>
+
+      {/* Layered Static Shift Postcard Banner (Hidden automatically in Zen Focus Mode) */}
+      {!zenMode && (
+        <ShiftPostcardBanner
+          shift={shiftContext.effectiveShift}
+          badge={
+            shiftContext.effectiveShift === 'OFF'
+              ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
+              : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+          }
+          title={
+            shiftContext.effectiveShift === 'K1'
+              ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
+              : shiftContext.effectiveShift === 'K2'
+                ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
+                : shiftContext.effectiveShift === 'K3'
+                  ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
+                  : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
+          }
+          subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+        />
+      )}
 
       {/* Inactivity Warning / Decay Notice Banner */}
       {inactivityNotice && (
@@ -317,8 +304,6 @@ export const TodayPage: React.FC = () => {
                 : 'border-sage-border'
         }`}
       >
-        <CelebrationSparks active={celebrating} />
-
         {/* Top Avatar + Dynamic Active Level / Peak Level */}
         <div className="flex items-start gap-3.5">
           <button
@@ -563,19 +548,10 @@ export const TodayPage: React.FC = () => {
         </div>
       </section>
 
-      {/* K3 Campfire Mode Dedicated Cozy Night Banner */}
+      {/* K3 Campfire Mode Dedicated Cozy Night Banner (100% Static) */}
       {isK3 && (
         <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
-          <div className="relative shrink-0">
-            {effectiveMotionEnabled && (
-              <span
-                className="animate-campfire-halo pointer-events-none absolute -inset-2 rounded-full"
-                style={{ background: 'radial-gradient(circle, rgba(242,160,104,0.38) 0%, rgba(242,160,104,0) 70%)' }}
-                aria-hidden="true"
-              />
-            )}
-            <CampfireNightArt className="relative w-14 h-14 shrink-0" />
-          </div>
+          <CampfireNightArt className="w-14 h-14 shrink-0" />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-display font-extrabold text-coral">
@@ -832,9 +808,7 @@ export const TodayPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleToggleStep(step.id, step.minutes)}
-                  className={`mt-0.5 shrink-0 transition-transform active:scale-90 ${
-                    poppedStepId === step.id ? 'animate-cozy-pop' : ''
-                  }`}
+                  className="mt-0.5 shrink-0 transition-transform active:scale-90"
                   aria-label={done ? `Uncheck ${step.title}` : `Check ${step.title}`}
                 >
                   {done ? (
