@@ -51,7 +51,7 @@ export const IPA_44_CHART: IpaSoundItem[] = [
   { symbol: 'ð', group: 'consonant', example: 'this', mouthVi: 'Đầu lưỡi giữa hai hàm răng, thổi hơi có rung cổ họng.' },
   { symbol: 's', group: 'consonant', example: 'sun', mouthVi: 'Khép nhẹ răng, đẩy luồng gió mảnh qua khe (không rung).' },
   { symbol: 'z', group: 'consonant', example: 'zoo', mouthVi: 'Giống /s/ nhưng rung cổ họng như tiếng ong vo ve.' },
-  { symbol: 'ʃ', group: 'consonant', example: 'shift', mouthVi: 'Chu tròn môi, thổi hơi "sh" êm dài (không rung).' },
+  { symbol: 'ʃ', group: 'consonant', example: 'shop', mouthVi: 'Chu tròn môi, thổi hơi "sh" êm dài (không rung).' },
   { symbol: 'ʒ', group: 'consonant', example: 'vision', mouthVi: 'Chu môi giống /ʃ/ nhưng rung dây thanh.' },
   { symbol: 'm', group: 'consonant', example: 'map', mouthVi: 'Khép hai môi, đẩy âm rung qua mũi.' },
   { symbol: 'n', group: 'consonant', example: 'note', mouthVi: 'Đầu lưỡi chạm lợi trên, đẩy âm rung qua mũi.' },
@@ -80,15 +80,15 @@ export const VIETNAMESE_PRONUNCIATION_DRILLS: PronunciationDrill[] = [
     subtitleVi: 'Người Việt hay nuốt mất phụ âm cuối khiến người nghe hiểu nhầm thì/số nhiều.',
     tipVi: 'Phát âm rõ nhưng nhẹ âm cuối, đừng thêm nguyên âm "ờ" thừa vào sau.',
     words: [
-      { word: 'shifts', ipa: '/ʃɪfts/' },
+      { word: 'shops', ipa: '/ʃɒps/' },
       { word: 'needs', ipa: '/niːdz/' },
       { word: 'worked', ipa: '/wɜːkt/' },
       { word: 'watch', ipa: '/wɒtʃ/' },
       { word: 'change', ipa: '/tʃeɪndʒ/' }
     ],
     sentences: [
-      'He worked two night shifts and still reviewed his notes.',
-      'Please watch the gauge and check each small change.'
+      'He visited two local shops and still finished his notes.',
+      'Please watch the match and check each quick change.'
     ]
   },
   {
@@ -155,7 +155,7 @@ export const VIETNAMESE_PRONUNCIATION_DRILLS: PronunciationDrill[] = [
       { word: 'and', ipa: '/ən/ (weak)' }
     ],
     sentences: [
-      'I WORK in SHIFTS, so I PLAN my STUDY time CAREFULLY.',
+      'I LOVE good FOOD, so I COOK fresh MEALS at HOME.',
       'FORTY FOCUSED MINUTES a DAY can CHANGE your FUTURE.'
     ]
   },
@@ -197,10 +197,10 @@ export const SEED_IDEA_CARDS: IdeaCard[] = [
     id: 'idea-work-1',
     trackId: 'en-ielts',
     topic: 'Work',
-    mainPoint: 'Làm việc theo ca linh hoạt giúp duy trì dịch vụ thiết yếu nhưng cần quản lý giấc ngủ chủ động.',
-    explanation: 'Ca đêm làm đảo lộn đồng hồ sinh học; nếu doanh nghiệp xoay ca hợp lý và nhân viên giữ giờ ngủ cố định, năng suất vẫn ổn định.',
-    example: 'Bệnh viện và nhà máy sản xuất vận hành 24/7 nhờ hệ thống ca K1/K2/K3 có ngày nghỉ phục hồi xen kẽ.',
-    collocations: ['rotating shift schedule', 'disrupt the biological clock', 'maintain work-life balance'],
+    mainPoint: 'Làm việc từ xa (remote work) giúp nhân viên tiết kiệm thời gian đi lại nhưng cần ranh giới rõ giữa công việc và nghỉ ngơi.',
+    explanation: 'Khi không mất 1–2 giờ kẹt xe mỗi ngày, người lao động tập trung tốt hơn và có thêm thời gian cho gia đình, miễn là doanh nghiệp quản lý theo kết quả thay vì giờ trực tuyến.',
+    example: 'Nhiều công ty công nghệ áp dụng mô hình hybrid (3 ngày văn phòng, 2 ngày tại nhà) để vừa duy trì gắn kết đội nhóm vừa nâng cao mức độ hài lòng.',
+    collocations: ['remote working arrangements', 'reduce daily commuting stress', 'maintain work-life balance'],
     createdAt: now
   },
   {
@@ -287,7 +287,7 @@ export const IELTS_PART2_PROMPTS: SpeakingPrompt[] = [
       'And explain why this skill is important for your future'
     ],
     modelAnswer:
-      'One practical skill I am actively building at the moment is academic English communication for IELTS. Because I work rotating shifts, I follow a structured daily plan rather than waiting for long free weekends. Every day I review vocabulary with spaced repetition, practice strict dictation, and record short spoken answers without a script. The hardest part at first was catching connected speech and fixing small article mistakes, but logging my errors daily has helped me notice real improvement.',
+      'One practical skill I am actively building at the moment is academic English communication for IELTS. Because my weekday schedule is quite full, I follow a structured daily plan rather than waiting for long free weekends. Every day I review vocabulary with spaced repetition, practice strict dictation, and record short spoken answers without a script. The hardest part at first was catching connected speech and fixing small article mistakes, but logging my errors daily has helped me notice real improvement.',
     keyChunks: ['actively building', 'structured daily plan', 'catching connected speech', 'notice real improvement'],
     tipsVi: '1 phút chuẩn bị chỉ ghi tối đa 15 từ khóa. Khi hết giờ ghi chú sẽ mờ đi — nói liên tục 2 phút theo 4 ý.'
   },
@@ -307,9 +307,9 @@ export const IELTS_PART2_PROMPTS: SpeakingPrompt[] = [
       'And explain why this place helps you recharge'
     ],
     modelAnswer:
-      'A peaceful place I genuinely enjoy visiting on my days off is a small tree-lined park about ten minutes from my home. Unlike busy shopping malls, it offers shade, fresh air, and a quiet walking path away from traffic noise. I usually go there early in the morning with a bottle of water and listen to an English podcast while walking. Spending even thirty minutes surrounded by greenery clears my head after a demanding week of shift work.',
-    keyChunks: ['tree-lined park', 'away from traffic noise', 'clears my head', 'demanding week of shift work'],
-    tipsVi: 'Kéo dài tự nhiên ở ý cuối ("explain why") bằng 1 ví dụ cụ thể về cảm giác sau tuần đi ca.'
+      'A peaceful place I genuinely enjoy visiting at the weekend is a small tree-lined park about ten minutes from my home. Unlike busy shopping malls, it offers shade, fresh air, and a quiet walking path away from traffic noise. I usually go there early in the morning with a bottle of water and listen to an English podcast while walking. Spending even thirty minutes surrounded by greenery clears my head after a demanding workweek.',
+    keyChunks: ['tree-lined park', 'away from traffic noise', 'clears my head', 'demanding workweek'],
+    tipsVi: 'Kéo dài tự nhiên ở ý cuối ("explain why") bằng 1 ví dụ cụ thể về cảm giác thư giãn sau một tuần làm việc.'
   }
 ];
 

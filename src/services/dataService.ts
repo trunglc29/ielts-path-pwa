@@ -178,6 +178,70 @@ export const dataService = {
     if (ops.length > 0) {
       await Promise.all(ops);
     }
+
+    // One-time non-destructive standardization: refresh default seed text to Everyday & IELTS topics
+    // while strictly preserving user SRS scheduling, personal sentences, scores & custom entries!
+    const CONTENT_STD_KEY = 'fluentpath_content_clean_v5';
+    try {
+      if (typeof localStorage !== 'undefined' && !localStorage.getItem(CONTENT_STD_KEY)) {
+        const cleanVocab = buildSeedVocabCards();
+        const existingVocab = new Map((await db.vocabCards.toArray()).map((c) => [c.id, c]));
+        const patchedVocab = cleanVocab
+          .filter((sv) => existingVocab.has(sv.id))
+          .map((sv) => ({
+            ...existingVocab.get(sv.id)!,
+            example: sv.example,
+            clozeSentence: sv.clozeSentence
+          }));
+        if (patchedVocab.length > 0) await db.vocabCards.bulkPut(patchedVocab);
+
+        const existingGrammar = new Map((await db.grammarUnits.toArray()).map((u) => [u.id, u]));
+        const patchedGrammar = SEED_GRAMMAR_UNITS.filter((su) => existingGrammar.has(su.id)).map((su) => {
+          const cur = existingGrammar.get(su.id)!;
+          return {
+            ...su,
+            weakFlag: cur.weakFlag,
+            bestScore: cur.bestScore,
+            mastered: cur.mastered,
+            lastPracticedAt: cur.lastPracticedAt,
+            personalSentences: cur.personalSentences,
+            paragraphOutputs: cur.paragraphOutputs
+          };
+        });
+        if (patchedGrammar.length > 0) await db.grammarUnits.bulkPut(patchedGrammar);
+
+        const existingDict = new Set((await db.dictationLessons.toArray()).map((d) => d.id));
+        const patchedDict = SEED_DICTATION_LESSONS.filter((d) => existingDict.has(d.id));
+        if (patchedDict.length > 0) await db.dictationLessons.bulkPut(patchedDict);
+
+        const existingRead = new Set((await db.readingPassages.toArray()).map((r) => r.id));
+        const patchedRead = SEED_READING_PASSAGES.filter((r) => existingRead.has(r.id));
+        if (patchedRead.length > 0) await db.readingPassages.bulkPut(patchedRead);
+
+        const existingSpk = new Set((await db.speakingPrompts.toArray()).map((s) => s.id));
+        const patchedSpk = [...SEED_SPEAKING_PROMPTS, ...IELTS_PART2_PROMPTS].filter((s) => existingSpk.has(s.id));
+        if (patchedSpk.length > 0) await db.speakingPrompts.bulkPut(patchedSpk);
+
+        const existingIdea1 = await db.ideaCards.get('idea-work-1');
+        if (existingIdea1 && /ca đêm|K1\/K2|shift/i.test(`${existingIdea1.mainPoint} ${existingIdea1.example}`)) {
+          await db.ideaCards.put(SEED_IDEA_CARDS[0]);
+        }
+
+        const existingErr7 = await db.errorLogs.get('err-7');
+        if (existingErr7 && /shift K1/i.test(existingErr7.rightText)) {
+          await db.errorLogs.put({ ...SEED_ERROR_LOGS[SEED_ERROR_LOGS.length - 1], reviewCount: existingErr7.reviewCount });
+        }
+
+        const existingCol1 = await db.academicPhrases.get('col-1');
+        if (existingCol1 && /Shift workers/i.test(existingCol1.example)) {
+          await db.academicPhrases.put({ ...SEED_ACADEMIC_PHRASES[0], usageCount: existingCol1.usageCount });
+        }
+
+        localStorage.setItem(CONTENT_STD_KEY, '1');
+      }
+    } catch {
+      // Non-fatal in headless / test environments
+    }
   },
 
   async runDailyRollover(currentSettings: AppSettings): Promise<AppSettings> {
@@ -252,7 +316,9 @@ export const dataService = {
       reviewHistory,
       rpgState,
       levelHistory,
-      questNodes
+      questNodes,
+      questionTypeStats,
+      readingHighlights
     ] = await Promise.all([
       db.vocabCards.toArray(),
       db.grammarUnits.toArray(),
@@ -273,7 +339,9 @@ export const dataService = {
       db.reviewHistory.toArray(),
       db.rpgState.get('singleton'),
       db.levelHistory.toArray(),
-      db.questNodes.toArray()
+      db.questNodes.toArray(),
+      db.questionTypeStats.toArray(),
+      db.readingHighlights.toArray()
     ]);
 
     const exportedAt = new Date().toISOString();
@@ -283,7 +351,7 @@ export const dataService = {
     this.saveSettings({ ...settings, lastBackupAt: exportedAt });
 
     return {
-      version: 4,
+      version: 5,
       exportedAt,
       app: 'fluentpath-pwa',
       settings: portableSettings,
@@ -306,7 +374,9 @@ export const dataService = {
       reviewHistory,
       rpgState: rpgState ?? { ...DEFAULT_RPG_STATE },
       levelHistory,
-      questNodes
+      questNodes,
+      questionTypeStats,
+      readingHighlights
     };
   },
 
@@ -340,7 +410,9 @@ export const dataService = {
           db.reviewHistory,
           db.rpgState,
           db.levelHistory,
-          db.questNodes
+          db.questNodes,
+          db.questionTypeStats,
+          db.readingHighlights
         ],
         async () => {
           await Promise.all([
@@ -359,7 +431,9 @@ export const dataService = {
             db.ideaCards.clear(),
             db.reviewHistory.clear(),
             db.levelHistory.clear(),
-            db.questNodes.clear()
+            db.questNodes.clear(),
+            db.questionTypeStats.clear(),
+            db.readingHighlights.clear()
           ]);
           if (payload.vocabCards?.length) await db.vocabCards.bulkPut(payload.vocabCards);
           if (payload.grammarUnits?.length) await db.grammarUnits.bulkPut(payload.grammarUnits);
@@ -381,6 +455,8 @@ export const dataService = {
           if (payload.rpgState) await db.rpgState.put(payload.rpgState);
           if (payload.levelHistory?.length) await db.levelHistory.bulkPut(payload.levelHistory);
           if (payload.questNodes?.length) await db.questNodes.bulkPut(payload.questNodes);
+          if (payload.questionTypeStats?.length) await db.questionTypeStats.bulkPut(payload.questionTypeStats);
+          if (payload.readingHighlights?.length) await db.readingHighlights.bulkPut(payload.readingHighlights);
         }
       );
       if (payload.settings) {
@@ -597,6 +673,34 @@ export const dataService = {
         };
       });
       await db.questNodes.bulkPut(merged);
+    }
+
+    if (payload.questionTypeStats?.length) {
+      const existingMap = new Map((await db.questionTypeStats.toArray()).map((s) => [s.id, s]));
+      const merged = payload.questionTypeStats.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        if (!cur) return inc;
+        const incNewer = parseIsoMs(inc.updatedAt) >= parseIsoMs(cur.updatedAt);
+        return {
+          ...(incNewer ? inc : cur),
+          totalQuestions: Math.max(cur.totalQuestions, inc.totalQuestions),
+          wrongQuestions: incNewer ? inc.wrongQuestions : cur.wrongQuestions,
+          sessionsCount: Math.max(cur.sessionsCount, inc.sessionsCount)
+        };
+      });
+      await db.questionTypeStats.bulkPut(merged);
+      importedCount += merged.length;
+    }
+
+    if (payload.readingHighlights?.length) {
+      const existingMap = new Map((await db.readingHighlights.toArray()).map((h) => [h.id, h]));
+      const merged = payload.readingHighlights.map((inc) => {
+        const cur = existingMap.get(inc.id);
+        if (!cur) return inc;
+        return parseIsoMs(inc.updatedAt || inc.createdAt) >= parseIsoMs(cur.updatedAt || cur.createdAt) ? inc : cur;
+      });
+      await db.readingHighlights.bulkPut(merged);
+      importedCount += merged.length;
     }
 
     if (payload.settings) {

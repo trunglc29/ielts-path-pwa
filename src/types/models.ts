@@ -334,6 +334,57 @@ export interface LevelGateState {
   updatedAt: string;
 }
 
+export type ReadingQuestionType =
+  | 'tfng'
+  | 'ynng'
+  | 'matching-headings'
+  | 'matching-info'
+  | 'reading-mcq'
+  | 'summary-completion'
+  | 'diagram-flowchart';
+
+export type ListeningQuestionType =
+  | 'form-note-table'
+  | 'listening-mcq'
+  | 'map-plan-labeling'
+  | 'listening-matching'
+  | 'short-answer';
+
+export type IeltsQuestionType = ReadingQuestionType | ListeningQuestionType;
+
+export interface QuestionTypeEntry {
+  skill: 'reading' | 'listening';
+  questionType: IeltsQuestionType;
+  wrongCount: number;
+  totalCount: number;
+}
+
+export interface QuestionTypeStatRecord {
+  id: string; // `${skill}:${questionType}`
+  skill: 'reading' | 'listening';
+  questionType: IeltsQuestionType;
+  totalQuestions: number;
+  wrongQuestions: number;
+  sessionsCount: number;
+  updatedAt: string;
+}
+
+export type HighlightColor = 'butter' | 'blush';
+
+export interface ReadingHighlight {
+  id: string;
+  trackId: TrackId;
+  sourceType: 'reading' | 'dictation';
+  sourceId: string;
+  quote: string;
+  color: HighlightColor;
+  note?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PracticeExamScope = 'single-passage' | 'full-reading' | 'single-section' | 'full-listening';
+
 export interface ReviewCycleLog {
   id: string;
   trackId: TrackId;
@@ -349,6 +400,8 @@ export interface ReviewCycleLog {
   };
   noNewErrorConfirmed?: boolean;
   mistakeReasons?: MistakeReason[];
+  questionBreakdowns?: QuestionTypeEntry[];
+  practiceScope?: PracticeExamScope;
   scoreSummary?: string;
   notesVi?: string;
   completed: boolean;
@@ -502,4 +555,7 @@ export interface BackupPayload {
   rpgState?: RpgProfileState;
   levelHistory?: LevelHistoryPoint[];
   questNodes?: QuestNodeProgress[];
+  // Version 5 Study4/YouPass Toolkit additions (Synced via Private GitHub Gist)
+  questionTypeStats?: QuestionTypeStatRecord[];
+  readingHighlights?: ReadingHighlight[];
 }

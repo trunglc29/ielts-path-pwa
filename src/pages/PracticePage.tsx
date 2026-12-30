@@ -41,12 +41,20 @@ import { PronunciationLab } from '../components/PronunciationLab';
 import { ImmersionPanel } from '../components/ImmersionPanel';
 import { IdeaBankPanel } from '../components/IdeaBankPanel';
 import { CassetteWaveformArt } from '../components/BotanicalIllustrations';
+import {
+  commitQuestionBreakdownsToDb,
+  QuestionTypeBreakdownPicker
+} from '../components/QuestionTypeDiagnostics';
+import { HighlightableTextBlock } from '../components/HighlightableTextBlock';
 import { WRITING_PROMPTS } from '../data/seedPractice';
 import { BAND_DESCRIPTORS_FULL } from '../data/seedLevelGate';
 import { TASK1_TREND_REFERENCE } from '../data/seedIntensive';
 import type {
   DictationLesson,
   ExternalLinkItem,
+  IdeaCard,
+  PracticeExamScope,
+  QuestionTypeEntry,
   ReadingPassage,
   SpeakingPrompt,
   VisualAsset,
@@ -348,6 +356,12 @@ const DictationStudio: React.FC = () => {
   const [speed, setSpeed] = useState<number>(1.0);
   const [strictMode, setStrictMode] = useState<boolean>(settings.intensityMode === 'fast-track');
   const [examNoRewind, setExamNoRewind] = useState<boolean>(false);
+  const [listenScope, setListenScope] = useState<'single-section' | 'full-listening'>('single-section');
+  const [listenExamSec, setListenExamSec] = useState<number>(10 * 60);
+  const [listenTimerRunning, setListenTimerRunning] = useState<boolean>(false);
+  const [listenDiagOpen, setListenDiagOpen] = useState<boolean>(false);
+  const [listenBreakdowns, setListenBreakdowns] = useState<QuestionTypeEntry[]>([]);
+  const [listenErrorNote, setListenErrorNote] = useState<string>('');
   const [playedSentenceKeys, setPlayedSentenceKeys] = useState<Record<string, number>>({});
   const [input, setInput] = useState('');
   const [checked, setChecked] = useState(false);
@@ -383,6 +397,46 @@ const DictationStudio: React.FC = () => {
       if (url) URL.revokeObjectURL(url);
     };
   }, [activeLesson?.customAudioId]);
+
+  useEffect(() => {
+    if (!listenTimerRunning) return;
+    const id = window.setInterval(() => {
+      setListenExamSec((prev) => {
+        if (prev <= 1) {
+          setListenTimerRunning(false);
+          showToast(t('Hết giờ Listening Exam! Hãy gắn lỗi dạng câu hỏi để bắt bệnh nhé.', 'Listening Exam timer finished! Tag missed question types below.'), 'coral');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [listenTimerRunning, showToast, t]);
+
+  const handleSaveListeningDiag = async () => {
+    if (listenBreakdowns.length === 0 && !listenErrorNote.trim()) return;
+    const now = new Date().toISOString();
+    if (listenBreakdowns.length > 0) {
+      await commitQuestionBreakdownsToDb(listenBreakdowns);
+    }
+    if (listenErrorNote.trim()) {
+      await db.errorLogs.put({
+        id: `listen-mini-${Date.now()}`,
+        trackId: settings.activeTrack,
+        tab: 'dictation',
+        wrongText: `[${listenScope === 'single-section' ? '1 Section 10m' : 'Full 4 Sections 30m'}] ${activeLesson?.title ?? 'Listening'}`,
+        rightText: listenErrorNote.trim(),
+        tag: 'Spelling',
+        noteVi: 'Rút ra từ phiên Listening bấm giờ (Exam Mode)',
+        createdAt: now,
+        reviewCount: 0
+      });
+    }
+    setListenBreakdowns([]);
+    setListenErrorNote('');
+    setListenDiagOpen(false);
+    showToast(t('Đã ghi kết quả Listening vào Bảng Bắt bệnh & Sổ lỗi!', 'Saved Listening results to Diagnostics & Error Log!'), 'sage');
+  };
 
   const currentSentence = activeLesson?.sentences[sentenceIdx] ?? '';
   const sentenceKey = `${activeLesson?.id ?? 'none'}-${sentenceIdx}`;
@@ -704,6 +758,90 @@ const DictationStudio: React.FC = () => {
             </div>
           </div>
 
+          {/* Stage 2-3 Listening Single-Section (10m) vs Full 4 Sections (30m) Exam Bar */}
+          {levelGate.stage2Unlocked && examNoRewind && (
+            <div className="rounded-2xl bg-butter-soft border border-butter-border p-3.5 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListenScope('single-section');
+                      setListenExamSec(10 * 60);
+                      setListenTimerRunning(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-full font-display font-bold border ${
+                      listenScope === 'single-section'
+                        ? 'bg-sage text-white border-sage'
+                        : 'bg-surface border-line text-muted'
+                    }`}
+                  >
+                    {t('1 Section lẻ (10p)', '1 Section (10m)')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setListenScope('full-listening');
+                      setListenExamSec(30 * 60);
+                      setListenTimerRunning(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-full font-display font-bold border ${
+                      listenScope === 'full-listening'
+                        ? 'bg-blush text-white border-blush'
+                        : 'bg-surface border-line text-muted'
+                    }`}
+                  >
+                    {t('Full 4 Sections (30p)', 'Full 4 Sections (30m)')}
+                  </button>
+                  <span className={`font-display font-extrabold text-sm ml-1 ${listenExamSec < 90 ? 'text-coral' : 'text-ink'}`}>
+                    <Clock className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-sage" />
+                    {formatSec(listenExamSec)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setListenTimerRunning((v) => !v)}
+                    className="btn-primary py-1 px-3 text-xs"
+                  >
+                    {listenTimerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                    {listenTimerRunning ? t('Tạm dừng', 'Pause') : t('Bấm giờ', 'Start')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setListenDiagOpen((v) => !v)}
+                    className="btn-secondary py-1 px-2.5 text-xs border-blush-border text-blush"
+                  >
+                    {t('Gắn lỗi dạng bài', 'Log Q-Types')}
+                  </button>
+                </div>
+              </div>
+
+              {listenDiagOpen && (
+                <div className="space-y-2 pt-2 border-t border-butter-border">
+                  <QuestionTypeBreakdownPicker
+                    defaultSkill="listening"
+                    entries={listenBreakdowns}
+                    onChange={setListenBreakdowns}
+                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      className="input-field py-1.5 text-xs flex-1"
+                      placeholder={t('Ghi nhanh lỗi nghe sót / từ dễ bẫy để đẩy sang Sổ lỗi (tùy chọn)...', 'Optional slip/trap to push to Error Log...')}
+                      value={listenErrorNote}
+                      onChange={(e) => setListenErrorNote(e.target.value)}
+                    />
+                    <button type="button" onClick={handleSaveListeningDiag} className="btn-primary py-1.5 text-xs shrink-0">
+                      {t('Lưu Bắt bệnh', 'Save Log')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {strictMode && (
             <div className="rounded-2xl bg-coral-soft/50 border border-coral-border px-3.5 py-2 text-[11px] text-coral flex items-center gap-2">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -883,12 +1021,20 @@ const DictationStudio: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-muted">
-                {t(
-                  'Mẹo: Chạm vào bất kỳ từ nào ở trên để lưu thẳng vào SRS kèm cả câu ngữ cảnh gốc.',
-                  'Tip: Tap any word above to save it to SRS with the full original context sentence.'
-                )}
-              </p>
+              {/* 2-Color Highlightable & Annotatable Dictation Transcript (Open Stage 1) */}
+              {activeLesson && currentSentence && (
+                <div className="pt-2.5 border-t border-line">
+                  <HighlightableTextBlock
+                    sourceType="dictation"
+                    sourceId={`${activeLesson.id}-s${sentenceIdx}`}
+                    paragraphs={[currentSentence]}
+                    onSaveToSrs={(selectedText) => {
+                      setPickedWord(selectedText);
+                      setPickedMeaning('');
+                    }}
+                  />
+                </div>
+              )}
 
               {pickedWord && (
                 <form
@@ -1462,9 +1608,14 @@ const ReadingStudio: React.FC = () => {
   const [checked, setChecked] = useState(false);
   const [learnedPassage, setLearnedPassage] = useState(false);
 
-  // Speed Reading WPM Timer (Stage 2-3 Exam Simulation)
+  // Speed Reading WPM & Mini-Passage (20m) vs Full 3 Passages (60m) Exam Timer (Stage 2-3)
+  const [readScope, setReadScope] = useState<'single-passage' | 'full-reading'>('single-passage');
+  const [readCountdownSec, setReadCountdownSec] = useState<number>(20 * 60);
   const [speedTimerRunning, setSpeedTimerRunning] = useState(false);
   const [speedElapsedSec, setSpeedElapsedSec] = useState(0);
+  const [readDiagOpen, setReadDiagOpen] = useState(false);
+  const [readBreakdowns, setReadBreakdowns] = useState<QuestionTypeEntry[]>([]);
+  const [readErrorNote, setReadErrorNote] = useState('');
 
   const [pickedWord, setPickedWord] = useState<string | null>(null);
   const [pickedContext, setPickedContext] = useState('');
@@ -1483,9 +1634,62 @@ const ReadingStudio: React.FC = () => {
 
   useEffect(() => {
     if (!speedTimerRunning) return;
-    const id = window.setInterval(() => setSpeedElapsedSec((s) => s + 1), 1000);
+    const id = window.setInterval(() => {
+      setSpeedElapsedSec((s) => s + 1);
+      setReadCountdownSec((rem) => {
+        if (rem <= 1) {
+          setSpeedTimerRunning(false);
+          showToast(t('Hết giờ Reading Exam! Hãy gắn lỗi dạng câu hỏi để bắt bệnh nhé.', 'Reading Exam time is up! Log missed question types below.'), 'coral');
+          return 0;
+        }
+        return rem - 1;
+      });
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [speedTimerRunning]);
+  }, [speedTimerRunning, showToast, t]);
+
+  const handleSaveReadingDiag = async () => {
+    if (readBreakdowns.length === 0 && !readErrorNote.trim()) return;
+    const now = new Date().toISOString();
+    if (readBreakdowns.length > 0) {
+      await commitQuestionBreakdownsToDb(readBreakdowns);
+    }
+    if (readErrorNote.trim()) {
+      await db.errorLogs.put({
+        id: `read-mini-${Date.now()}`,
+        trackId: settings.activeTrack,
+        tab: 'mistake',
+        wrongText: `[${readScope === 'single-passage' ? '1 Passage 20m' : 'Full 3 Passages 60m'}] ${activePassage?.title ?? 'Reading'}`,
+        rightText: readErrorNote.trim(),
+        tag: 'Word Choice',
+        noteVi: `Rút từ Reading Exam Mode (${readingWpm > 0 ? `${readingWpm} WPM` : 'đã bấm giờ'})`,
+        createdAt: now,
+        reviewCount: 0
+      });
+    }
+    if (activePassage) {
+      await saveReviewCycle({
+        id: `read-scope-${activePassage.id}-${Date.now()}`,
+        trackId: settings.activeTrack,
+        stage: levelGate.highestUnlockedStage,
+        sourceType: 'stage2-test',
+        sourceId: activePassage.id,
+        title: `${activePassage.title} (${readScope === 'single-passage' ? '1 Passage 20m' : 'Full 3 Passages 60m'})`,
+        stepsDone: { do: true, review: true, learn: true, repeat: true },
+        questionBreakdowns: readBreakdowns.length > 0 ? readBreakdowns : undefined,
+        practiceScope: readScope as PracticeExamScope,
+        scoreSummary: readingWpm > 0 ? `${readingWpm} WPM` : undefined,
+        notesVi: readErrorNote.trim() || undefined,
+        completed: true,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    setReadBreakdowns([]);
+    setReadErrorNote('');
+    setReadDiagOpen(false);
+    showToast(t('Đã lưu vào Bảng Bắt bệnh dạng câu hỏi & Sổ lỗi!', 'Saved to Question-Type Diagnostics & Error Log!'), 'sage');
+  };
 
   const readingWpm = speedElapsedSec >= 5 ? Math.round((passageWordCount / speedElapsedSec) * 60) : 0;
 
@@ -1508,17 +1712,6 @@ const ReadingStudio: React.FC = () => {
     });
     const readStep = shiftContext.steps.find((s) => s.id.includes('reading'));
     if (readStep) await markStepCompleted(readStep.id, readStep.minutes);
-  };
-
-  const handleTapWord = (rawWord: string, paragraphText: string) => {
-    const clean = rawWord.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '');
-    if (!clean || clean.length < 2) return;
-    const hint = activePassage?.vocabHints?.[clean.toLowerCase()];
-    const ctxSentence = extractContextSentence(paragraphText, clean);
-    setPickedWord(clean);
-    setPickedContext(ctxSentence);
-    setPickedIpa(hint?.ipa ?? '');
-    setPickedMeaning(hint?.meaningVi ?? '');
   };
 
   const handleAddWordToSrs = async (e: React.FormEvent) => {
@@ -1621,53 +1814,124 @@ const ReadingStudio: React.FC = () => {
             )}
           />
 
-          {/* Stage 2-3 Speed Reading WPM Exam Tracker */}
+          {/* Stage 2-3 Mini-Passage (20m) vs Full 3 Passages (60m) + WPM Exam Tracker */}
           {levelGate.stage2Unlocked ? (
-            <div className="rounded-2xl bg-butter-soft/55 border border-butter-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="rounded-2xl bg-butter-soft border border-butter-border px-3.5 py-3 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReadScope('single-passage');
+                      setReadCountdownSec(20 * 60);
+                      setSpeedElapsedSec(0);
+                      setSpeedTimerRunning(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-full font-display font-bold border ${
+                      readScope === 'single-passage'
+                        ? 'bg-sage text-white border-sage'
+                        : 'bg-surface border-line text-muted'
+                    }`}
+                  >
+                    {t('1 Passage lẻ (20p)', '1 Passage (20m)')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReadScope('full-reading');
+                      setReadCountdownSec(60 * 60);
+                      setSpeedElapsedSec(0);
+                      setSpeedTimerRunning(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-full font-display font-bold border ${
+                      readScope === 'full-reading'
+                        ? 'bg-blush text-white border-blush'
+                        : 'bg-surface border-line text-muted'
+                    }`}
+                  >
+                    {t('Full 3 Passages (60p)', 'Full 3 Passages (60m)')}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSpeedTimerRunning((v) => !v)}
+                    className="btn-primary py-1 px-3 text-xs"
+                  >
+                    {speedTimerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                    {speedTimerRunning ? t('Dừng', 'Pause') : t('Bấm giờ & WPM', 'Start & WPM')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpeedTimerRunning(false);
+                      setSpeedElapsedSec(0);
+                      setReadCountdownSec(readScope === 'single-passage' ? 20 * 60 : 60 * 60);
+                    }}
+                    className="btn-secondary py-1 px-2 text-xs"
+                    aria-label="Reset WPM"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReadDiagOpen((v) => !v)}
+                    className="btn-secondary py-1 px-2.5 text-xs border-blush-border text-blush"
+                  >
+                    {t('Gắn lỗi dạng bài', 'Log Q-Types')}
+                  </button>
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center gap-3">
-                <span className="font-display font-bold text-butter-deep dark:text-butter inline-flex items-center gap-1.5">
-                  <Gauge className="w-4 h-4" />
-                  Speed Reading ({passageWordCount} {t('từ', 'words')})
+                <span className={`font-display font-extrabold text-sm ${readCountdownSec < 180 ? 'text-coral' : 'text-ink'}`}>
+                  <Clock className="w-3.5 h-3.5 inline mr-1 -mt-0.5 text-sage" />
+                  {formatSec(readCountdownSec)}
                 </span>
-                <span className="font-display font-extrabold text-ink">{formatSec(speedElapsedSec)}</span>
+                <span className="font-display font-bold text-butter-deep dark:text-butter inline-flex items-center gap-1">
+                  <Gauge className="w-3.5 h-3.5" />
+                  {passageWordCount} {t('từ', 'words')} · {formatSec(speedElapsedSec)}
+                </span>
                 {readingWpm > 0 && (
                   <span className={`font-display font-bold ${readingWpm >= 180 ? 'text-sage' : 'text-coral'}`}>
                     {readingWpm} WPM
                     <span className="font-normal text-muted ml-1">
-                      ({t('mục tiêu ~200 WPM · 2.500 từ/60p', 'target ~200 WPM · 2,500w/60m')})
+                      ({t('mục tiêu ~200 WPM', 'target ~200 WPM')})
                     </span>
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSpeedTimerRunning((v) => !v)}
-                  className="btn-primary py-1 px-3 text-xs"
-                >
-                  {speedTimerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-                  {speedTimerRunning ? t('Dừng đo', 'Stop') : t('Đo WPM', 'Time WPM')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSpeedTimerRunning(false);
-                    setSpeedElapsedSec(0);
-                  }}
-                  className="btn-secondary py-1 px-2 text-xs"
-                  aria-label="Reset WPM"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                </button>
-              </div>
+
+              {readDiagOpen && (
+                <div className="space-y-2 pt-2 border-t border-butter-border">
+                  <QuestionTypeBreakdownPicker
+                    defaultSkill="reading"
+                    entries={readBreakdowns}
+                    onChange={setReadBreakdowns}
+                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      className="input-field py-1.5 text-xs flex-1"
+                      placeholder={t('Ghi bẫy paraphrase / lỗi đọc hiểu đẩy sang Sổ lỗi (tùy chọn)...', 'Optional paraphrase trap to push to Error Log...')}
+                      value={readErrorNote}
+                      onChange={(e) => setReadErrorNote(e.target.value)}
+                    />
+                    <button type="button" onClick={handleSaveReadingDiag} className="btn-primary py-1.5 text-xs shrink-0">
+                      {t('Lưu Bắt bệnh', 'Save Log')}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-[11px] text-muted flex items-center gap-1.5 px-1">
               <Lock className="w-3 h-3 text-coral" />
               <span>
                 {t(
-                  'Speed Reading WPM & Exam 60p Simulation tự mở khi lên Stage 2 (B1 → 6.0).',
-                  'Speed Reading WPM & 60m Exam Simulation unlock automatically at Stage 2 (B1 → 6.0).'
+                  'Luyện bài lẻ 20p / Full 60p & đo WPM tự mở khi lên Stage 2 (B1 → 6.0).',
+                  'Mini-Passage 20m / Full 60m Exam Timer & WPM unlock automatically at Stage 2 (B1 → 6.0).'
                 )}
               </span>
             </div>
@@ -1685,28 +1949,20 @@ const ReadingStudio: React.FC = () => {
             <h2 className="text-lg sm:text-xl font-extrabold text-ink pt-1">{activePassage.title}</h2>
           </div>
 
-          <div className="space-y-3.5 text-[15px] leading-7 text-ink max-w-[68ch]">
-            {activePassage.paragraphs.map((para, pIdx) => (
-              <p key={pIdx}>
-                {para.split(/\s+/).map((word, wIdx) => {
-                  const clean = word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase();
-                  const hasHint = Boolean(activePassage.vocabHints?.[clean]);
-                  return (
-                    <React.Fragment key={`${pIdx}-${wIdx}`}>
-                      <span
-                        onClick={() => handleTapWord(word, para)}
-                        className={`cursor-pointer rounded px-0.5 transition-colors hover:bg-blush-soft ${
-                          hasHint ? 'underline decoration-dotted decoration-sage underline-offset-4' : ''
-                        }`}
-                      >
-                        {word}
-                      </span>{' '}
-                    </React.Fragment>
-                  );
-                })}
-              </p>
-            ))}
-          </div>
+          {/* 2-Color Highlightable Reading Passage + Quick Notes + 1-Tap Context SRS */}
+          <HighlightableTextBlock
+            sourceType="reading"
+            sourceId={activePassage.id}
+            paragraphs={activePassage.paragraphs}
+            vocabHints={activePassage.vocabHints}
+            onSaveToSrs={(selectedText, contextSentence) => {
+              const hint = activePassage.vocabHints?.[selectedText.toLowerCase()];
+              setPickedWord(selectedText);
+              setPickedContext(contextSentence);
+              setPickedIpa(hint?.ipa ?? '');
+              setPickedMeaning(hint?.meaningVi ?? '');
+            }}
+          />
 
           {pickedWord && (
             <form
@@ -1845,8 +2101,47 @@ const WritingStudio: React.FC = () => {
     [],
     [] as VisualAsset[]
   );
+  const ideaCards = useLiveQuery(
+    () => db.ideaCards.where('trackId').equals(settings.activeTrack).toArray(),
+    [settings.activeTrack],
+    [] as IdeaCard[]
+  );
 
   const [taskMode, setTaskMode] = useState<'stage1' | 'task1' | 'task2'>('stage1');
+  const [scaffoldMode, setScaffoldMode] = useState<'free' | 'guided'>('free');
+  const [guidedStep, setGuidedStep] = useState<1 | 2 | 3 | 4>(1);
+  const [promptKeywords, setPromptKeywords] = useState('');
+  const [essayType, setEssayType] = useState<string>('Opinion');
+  const [ideaTopicFilter, setIdeaTopicFilter] = useState<string>('All');
+  const [pickedIdeaIds, setPickedIdeaIds] = useState<string[]>([]);
+  const [outline, setOutline] = useState({
+    introOrTopic: '',
+    body1OrSupport: '',
+    body2OrExample: '',
+    conclusion: ''
+  });
+  const [showOutlinePin, setShowOutlinePin] = useState(true);
+
+  const pickedIdeas = useMemo(
+    () => ideaCards.filter((c) => pickedIdeaIds.includes(c.id)),
+    [ideaCards, pickedIdeaIds]
+  );
+
+  const filteredIdeas = useMemo(
+    () => (ideaTopicFilter === 'All' ? ideaCards : ideaCards.filter((c) => c.topic === ideaTopicFilter)),
+    [ideaCards, ideaTopicFilter]
+  );
+
+  const togglePickIdea = (card: IdeaCard) => {
+    setPickedIdeaIds((prev) => {
+      if (prev.includes(card.id)) return prev.filter((id) => id !== card.id);
+      if (prev.length >= 2) {
+        showToast(t('Nên chọn tối đa 2 thẻ Ý tưởng để bài viết sâu và mạch lạc nhé!', 'Pick up to 2 Idea Bank cards for a focused essay!'), 'blush');
+        return [prev[1], card.id];
+      }
+      return [...prev, card.id];
+    });
+  };
   const [examMode, setExamMode] = useState(false);
   const [examRemaining, setExamRemaining] = useState(20 * 60);
   const [examRunning, setExamRunning] = useState(false);
@@ -2017,18 +2312,45 @@ const WritingStudio: React.FC = () => {
           </button>
         </div>
 
-        {taskMode !== 'stage1' && (
-          <button
-            type="button"
-            onClick={() => setExamMode((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border ${
-              examMode ? 'bg-coral-soft border-coral-border text-coral' : 'bg-subtle border-line text-muted'
-            }`}
-          >
-            {examMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {examMode ? 'Exam Mode: Ẩn bảng tra từ' : 'Exam Mode: Tắt'}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Guided 4-Step Scaffold vs Free Exam Switch */}
+          <div className="inline-flex rounded-full bg-subtle p-0.5 border border-line text-xs">
+            <button
+              type="button"
+              onClick={() => setScaffoldMode('free')}
+              className={`px-3 py-1 rounded-full font-display font-bold ${
+                scaffoldMode === 'free' ? 'bg-sage text-white' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {t('Viết tự do (Exam)', 'Free Write (Exam)')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setScaffoldMode('guided');
+                setGuidedStep(1);
+              }}
+              className={`px-3 py-1 rounded-full font-display font-bold ${
+                scaffoldMode === 'guided' ? 'bg-blush text-white' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {t('Viết từng bước (4 bước)', 'Guided 4 Steps')}
+            </button>
+          </div>
+
+          {taskMode !== 'stage1' && (
+            <button
+              type="button"
+              onClick={() => setExamMode((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border ${
+                examMode ? 'bg-coral-soft border-coral-border text-coral' : 'bg-subtle border-line text-muted'
+              }`}
+            >
+              {examMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {examMode ? 'Exam Mode: Ẩn bảng tra từ' : 'Exam Mode: Tắt'}
+            </button>
+          )}
+        </div>
       </div>
 
       {taskMode === 'stage1' && (
@@ -2121,6 +2443,240 @@ const WritingStudio: React.FC = () => {
             />
           )}
         </div>
+
+        {/* STEP-BY-STEP WRITING SCAFFOLD (Guided 4 Steps — Stage 1 Compact / Stage 2-3 Full) */}
+        {scaffoldMode === 'guided' && (
+          <div className="rounded-2xl bg-subtle border border-blush-border p-4 space-y-3.5">
+            {/* Compact Static 4-Step Progress Bar */}
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  { step: 1 as const, label: t('1. Phân tích đề', '1. Analyze') },
+                  { step: 2 as const, label: t('2. Chọn ý', '2. Ideas') },
+                  { step: 3 as const, label: t('3. Dàn ý', '3. Outline') },
+                  { step: 4 as const, label: t('4. Viết bài', '4. Draft') }
+                ] as const
+              ).map((s) => (
+                <button
+                  key={s.step}
+                  type="button"
+                  onClick={() => setGuidedStep(s.step)}
+                  className={`py-1.5 px-2 rounded-xl text-[11px] font-display font-bold border text-center transition-colors ${
+                    guidedStep === s.step
+                      ? 'bg-blush text-white border-blush'
+                      : guidedStep > s.step
+                        ? 'bg-sage-soft border-sage-border text-sage'
+                        : 'bg-surface border-line text-muted'
+                  }`}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Step 1: Analyze Prompt Keywords & Essay/Task Type */}
+            {guidedStep === 1 && (
+              <div className="space-y-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-ink">
+                    {t('Gạch chân từ khóa chính của đề bài:', 'Extract key prompt keywords:')}
+                  </label>
+                  <input
+                    type="text"
+                    className="input-field py-2 text-xs"
+                    placeholder={t('VD: self-study online, advantages, challenge...', 'e.g., remote work, work-life balance, commuting...')}
+                    value={promptKeywords}
+                    onChange={(e) => setPromptKeywords(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-ink">{t('Xác định dạng bài:', 'Select task / essay type:')}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(taskMode === 'stage1'
+                      ? ['Daily Routine / Experience', 'Opinion', 'Advantages & Challenges']
+                      : ['Opinion', 'Discussion', 'Problem-Solution', 'Chart Overview']
+                    ).map((tp) => (
+                      <button
+                        key={tp}
+                        type="button"
+                        onClick={() => setEssayType(tp)}
+                        className={`px-3 py-1 rounded-full text-xs font-display font-bold border ${
+                          essayType === tp
+                            ? 'bg-sage-soft border-sage text-sage'
+                            : 'bg-surface border-line text-muted hover:text-ink'
+                        }`}
+                      >
+                        {tp}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button type="button" onClick={() => setGuidedStep(2)} className="btn-blush text-xs py-1.5">
+                    {t('Sang Bước 2: Chọn ý Idea Bank →', 'Next: Step 2 Idea Bank →')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 2: Pull 1-2 Cards Directly from Idea Bank */}
+            {guidedStep === 2 && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-ink">
+                    {t(`Kéo 1–2 thẻ từ Idea Bank vào nháp (đã chọn ${pickedIdeaIds.length}/2):`, `Pull 1–2 Idea Bank cards into draft (${pickedIdeaIds.length}/2 picked):`)}
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {['All', ...Array.from(new Set(ideaCards.map((c) => c.topic)))].map((tp) => (
+                      <button
+                        key={tp}
+                        type="button"
+                        onClick={() => setIdeaTopicFilter(tp)}
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-display font-bold border ${
+                          ideaTopicFilter === tp ? 'bg-sage text-white border-sage' : 'bg-surface border-line text-muted'
+                        }`}
+                      >
+                        {tp}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
+                  {filteredIdeas.map((card) => {
+                    const picked = pickedIdeaIds.includes(card.id);
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => togglePickIdea(card)}
+                        className={`rounded-2xl p-3 text-left border space-y-1 transition-colors ${
+                          picked ? 'bg-sage-soft border-sage' : 'bg-surface border-line hover:border-blush-border'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[11px]">
+                          <span className="font-display font-bold text-blush">{card.topic}</span>
+                          <span className={`font-display font-bold ${picked ? 'text-sage' : 'text-muted'}`}>
+                            {picked ? t('✓ Đã kéo vào nháp', '✓ In Draft') : t('+ Kéo vào nháp', '+ Pull')}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-ink leading-snug">{card.mainPoint}</p>
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {card.collocations.filter(Boolean).map((c) => (
+                            <span key={c} className="text-[10px] px-2 py-0.5 rounded-full bg-subtle text-sage font-medium">
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <button type="button" onClick={() => setGuidedStep(1)} className="btn-ghost text-xs">
+                    ← {t('Bước 1', 'Step 1')}
+                  </button>
+                  <button type="button" onClick={() => setGuidedStep(3)} className="btn-blush text-xs py-1.5">
+                    {t('Sang Bước 3: Lập dàn ý →', 'Next: Step 3 Outline →')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Compact 3-Part (Stage 1) or 4-Part (Stage 2-3) Outline */}
+            {guidedStep === 3 && (
+              <div className="space-y-2.5">
+                <div className="text-xs font-bold text-ink">
+                  {taskMode === 'stage1'
+                    ? t('Dàn ý gọn 1 đoạn (Stage 1): Câu chủ đề · 2 ý hỗ trợ · Ví dụ', 'Compact Paragraph Outline (Stage 1): Topic · 2 Supports · Example')
+                    : t('Dàn ý 4 phần IELTS: Mở bài · Thân bài 1 · Thân bài 2 · Kết bài', '4-Part IELTS Outline: Intro · Body 1 · Body 2 · Conclusion')}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    className="input-field py-2 text-xs"
+                    placeholder={taskMode === 'stage1' ? t('1. Câu chủ đề (Topic sentence)...', '1. Topic sentence...') : t('1. Mở bài (Paraphrase + Thesis / Overview)...', '1. Intro (Paraphrase + Thesis/Overview)...')}
+                    value={outline.introOrTopic}
+                    onChange={(e) => setOutline((o) => ({ ...o, introOrTopic: e.target.value }))}
+                  />
+                  <input
+                    type="text"
+                    className="input-field py-2 text-xs"
+                    placeholder={taskMode === 'stage1' ? t('2. 2 ý hỗ trợ ngắn...', '2. Two supporting points...') : t('2. Thân bài 1 (Luận điểm + giải thích + ví dụ)...', '2. Body 1 (Main point + reason + example)...')}
+                    value={outline.body1OrSupport}
+                    onChange={(e) => setOutline((o) => ({ ...o, body1OrSupport: e.target.value }))}
+                  />
+                  <input
+                    type="text"
+                    className="input-field py-2 text-xs"
+                    placeholder={taskMode === 'stage1' ? t('3. Ví dụ thực tế về bản thân...', '3. Concrete personal example...') : t('3. Thân bài 2 (Luận điểm 2 / So sánh số liệu)...', '3. Body 2 (Point 2 / Key comparison)...')}
+                    value={outline.body2OrExample}
+                    onChange={(e) => setOutline((o) => ({ ...o, body2OrExample: e.target.value }))}
+                  />
+                  {taskMode !== 'stage1' && (
+                    <input
+                      type="text"
+                      className="input-field py-2 text-xs"
+                      placeholder={t('4. Kết bài (Tóm ý, không thêm ý mới)...', '4. Conclusion (Summarize, no new ideas)...')}
+                      value={outline.conclusion}
+                      onChange={(e) => setOutline((o) => ({ ...o, conclusion: e.target.value }))}
+                    />
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <button type="button" onClick={() => setGuidedStep(2)} className="btn-ghost text-xs">
+                    ← {t('Bước 2', 'Step 2')}
+                  </button>
+                  <button type="button" onClick={() => setGuidedStep(4)} className="btn-primary text-xs py-1.5">
+                    {t('Sang Bước 4: Viết hoàn chỉnh ↓', 'Next: Step 4 Full Draft ↓')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Step 4: Compact Pinned Outline & Pulled Collocations right above the editor */}
+            {guidedStep === 4 && (
+              <div className="sticky-note p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display font-extrabold text-butter-deep dark:text-butter">
+                    📌 {t(`Dàn ý ghim (${essayType})`, `Pinned Outline (${essayType})`)}
+                    {promptKeywords && <span className="font-normal text-ink ml-1.5">· {promptKeywords}</span>}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setGuidedStep(3)} className="text-[11px] font-bold text-blush hover:underline">
+                      {t('Sửa dàn ý', 'Edit')}
+                    </button>
+                    <button type="button" onClick={() => setShowOutlinePin((v) => !v)} className="text-[11px] font-bold text-sage">
+                      {showOutlinePin ? t('Thu gọn', 'Hide') : t('Mở ra', 'Show')}
+                    </button>
+                  </div>
+                </div>
+
+                {showOutlinePin && (
+                  <div className="space-y-1.5 text-ink">
+                    {outline.introOrTopic && <div><strong>1.</strong> {outline.introOrTopic}</div>}
+                    {outline.body1OrSupport && <div><strong>2.</strong> {outline.body1OrSupport}</div>}
+                    {outline.body2OrExample && <div><strong>3.</strong> {outline.body2OrExample}</div>}
+                    {taskMode !== 'stage1' && outline.conclusion && <div><strong>4.</strong> {outline.conclusion}</div>}
+                    {pickedIdeas.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1 border-t border-butter-border">
+                        <span className="text-[11px] font-bold text-sage mr-1">Collocations:</span>
+                        {pickedIdeas.flatMap((c) => c.collocations).filter(Boolean).map((col, idx) => (
+                          <span key={idx} className="text-[11px] px-2 py-0.5 rounded-full bg-surface border border-sage-border text-sage font-medium">
+                            {col}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Task 1 Trend Reference Drawer (Auto-hidden when Exam Mode is ON!) */}
         {taskMode === 'task1' && !examMode && (

@@ -26,6 +26,11 @@ import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { LockedGateModal, type LockedTarget } from '../components/LockedGateModal';
 import { LevelTrendChart, RadarStatsChart } from '../components/CozyArt';
 import { BOTANICAL_SPECIES, BotanicalPlantArt, PassportStampArt } from '../components/BotanicalIllustrations';
+import {
+  commitQuestionBreakdownsToDb,
+  QuestionTypeBreakdownPicker,
+  QuestionTypeDiagnosticsCard
+} from '../components/QuestionTypeDiagnostics';
 import { QUEST_NODES } from '../data/seedQuestMap';
 import { buildLevelTrendSeries } from '../utils/rpgEngine';
 import type {
@@ -35,6 +40,7 @@ import type {
   GrammarUnit,
   MistakeReason,
   MockScore,
+  QuestionTypeEntry,
   ReviewCycleLog,
   ShiftDayRecord,
   VocabCard
@@ -125,11 +131,13 @@ export const ProgressPage: React.FC = () => {
   const [s2ScoreNote, setS2ScoreNote] = useState('');
   const [s2Reasons, setS2Reasons] = useState<MistakeReason[]>([]);
   const [s2KeyLesson, setS2KeyLesson] = useState('');
+  const [s2Breakdowns, setS2Breakdowns] = useState<QuestionTypeEntry[]>([]);
 
   // Stage 3: Full Test (1 Test = 1 Deep Review) state
   const [s3TestTitle, setS3TestTitle] = useState('');
   const [s3ScoreSummary, setS3ScoreSummary] = useState('');
   const [s3ReviewNote, setS3ReviewNote] = useState('');
+  const [s3Breakdowns, setS3Breakdowns] = useState<QuestionTypeEntry[]>([]);
 
   // Stage 3: Quick add C1-C2 phrase
   const [newPhrase, setNewPhrase] = useState('');
@@ -375,12 +383,17 @@ export const ProgressPage: React.FC = () => {
       title: s2TestTitle.trim(),
       stepsDone: { do: true, review: true, learn: true, repeat: true },
       mistakeReasons: s2Reasons,
+      questionBreakdowns: s2Breakdowns.length > 0 ? s2Breakdowns : undefined,
       scoreSummary: s2ScoreNote.trim() || undefined,
       notesVi: s2KeyLesson.trim() || undefined,
       completed: true,
       createdAt: now,
       updatedAt: now
     });
+
+    if (s2Breakdowns.length > 0) {
+      await commitQuestionBreakdownsToDb(s2Breakdowns);
+    }
 
     if (s2KeyLesson.trim()) {
       await db.errorLogs.put({
@@ -400,7 +413,8 @@ export const ProgressPage: React.FC = () => {
     setS2ScoreNote('');
     setS2Reasons([]);
     setS2KeyLesson('');
-    showToast('Đã lưu Phiếu chữa đề Stage 2 (tính vào điều kiện mở Stage 3)!', 'sage');
+    setS2Breakdowns([]);
+    showToast('Đã lưu Phiếu chữa đề & cập nhật bảng Bắt bệnh dạng câu hỏi!', 'sage');
   };
 
   const handleStartStage3FullTest = async (e: React.FormEvent) => {
@@ -446,15 +460,20 @@ export const ProgressPage: React.FC = () => {
       createdAt: now,
       reviewCount: 0
     });
+    if (s3Breakdowns.length > 0) {
+      await commitQuestionBreakdownsToDb(s3Breakdowns);
+    }
     await saveReviewCycle({
       ...testLog,
       stepsDone: { do: true, review: true, learn: true, repeat: true },
+      questionBreakdowns: s3Breakdowns.length > 0 ? s3Breakdowns : testLog.questionBreakdowns,
       notesVi: s3ReviewNote.trim(),
       completed: true,
       updatedAt: now
     });
     setS3ReviewNote('');
-    showToast('Đã hoàn tất Deep Review & mở khóa nút bắt đầu đề mới!', 'sage');
+    setS3Breakdowns([]);
+    showToast('Đã hoàn tất Deep Review, cập nhật Bắt bệnh dạng bài & mở khóa đề mới!', 'sage');
   };
 
   const handleIncrementPhraseUsage = async (p: AcademicPhrase) => {
@@ -836,6 +855,12 @@ export const ProgressPage: React.FC = () => {
                 </div>
               </div>
 
+              <QuestionTypeBreakdownPicker
+                defaultSkill="reading"
+                entries={s2Breakdowns}
+                onChange={setS2Breakdowns}
+              />
+
               <input
                 type="text"
                 className="input-field py-2 text-xs"
@@ -964,6 +989,11 @@ export const ProgressPage: React.FC = () => {
                     <strong>Đang khóa nút bắt đầu đề mới:</strong> Bạn vừa làm <strong>{levelGate.pendingDeepReviewTest.title}</strong> nhưng chưa hoàn tất bước <em>Chữa & rút lỗi sai</em> vào Sổ lỗi sai.
                   </div>
                 </div>
+                <QuestionTypeBreakdownPicker
+                  defaultSkill="reading"
+                  entries={s3Breakdowns}
+                  onChange={setS3Breakdowns}
+                />
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
@@ -1171,6 +1201,12 @@ export const ProgressPage: React.FC = () => {
           <RadarStatsChart stats={rpgStats} />
         </div>
       </section>
+
+      {/* IELTS Question-Type Diagnostics (Study4 / YouPass Style — Stage 2-3 Gated) */}
+      <QuestionTypeDiagnosticsCard
+        unlocked={levelGate.stage2Unlocked}
+        onLockedClick={() => setLockedModalTarget('stage2')}
+      />
 
       {/* 12-Species Illustrated Botanical Garden + Cumulative Hours (500–800h) */}
       <section className="card p-5 space-y-4 border-sage-border">

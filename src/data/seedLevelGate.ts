@@ -159,7 +159,7 @@ export const SEED_ACADEMIC_PHRASES: AcademicPhrase[] = [
     category: 'collocation',
     phrase: 'strike a balance between A and B',
     meaningVi: 'cân bằng giữa A và B',
-    example: 'Shift workers often struggle to strike a balance between rest and study.',
+    example: 'Young professionals often struggle to strike a balance between career growth and personal rest.',
     naturalNoteVi: 'Cụm tự nhiên, dễ dùng cho chủ đề Work/Life thay vì dịch từng chữ "balance work and life".',
     usageCount: 0,
     createdAt: now

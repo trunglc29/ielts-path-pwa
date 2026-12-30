@@ -34,7 +34,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pos: 'v.',
     meaningVi: 'đồng ý, nhất trí',
     example: 'Both teams agree to meet again on Friday morning.',
-    clozeSentence: 'I completely _____ with your plan for the night shift.',
+    clozeSentence: 'I completely _____ with your plan for the weekend trip.',
     clozeAnswer: 'agree'
   },
   {
@@ -55,7 +55,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pronunciation: '/əˈraɪv/',
     pos: 'v.',
     meaningVi: 'đến nơi, tới nơi',
-    example: 'I usually arrive at the factory ten minutes before my shift.',
+    example: 'I usually arrive at the office ten minutes before the first meeting.',
     clozeSentence: 'What time does the morning train _____ at the station?',
     clozeAnswer: 'arrive'
   },
@@ -111,7 +111,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pos: 'adv.',
     meaningVi: 'cuối cùng thì',
     example: 'After three months of daily practice, he finally reached B1.',
-    clozeSentence: 'After a long night shift, I _____ got home at eight.',
+    clozeSentence: 'After a long flight from Hanoi, we _____ arrived at the hotel at eight.',
     clozeAnswer: 'finally'
   },
   {
@@ -187,7 +187,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pronunciation: '/ˈprɒmɪs/',
     pos: 'v. / n.',
     meaningVi: 'hứa; lời hứa',
-    example: 'He made a promise to study at least forty minutes on day shifts.',
+    example: 'He made a promise to study at least forty minutes every weekday.',
     clozeSentence: 'I _____ to finish reviewing all due cards before bed.',
     clozeAnswer: 'promise'
   },
@@ -231,7 +231,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pronunciation: '/wel/',
     pos: 'adv. / adj.',
     meaningVi: 'tốt, giỏi, khỏe mạnh',
-    example: 'If you sleep well after K3, your focus returns much faster.',
+    example: 'If you sleep well every evening, your focus returns much faster.',
     clozeSentence: 'She speaks English very _____ after two years of self-study.',
     clozeAnswer: 'well'
   },
@@ -277,8 +277,8 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pronunciation: '/ˈkemɪkəl/',
     pos: 'n. / adj.',
     meaningVi: 'hóa chất; thuộc hóa học',
-    example: 'Workers must wear gloves when handling strong chemical cleaners.',
-    clozeSentence: 'The factory stores every _____ in clearly labeled containers.',
+    example: 'Always wear gloves when using strong chemical cleaners at home.',
+    clozeSentence: 'The science lab stores every _____ in clearly labeled glass bottles.',
     clozeAnswer: 'chemical'
   },
   {
@@ -311,7 +311,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pos: 'n. / v.',
     meaningVi: 'thí nghiệm, thử nghiệm',
     example: 'The students ran a simple experiment to test water temperature.',
-    clozeSentence: 'Let us _____ with studying in the morning before shift K2.',
+    clozeSentence: 'Let us _____ with a new recipe for Sunday family dinner.',
     clozeAnswer: 'experiment'
   },
   {
@@ -442,7 +442,7 @@ const BOOK1_UNIT1_AND_2: RawWord[] = [
     pronunciation: '/ˈterəbəl/',
     pos: 'adj.',
     meaningVi: 'tồi tệ, khủng khiếp',
-    example: 'I had a terrible headache after skipping sleep on a night shift.',
+    example: 'I had a terrible headache after staying up too late watching movies.',
     clozeSentence: 'The traffic was _____ during the heavy evening storm.',
     clozeAnswer: 'terrible'
   },

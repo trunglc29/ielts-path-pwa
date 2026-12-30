@@ -16,7 +16,7 @@ export const SEED_DICTATION_LESSONS: DictationLesson[] = [
       'I usually wake up at six thirty and drink a glass of warm water.',
       'Before going to work, I eat a simple breakfast with eggs and bread.',
       'I never check social media during the first hour of the day.',
-      'This quiet habit helps me stay focused for my morning shift.'
+      'This quiet habit helps me stay focused throughout a busy workday.'
     ]
   },
   {
@@ -56,15 +56,15 @@ export const SEED_DICTATION_LESSONS: DictationLesson[] = [
     trackId: 'en-ielts',
     stage: 1,
     level: 'B1',
-    title: 'Sleeping Well on Night Shifts',
-    topic: 'Quản lý giấc ngủ khi đi ca',
-    sourceNote: 'Bài nghe mẫu B1 — từ vựng sức khỏe & lịch ca',
+    title: 'Ordering Dinner at a Local Restaurant',
+    topic: 'Food, Cooking & Eating Out (Giao tiếp ăn uống)',
+    sourceNote: 'Bài nghe mẫu B1 — từ vựng nhà hàng, gọi món & giao tiếp lịch sự',
     createdAt: now,
     sentences: [
-      'Working a night shift changes the natural rhythm of the human body.',
-      'To recover properly, workers should keep their bedroom dark and cool during the day.',
-      'Drinking strong coffee right before the end of a shift can ruin your daytime sleep.',
-      'Even a short fifteen-minute review session is enough to maintain a learning habit.'
+      'Good evening, could we have a quiet table for two near the window?',
+      'We would like to start with fresh spring rolls and two glasses of iced tea.',
+      'Could you recommend a popular local dish that is not too spicy?',
+      'Everything tasted wonderful, so could we please have the bill when you are ready?'
     ]
   },
   {
@@ -91,12 +91,12 @@ export const SEED_SPEAKING_PROMPTS: SpeakingPrompt[] = [
     trackId: 'en-ielts',
     stage: 1,
     level: 'A2',
-    category: 'Work & Daily Routine',
+    category: 'Work, Study & Daily Routine',
     prompt: 'Do you work or are you a student? What is a typical day like for you?',
     modelAnswer:
-      'I currently work full-time in rotating shifts. On morning shifts, I start at seven thirty and finish in the afternoon, so I usually study English in the evening for about forty minutes.',
-    keyChunks: ['work in rotating shifts', 'start at seven thirty', 'study English in the evening'],
-    tipsVi: 'Trả lời 2–3 câu rõ ràng, nhấn đúng âm cuối của "shifts", "starts", "minutes".'
+      'I currently work full-time during the week. Most mornings I wake up around six thirty, have a quick breakfast at home, and commute to work, then I spend about forty minutes in the evening practicing English.',
+    keyChunks: ['work full-time', 'have a quick breakfast', 'practice English in the evening'],
+    tipsVi: 'Trả lời 2–3 câu rõ ràng, nhấn đúng âm cuối của "mornings", "minutes", "commute".'
   },
   {
     id: 'spk-2',
@@ -175,24 +175,24 @@ export const SEED_SPEAKING_PROMPTS: SpeakingPrompt[] = [
     trackId: 'en-ielts',
     stage: 1,
     level: 'B1',
-    category: 'Health & Sleep',
-    prompt: 'How do you stay healthy when your schedule is busy?',
+    category: 'Health, Fitness & Sleep',
+    prompt: 'How do you stay healthy when your weekly schedule is busy?',
     modelAnswer:
-      'Because I work different shifts, getting enough sleep is my top priority. I also try to drink plenty of water, avoid heavy meals late at night, and stretch for ten minutes after work.',
-    keyChunks: ['my top priority', 'drink plenty of water', 'avoid heavy meals'],
-    tipsVi: 'Tập nói rõ các cụm 3 từ theo nhịp thay vì đọc rời rạc từng chữ.'
+      'Even when my weekly schedule gets busy, getting enough sleep and doing regular exercise are my top priorities. I also try to drink plenty of water, avoid heavy meals late in the evening, and stretch for ten minutes after work.',
+    keyChunks: ['do regular exercise', 'my top priorities', 'avoid heavy meals'],
+    tipsVi: 'Nhớ cụm chuẩn "do exercise" (không dùng "make exercise") và ngắt nhịp rõ từng cụm 3 từ.'
   },
   {
     id: 'spk-9',
     trackId: 'en-ielts',
     stage: 1,
     level: 'B1',
-    category: 'Weekends & Days Off',
-    prompt: 'How do you usually spend your days off?',
+    category: 'Family, Friends & Weekends',
+    prompt: 'How do you usually spend your weekends?',
     modelAnswer:
-      'On my days off, I usually sleep in a little bit to recover my energy. After that, I catch up on household chores, spend an hour reviewing my study notes, and have a relaxed meal with family.',
-    keyChunks: ['sleep in a little bit', 'recover my energy', 'catch up on household chores'],
-    tipsVi: 'Dùng "On my days off" (giới từ "on" cho ngày).'
+      'At the weekend, I usually sleep in a little bit to recharge my energy. After that, I catch up on household chores, meet close friends for coffee, and enjoy a home-cooked meal with my family.',
+    keyChunks: ['at the weekend', 'recharge my energy', 'home-cooked meal'],
+    tipsVi: 'Dùng chuẩn "at the weekend" (Anh-Anh) hoặc "on the weekend" (Anh-Mỹ), KHÔNG dùng "in the weekend".'
   }
 ];
 
@@ -208,7 +208,7 @@ export const SEED_READING_PASSAGES: ReadingPassage[] = [
     paragraphs: [
       'Many busy adults believe they cannot learn a foreign language because they do not have long hours of free time. However, recent studies on adult learning suggest that consistency matters far more than session length. Studying for forty focused minutes five or six days a week builds stronger memory than cramming for three hours every Sunday.',
       'One major reason is how the human brain stores new vocabulary. When you review a word shortly before you forget it, the connection in your memory grows stronger. This method, known as spaced repetition, works best when you practice in short daily sessions without checking notifications or switching between apps.',
-      'Even on exhausted days, such as during a night shift, keeping a tiny fifteen-minute maintenance routine protects your habit. You do not need to learn new grammar every single day; simply reviewing old mistakes keeps your momentum alive.'
+      'Even on exhausted days, such as after a demanding workday or a long commute, keeping a tiny fifteen-minute maintenance routine protects your habit. You do not need to learn new grammar every single day; simply reviewing old mistakes keeps your momentum alive.'
     ],
     vocabHints: {
       consistency: { ipa: '/kənˈsɪstənsi/', meaningVi: 'sự đều đặn, nhất quán' },
@@ -236,7 +236,7 @@ export const SEED_READING_PASSAGES: ReadingPassage[] = [
         question: 'How does spaced repetition strengthen memory?',
         options: [
           'By reviewing a word shortly before you forget it',
-          'By writing each word fifty times in one night',
+          'By copying each word fifty times in one evening',
           'By listening to music while reading',
           'By memorizing dictionary pages in order'
         ],
@@ -245,7 +245,7 @@ export const SEED_READING_PASSAGES: ReadingPassage[] = [
       },
       {
         id: 'r1-q3',
-        question: 'What does the author recommend on very tiring days like night shifts?',
+        question: 'What does the author recommend on very tiring days?',
         options: [
           'Skip studying for the whole week',
           'Study two hours of hard grammar',
@@ -262,58 +262,58 @@ export const SEED_READING_PASSAGES: ReadingPassage[] = [
     trackId: 'en-ielts',
     stage: 1,
     level: 'A2+',
-    title: 'Simple Habits That Help Shift Workers Sleep Better',
-    topic: 'Sức khỏe & Nhịp sinh học',
+    title: 'How Cooking at Home Improves Both Health and Budgets',
+    topic: 'Food, Health & Everyday Life (Chủ đề giao tiếp & IELTS)',
     createdAt: now,
     paragraphs: [
-      'Millions of people around the world work rotating shifts in hospitals, factories, transport, and logistics. While shift work keeps essential services running day and night, it can confuse the internal clock of the body. As a result, many shift workers struggle to fall asleep during daylight hours.',
-      'Sleep specialists recommend controlling light exposure first. Wearing sunglasses on the way home after a night shift tells the brain that it is time to rest. Once home, using thick curtains or an eye mask helps create a calm, dark environment similar to nighttime.',
-      'Caffeine timing also makes a noticeable difference. A small cup of coffee at the start of a night shift can improve alertness, but drinking caffeine within four hours of bedtime often leads to shallow sleep. Finally, keeping meals light overnight prevents stomach discomfort when lying down.'
+      'In busy modern cities, food delivery apps make it effortless to order restaurant meals with just a few taps on a smartphone. While eating out saves preparation time, nutritionists warn that restaurant dishes often contain far more salt, sugar, and cooking oil than homemade food.',
+      'Preparing simple meals at home gives people full control over fresh ingredients and portion sizes. Even cooking three or four dinners a week can noticeably improve energy levels and help families maintain a balanced diet without following strict rules.',
+      'There is also a clear financial benefit. Planning a weekly grocery list reduces impulse purchases and cuts household food waste. Over the course of a year, replacing just half of weekly takeout orders with home-cooked meals can save a substantial amount of money.'
     ],
     vocabHints: {
-      rotating: { ipa: '/rəʊˈteɪtɪŋ/', meaningVi: 'luân phiên, xoay vòng' },
-      essential: { ipa: '/ɪˈsenʃəl/', meaningVi: 'thiết yếu, quan trọng' },
-      exposure: { ipa: '/ɪkˈspəʊʒər/', meaningVi: 'sự tiếp xúc (ánh sáng)' },
-      alertness: { ipa: '/əˈlɜːtnəs/', meaningVi: 'sự tỉnh táo' },
-      shallow: { ipa: '/ˈʃæləʊ/', meaningVi: 'nông (giấc ngủ không sâu)' },
-      discomfort: { ipa: '/dɪsˈkʌmfət/', meaningVi: 'sự khó chịu' }
+      effortless: { ipa: '/ˈefətləs/', meaningVi: 'dễ dàng, không tốn sức' },
+      ingredients: { ipa: '/ɪnˈɡriːdiənts/', meaningVi: 'nguyên liệu nấu ăn' },
+      portion: { ipa: '/ˈpɔːʃən/', meaningVi: 'khẩu phần ăn' },
+      noticeably: { ipa: '/ˈnəʊtɪsəbli/', meaningVi: 'một cách rõ rệt' },
+      impulse: { ipa: '/ˈɪmpʌls/', meaningVi: 'bốc đồng, ngẫu hứng' },
+      substantial: { ipa: '/səbˈstænʃəl/', meaningVi: 'đáng kể, lớn' }
     },
     questions: [
       {
         id: 'r2-q1',
-        question: 'Why do many shift workers have trouble sleeping during the day?',
+        question: 'What concern do nutritionists raise about frequent restaurant meals?',
         options: [
-          'They work too few hours',
-          'Rotating shifts confuse the body’s internal clock',
-          'Daytime temperatures are always cold',
-          'They do not like sleeping in bedrooms'
+          'They always take too long to deliver',
+          'They often contain high levels of salt, sugar, and oil',
+          'They are never available on smartphones',
+          'They use too many fresh vegetables'
         ],
-        answer: 'Rotating shifts confuse the body’s internal clock',
-        explanationVi: 'Đoạn 1: "it can confuse the internal clock of the body."'
+        answer: 'They often contain high levels of salt, sugar, and oil',
+        explanationVi: 'Đoạn 1: "restaurant dishes often contain far more salt, sugar, and cooking oil than homemade food."'
       },
       {
         id: 'r2-q2',
-        question: 'Why do experts suggest wearing sunglasses on the way home after a night shift?',
+        question: 'How does cooking at home benefit personal health?',
         options: [
-          'To look more professional',
-          'To reduce bright light so the brain prepares to rest',
-          'To protect eyes from wind only',
-          'To stay awake for the whole afternoon'
+          'It forces people to follow extreme diets',
+          'It lets people control fresh ingredients and portion sizes',
+          'It completely eliminates grocery shopping',
+          'It requires cooking every single meal from scratch'
         ],
-        answer: 'To reduce bright light so the brain prepares to rest',
-        explanationVi: 'Đoạn 2: Đeo kính mát hạn chế ánh sáng mạnh giúp não nhận tín hiệu sắp đến giờ ngủ.'
+        answer: 'It lets people control fresh ingredients and portion sizes',
+        explanationVi: 'Đoạn 2: Nấu ăn tại nhà giúp kiểm soát nguyên liệu tươi và khẩu phần ăn hợp lý.'
       },
       {
         id: 'r2-q3',
-        question: 'When should shift workers avoid caffeine?',
+        question: 'How does a weekly grocery list help save money?',
         options: [
-          'At the very start of the shift',
-          'Within four hours before going to sleep',
-          'On their days off only',
-          'Never, caffeine does not affect sleep'
+          'By making restaurant delivery free',
+          'By reducing impulse purchases and food waste',
+          'By replacing all supermarkets with cafes',
+          'By doubling weekly takeout orders'
         ],
-        answer: 'Within four hours before going to sleep',
-        explanationVi: 'Đoạn 3: "drinking caffeine within four hours of bedtime often leads to shallow sleep."'
+        answer: 'By reducing impulse purchases and food waste',
+        explanationVi: 'Đoạn 3: "Planning a weekly grocery list reduces impulse purchases and cuts household food waste."'
       }
     ]
   },
@@ -378,8 +378,8 @@ export const WRITING_PROMPTS: Array<{ id: string; level: string; title: string; 
   {
     id: 'w-1',
     level: 'A2',
-    title: 'My Daily Routine & Study Plan',
-    prompt: 'Write 60–90 words describing your shift schedule and when you usually study English.',
+    title: 'My Daily Routine & Free Time',
+    prompt: 'Write 60–90 words describing your typical weekday routine and what you enjoy doing in your free time.',
     targetWords: '60–90 từ'
   },
   {

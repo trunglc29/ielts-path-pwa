@@ -13,6 +13,8 @@ import type {
   MaterialSource,
   MockScore,
   QuestNodeProgress,
+  QuestionTypeStatRecord,
+  ReadingHighlight,
   ReadingPassage,
   ReviewCycleLog,
   ReviewHistoryDay,
@@ -50,6 +52,9 @@ export class IeltsPathDB extends Dexie {
   rpgState!: Table<RpgProfileState, string>;
   levelHistory!: Table<LevelHistoryPoint, string>;
   questNodes!: Table<QuestNodeProgress, string>;
+  // v5 Study4 / YouPass Toolkit tables (Question-Type Diagnostics + 2-Color Highlights)
+  questionTypeStats!: Table<QuestionTypeStatRecord, string>;
+  readingHighlights!: Table<ReadingHighlight, string>;
 
   constructor() {
     super('IeltsPathDB_v1');
@@ -133,6 +138,34 @@ export class IeltsPathDB extends Dexie {
       rpgState: 'id',
       levelHistory: 'date',
       questNodes: 'id, chapter, order, status'
+    });
+
+    // v5 non-destructive migration for Question-Type Diagnostics & 2-Color Highlights
+    this.version(5).stores({
+      vocabCards: 'id, trackId, book, unit, dueDate, suspended, isNew, [trackId+book+unit]',
+      grammarUnits: 'id, trackId, stage, groupId, weakFlag',
+      dictationLessons: 'id, trackId, stage, level',
+      speakingPrompts: 'id, trackId, stage, level',
+      readingPassages: 'id, trackId, stage, level',
+      writingEntries: 'id, trackId, createdAt',
+      errorLogs: 'id, trackId, tab, tag, createdAt',
+      shiftDays: 'date, shift, completedSession',
+      mockScores: 'id, date',
+      externalLinks: 'id, category',
+      audioAssets: 'id, createdAt',
+      levelGateState: 'id',
+      reviewCycleLogs: 'id, trackId, stage, sourceType, completed, createdAt',
+      materialSources: 'id, requiredStage, status',
+      academicPhrases: 'id, trackId, requiredStage, category',
+      visualAssets: 'id, chartType, createdAt',
+      immersionItems: 'id, trackId, date, source',
+      ideaCards: 'id, trackId, topic, createdAt',
+      reviewHistory: 'date',
+      rpgState: 'id',
+      levelHistory: 'date',
+      questNodes: 'id, chapter, order, status',
+      questionTypeStats: 'id, skill, questionType, updatedAt',
+      readingHighlights: 'id, trackId, sourceType, sourceId, updatedAt'
     });
   }
 }

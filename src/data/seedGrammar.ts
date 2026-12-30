@@ -12,10 +12,10 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: 'diag-2',
-    prompt: 'My morning shift usually _____ at 7:30 a.m.',
+    prompt: 'The morning train to the city center usually _____ at 7:30 a.m.',
     options: ['start', 'is starting', 'starts', 'started'],
     answer: 'starts',
-    explanationVi: 'Thói quen / lịch trình cố định ("usually") với chủ ngữ số ít "My morning shift" → Present Simple thêm -s (starts).',
+    explanationVi: 'Thói quen / lịch trình cố định ("usually") với chủ ngữ số ít "The morning train" → Present Simple thêm -s (starts).',
     targetUnitIds: ['egu-u1-2'],
     category: 'tenses'
   },
@@ -102,7 +102,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
   },
   {
     id: 'diag-12',
-    prompt: 'He went to _____ bed early because he has shift K1 tomorrow.',
+    prompt: 'He went to _____ bed early because he has an early flight tomorrow.',
     options: ['a', 'the', '(không dùng mạo từ)', 'an'],
     answer: '(không dùng mạo từ)',
     explanationVi: 'Cụm cố định đúng mục đích đi ngủ là "go to bed" (không có "the").',
@@ -130,7 +130,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     ],
     keyRulesVi: [
       'Chủ ngữ He / She / It ở Hiện tại đơn luôn nhớ thêm -s/-es (starts, works, studies).',
-      'Lịch cố định (ca làm, giờ tàu) dùng Hiện tại đơn dù nói về hôm nay hay ngày mai.',
+      'Lịch cố định (giờ tàu, lịch bay, giờ mở cửa) dùng Hiện tại đơn dù nói về hôm nay hay ngày mai.',
       'Việc tạm thời giai đoạn này dùng Hiện tại tiếp diễn: "I am preparing for B1 this month."'
     ],
     commonMistakeVi: 'Hay quên chia -s cho ngôi thứ 3 số ít ("It waste time" → đúng: "It wastes time") hoặc thiếu động từ to be trước V-ing.',
@@ -289,7 +289,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     exercises: [
       {
         id: 'u5-q1',
-        prompt: 'I _____ very tired after the K3 night shift yesterday.',
+        prompt: 'I _____ very tired after a long hike in the mountains yesterday.',
         type: 'choice',
         options: ['was', 'were', 'did'],
         answer: 'was',
@@ -380,11 +380,11 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u13-q3',
-        prompt: 'She _____ (work) in shifts since 2023.',
+        prompt: 'She _____ (live) in this neighborhood since 2023.',
         type: 'fill',
-        answer: 'has worked',
-        acceptedAnswers: ['has worked', "'s worked", 'has been working'],
-        explanationVi: 'Dấu hiệu "since 2023" kéo dài tới nay với chủ ngữ She → has worked.'
+        answer: 'has lived',
+        acceptedAnswers: ['has lived', "'s lived", 'has been living'],
+        explanationVi: 'Dấu hiệu "since 2023" kéo dài tới nay với chủ ngữ She → has lived.'
       },
       {
         id: 'u13-q4',
@@ -539,7 +539,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u72-q4',
-        prompt: 'We work on _____ same production line during shift K1.',
+        prompt: 'We ordered _____ same coffee and croissants at the corner cafe.',
         type: 'choice',
         options: ['a', 'the', '(không dùng mạo từ)'],
         answer: 'the',
@@ -630,7 +630,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u75-q6',
-        prompt: 'Getting enough _____ sleep is vital for shift workers.',
+        prompt: 'Getting enough _____ sleep is vital for busy students and professionals.',
         type: 'choice',
         options: ['a', 'the', '(không dùng mạo từ)'],
         answer: '(không dùng mạo từ)',
@@ -665,11 +665,11 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     exercises: [
       {
         id: 'u92-q1',
-        prompt: 'A colleague _____ works on shift K2 lent me this grammar book.',
+        prompt: 'A friend _____ lives near the park lent me this travel guidebook.',
         type: 'choice',
         options: ['which', 'who', 'what'],
         answer: 'who',
-        explanationVi: 'Thay thế cho người ("A colleague") làm chủ ngữ → dùng who (hoặc that).'
+        explanationVi: 'Thay thế cho người ("A friend") làm chủ ngữ → dùng who (hoặc that).'
       },
       {
         id: 'u92-q2',
@@ -736,7 +736,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       'Phân biệt "where" và "which": "The cafe where I study" (ở đó tôi học) vs "The cafe which has fast Wi-Fi" (làm chủ ngữ).',
       'Mệnh đề bổ sung thông tin (có dấu phẩy) không bao giờ dùng "that" và không được lược bỏ đại từ.'
     ],
-    commonMistakeVi: 'Dùng "that" ngay sau dấu phẩy ("My job, that is in shifts, ...") → sai; phải dùng "which".',
+    commonMistakeVi: 'Dùng "that" ngay sau dấu phẩy ("My hometown, that is near the sea, ...") → sai; phải dùng "which".',
     weakFlag: false,
     personalSentences: [],
     exercises: [
@@ -750,7 +750,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u94-q2',
-        prompt: 'That is the quiet library _____ I usually study on my days off.',
+        prompt: 'That is the quiet library _____ I usually study at the weekend.',
         type: 'choice',
         options: ['which', 'where', 'whose'],
         answer: 'where',
@@ -758,7 +758,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u94-q3',
-        prompt: 'My shift schedule, _____ changes every week, requires careful planning.',
+        prompt: 'My weekly timetable, _____ changes every semester, requires careful planning.',
         type: 'choice',
         options: ['that', 'which', 'where'],
         answer: 'which',
@@ -774,7 +774,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u94-q5',
-        prompt: 'He stayed up late before K1, _____ made him sleepy all morning.',
+        prompt: 'He stayed up late watching football, _____ made him sleepy all morning.',
         type: 'fill',
         answer: 'which',
         acceptedAnswers: ['which'],
@@ -782,11 +782,11 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u94-q6',
-        prompt: 'The factory _____ I work is twenty minutes from home.',
+        prompt: 'The cafe _____ I usually meet my friends is ten minutes from home.',
         type: 'fill',
         answer: 'where',
         acceptedAnswers: ['where'],
-        explanationVi: 'Nơi diễn ra hành động làm việc ("I work there") → where.'
+        explanationVi: 'Nơi diễn ra hành động gặp gỡ ("I meet my friends there") → where.'
       }
     ]
   },
@@ -810,7 +810,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     keyRulesVi: [
       '"can" chỉ khả năng hiện tại; dùng "be able to" cho tương lai ("I will be able to understand podcasts").',
       '"should" để khuyên nhủ nhẹ nhàng, rất hay dùng trong IELTS Speaking & Writing.',
-      'Phủ định: "You don’t have to study new words on K3" (không cần) ≠ "You mustn’t skip safety checks" (cấm).'
+      'Phủ định: "You don’t have to book tickets online" (không cần) ≠ "You mustn’t take photos inside the museum" (cấm).'
     ],
     commonMistakeVi: 'Thêm "to" sau should/can/must ("You should to rest" → đúng: "You should rest") hoặc nhầm mustn’t với don’t have to.',
     weakFlag: false,
@@ -818,7 +818,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     exercises: [
       {
         id: 'u26-q1',
-        prompt: 'On shift K3, you _____ learn new words; just review due cards.',
+        prompt: 'Admission is free today, so you _____ buy a ticket at the entrance.',
         type: 'choice',
         options: ["mustn't", "don't have to", 'cannot to'],
         answer: "don't have to",
@@ -826,7 +826,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u26-q2',
-        prompt: 'You _____ wear protective glasses inside the production area.',
+        prompt: 'Passengers _____ fasten their seatbelts before takeoff.',
         type: 'choice',
         options: ['must', 'must to', 'should to'],
         answer: 'must',
@@ -842,7 +842,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u26-q4',
-        prompt: 'You look exhausted. You _____ get some sleep before your shift.',
+        prompt: 'You look exhausted. You _____ get some rest before the exam.',
         type: 'fill',
         answer: 'should',
         acceptedAnswers: ['should'],
@@ -850,7 +850,7 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
       },
       {
         id: 'u26-q5',
-        prompt: 'Workers _____ use phones near moving machinery. It is strictly forbidden.',
+        prompt: 'Visitors _____ use flash photography near old paintings. It is strictly forbidden.',
         type: 'choice',
         options: ["don't have to", "mustn't", "shouldn't to"],
         answer: "mustn't",
@@ -891,11 +891,11 @@ export const SEED_GRAMMAR_UNITS: GrammarUnit[] = [
     exercises: [
       {
         id: 'u42-q1',
-        prompt: 'These machines _____ checked every morning before shift K1.',
+        prompt: 'These public bicycles _____ checked every morning before commuters arrive.',
         type: 'choice',
         options: ['is', 'are', 'be'],
         answer: 'are',
-        explanationVi: 'Bị động Hiện tại đơn với chủ ngữ số nhiều "These machines" → are checked.'
+        explanationVi: 'Bị động Hiện tại đơn với chủ ngữ số nhiều "These public bicycles" → are checked.'
       },
       {
         id: 'u42-q2',
