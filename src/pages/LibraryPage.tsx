@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useLocation } from 'react-router-dom';
 import {
   AlertTriangle,
   BookMarked,
@@ -10,15 +11,21 @@ import {
   CloudDownload,
   CloudUpload,
   Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
   FileJson,
   FileSpreadsheet,
   Globe,
+  KeyRound,
   Lock,
   LogOut,
   Mail,
   Palette,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Unlock,
   Upload
 } from 'lucide-react';
@@ -33,6 +40,12 @@ import {
   signOutSupabase
 } from '../services/supabaseSync';
 import { GistSyncPanel } from '../components/GistSyncPanel';
+import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_API_KEY_URL,
+  hasGeminiKey,
+  testGeminiConnection
+} from '../services/geminiGrader';
 import { useApp } from '../context/AppContext';
 import type {
   AcademicPhrase,
@@ -229,7 +242,80 @@ export const LibraryPage: React.FC = () => {
     showToast
   } = useApp();
 
+  const location = useLocation();
   const materials = useLiveQuery(() => db.materialSources.toArray(), [], [] as MaterialSource[]);
+
+  // Gemini AI Grader local settings (strictly localStorage only, never synced to GitHub Gist)
+  const [geminiKeyInput, setGeminiKeyInput] = useState(settings.geminiApiKey ?? '');
+  const [geminiModelInput, setGeminiModelInput] = useState(settings.geminiModel || DEFAULT_GEMINI_MODEL);
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
+  const [geminiTesting, setGeminiTesting] = useState(false);
+  const [geminiTestStatus, setGeminiTestStatus] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    setGeminiKeyInput(settings.geminiApiKey ?? '');
+  }, [settings.geminiApiKey]);
+
+  useEffect(() => {
+    setGeminiModelInput(settings.geminiModel || DEFAULT_GEMINI_MODEL);
+  }, [settings.geminiModel]);
+
+  useEffect(() => {
+    if (location.hash === '#gemini-settings') {
+      const el = document.getElementById('gemini-settings');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location.hash]);
+
+  const handleSaveGeminiConfig = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleanKey = geminiKeyInput.trim();
+    const cleanModel = geminiModelInput.trim() || DEFAULT_GEMINI_MODEL;
+    setGeminiModelInput(cleanModel);
+    updateSettings({
+      geminiApiKey: cleanKey || undefined,
+      geminiModel: cleanModel
+    });
+    setGeminiTestStatus(null);
+    showToast(
+      cleanKey
+        ? t(`Đã lưu Gemini API Key & model ${cleanModel} cục bộ trên máy này!`, `Saved Gemini API Key & ${cleanModel} locally!`)
+        : t('Đã xóa Gemini API Key khỏi thiết bị này.', 'Removed Gemini API Key from this device.'),
+      'sage'
+    );
+  };
+
+  const handleTestGeminiConnection = async () => {
+    const cleanKey = geminiKeyInput.trim();
+    const cleanModel = geminiModelInput.trim() || DEFAULT_GEMINI_MODEL;
+    if (!cleanKey) {
+      setGeminiTestStatus({ ok: false, message: t('Hãy dán Gemini API Key trước khi kiểm tra.', 'Please enter a Gemini API Key first.') });
+      return;
+    }
+    setGeminiTesting(true);
+    setGeminiTestStatus(null);
+    try {
+      const msg = await testGeminiConnection(cleanKey, cleanModel);
+      updateSettings({ geminiApiKey: cleanKey, geminiModel: cleanModel });
+      setGeminiTestStatus({ ok: true, message: msg });
+      showToast(msg, 'sage');
+    } catch (err) {
+      const msg = (err as Error).message || 'Không thể kết nối tới Gemini API.';
+      setGeminiTestStatus({ ok: false, message: msg });
+      showToast(msg, 'coral');
+    } finally {
+      setGeminiTesting(false);
+    }
+  };
+
+  const handleClearGeminiKey = () => {
+    setGeminiKeyInput('');
+    setGeminiTestStatus(null);
+    updateSettings({ geminiApiKey: undefined });
+    showToast(t('Đã gỡ Gemini API Key khỏi máy này.', 'Cleared Gemini API Key on this device.'), 'blush');
+  };
 
   // 80/20 Material Guardrail warning
   const [guardrailWarn, setGuardrailWarn] = useState<string | null>(null);
@@ -715,6 +801,163 @@ export const LibraryPage: React.FC = () => {
 
       {/* 2A. Private GitHub Gist Sync + Local QR Code Pairing (Recommended PC <-> Android) */}
       <GistSyncPanel />
+
+      {/* 2A-bis. Chấm bài AI trực tiếp (Gemini API — miễn phí, lưu cục bộ) */}
+      <section id="gemini-settings" className="card p-5 space-y-4 border-sage-border scroll-mt-6">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-ink flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-sage" />
+              {t('Chấm bài AI (Gemini)', 'AI Grader (Gemini API)')}
+            </h2>
+            <p className="text-xs text-muted mt-0.5 leading-relaxed">
+              {t(
+                'Chấm trực tiếp Grammar, Writing (kèm ảnh biểu đồ Task 1), Speaking/IPA (nghe Audio thật), Sổ lỗi sai, Dictation và Idea Bank theo đúng Stage hiện tại + đính kèm điểm yếu cá nhân.',
+                'Grade Grammar, Writing (with Task 1 chart images), Speaking/IPA (real audio), Error Log, Dictation, and Idea Bank directly using your free Gemini API key.'
+              )}
+            </p>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 text-[11px] font-display font-bold px-3 py-1 rounded-full border shrink-0 ${
+              hasGeminiKey(settings.geminiApiKey)
+                ? 'bg-sage-soft border-sage-border text-sage'
+                : 'bg-subtle border-line text-muted'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${hasGeminiKey(settings.geminiApiKey) ? 'bg-sage' : 'bg-muted/60'}`} />
+            {hasGeminiKey(settings.geminiApiKey) ? t('Đã cài Gemini Key', 'Key Configured') : t('Chưa cài Key', 'Not Set')}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={GEMINI_API_KEY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-secondary text-xs py-2 min-h-[44px] border-sage-border text-sage"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            {t('Lấy Gemini API Key miễn phí (AI Studio)', 'Get Free Gemini API Key (AI Studio)')}
+            <ExternalLink className="w-3 h-3" />
+          </a>
+          <span className="text-[11px] text-muted">
+            🔒 {t('Chỉ lưu trong localStorage của máy này — không đẩy lên GitHub Gist.', 'Stored strictly in this device localStorage — never pushed to GitHub Gist.')}
+          </span>
+        </div>
+
+        <form onSubmit={handleSaveGeminiConfig} className="rounded-2xl bg-subtle/80 border border-line p-3.5 space-y-3">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <label htmlFor="gemini-api-key-input" className="font-bold text-ink flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-sage" />
+                Gemini API Key
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowGeminiKey((v) => !v)}
+                className="text-muted hover:text-ink inline-flex items-center gap-1 text-[11px] min-h-[32px] px-1.5"
+              >
+                {showGeminiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showGeminiKey ? t('Ẩn', 'Hide') : t('Hiện', 'Show')}
+              </button>
+            </div>
+            <input
+              id="gemini-api-key-input"
+              type={showGeminiKey ? 'text' : 'password'}
+              className="input-field py-2.5 text-xs font-mono"
+              placeholder={t('Dán khóa AIza... từ Google AI Studio', 'Paste AIza... key from Google AI Studio')}
+              value={geminiKeyInput}
+              onChange={(e) => setGeminiKeyInput(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label htmlFor="gemini-model-input" className="font-bold text-ink">
+                {t('Model Gemini (mặc định gemini-2.5-flash)', 'Gemini Model (default gemini-2.5-flash)')}
+              </label>
+              <div className="flex flex-wrap items-center gap-1">
+                {(['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'] as const).map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setGeminiModelInput(preset)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-mono border ${
+                      geminiModelInput === preset
+                        ? 'bg-sage-soft border-sage-border text-sage font-bold'
+                        : 'bg-surface border-line text-muted hover:text-ink'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input
+              id="gemini-model-input"
+              type="text"
+              className="input-field py-2 text-xs font-mono"
+              placeholder={DEFAULT_GEMINI_MODEL}
+              value={geminiModelInput}
+              onChange={(e) => setGeminiModelInput(e.target.value)}
+              spellCheck={false}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button type="submit" className="btn-primary text-xs py-2.5 min-h-[44px]">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {t('Lưu cấu hình AI', 'Save AI Settings')}
+            </button>
+
+            <button
+              type="button"
+              disabled={geminiTesting || !geminiKeyInput.trim()}
+              onClick={handleTestGeminiConnection}
+              className="btn-secondary text-xs py-2.5 min-h-[44px] border-sage-border text-sage"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${geminiTesting ? 'animate-spin' : ''}`} />
+              {geminiTesting ? t('Đang kiểm tra...', 'Testing...') : t('Kiểm tra kết nối', 'Test Connection')}
+            </button>
+
+            {hasGeminiKey(settings.geminiApiKey) && (
+              <button
+                type="button"
+                onClick={handleClearGeminiKey}
+                className="ml-auto text-xs text-muted hover:text-coral inline-flex items-center gap-1 px-2.5 py-2 min-h-[44px]"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {t('Xóa Key', 'Remove Key')}
+              </button>
+            )}
+          </div>
+        </form>
+
+        {geminiTestStatus && (
+          <div
+            className={`rounded-xl px-3.5 py-2.5 text-xs flex items-start gap-2 leading-relaxed ${
+              geminiTestStatus.ok ? 'grade-correct-box' : 'grade-wrong-box'
+            }`}
+          >
+            {geminiTestStatus.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 grade-correct-text" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span>{geminiTestStatus.message}</span>
+          </div>
+        )}
+
+        <p className="text-[11px] text-muted leading-relaxed">
+          💡 {t(
+            'Mẹo đồng bộ nhanh sang Android: Ở khung GitHub Gist bên trên, bấm "Hiện mã QR ghép nối" và tích chọn "Kèm Gemini Key vào mã QR ghép nối" (tắt mặc định) để quét 1 chạm là điện thoại có ngay AI chấm bài.',
+            'Quick Android tip: In the GitHub Gist panel above, open "Show Phone Pairing QR" and tick "Include Gemini Key in pairing QR" (off by default) to transfer your key to Android in one scan.'
+          )}
+        </p>
+      </section>
 
       {/* 2B. Manual JSON Backup & Optional Supabase Drawer */}
       <section className="card p-5 space-y-4">

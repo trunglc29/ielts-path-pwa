@@ -1,12 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Sparkles, Trash2, Volume2 } from 'lucide-react';
+import { Plus, RefreshCw, Sparkles, Trash2, Volume2 } from 'lucide-react';
 import { db } from '../db/database';
 import { dataService } from '../services/dataService';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from '../components/CozyArt';
 import { WarriorDoneSticker } from '../components/WarriorIllustrations';
+import { AiGradeResultCard, AiStatusBanner } from '../components/AiGradeResultCard';
+import {
+  checkErrorLogSentence,
+  hasGeminiKey,
+  isOnline,
+  type AiGradeResult
+} from '../services/geminiGrader';
 import type { ErrorLogItem, ErrorTab, ErrorTag } from '../types/models';
 import { speakText } from '../utils/tts';
 
@@ -21,7 +28,7 @@ const ERROR_TAGS: ErrorTag[] = [
 
 export const ErrorLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, t, isWarrior, setWarmupOpen, showToast } = useApp();
+  const { settings, levelGate, t, isWarrior, setWarmupOpen, showToast } = useApp();
 
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).reverse().sortBy('createdAt'),
@@ -35,6 +42,12 @@ export const ErrorLogPage: React.FC = () => {
   const [rightText, setRightText] = useState('');
   const [tag, setTag] = useState<ErrorTag>('a/an/the');
   const [noteVi, setNoteVi] = useState('');
+
+  // Gemini AI sentence verification state
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<AiGradeResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNoticeOpen, setAiNoticeOpen] = useState(false);
 
   const tabs: Array<{ id: ErrorTab; label: string; wrongPlaceholder: string; rightPlaceholder: string }> = [
     {
@@ -109,7 +122,37 @@ export const ErrorLogPage: React.FC = () => {
     setWrongText('');
     setRightText('');
     setNoteVi('');
+    setAiResult(null);
+    setAiError(null);
+    setAiNoticeOpen(false);
     showToast(t('Đã lưu vào Sổ lỗi sai (sẵn sàng cho Warmup 2p)', 'Saved to Error Log (ready for 2-min Warmup)'), 'blush');
+  };
+
+  const handleCheckSentenceWithAi = async () => {
+    if (!rightText.trim()) return;
+    setAiError(null);
+    setAiNoticeOpen(false);
+    if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+      setAiNoticeOpen(true);
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const res = await checkErrorLogSentence({
+        apiKey: settings.geminiApiKey!,
+        model: settings.geminiModel,
+        stage: levelGate.highestUnlockedStage,
+        tab: activeTab,
+        wrongText,
+        rightText,
+        noteVi
+      });
+      setAiResult(res);
+    } catch (err) {
+      setAiError((err as Error).message || 'Không thể kiểm tra câu sửa bằng Gemini AI.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -151,7 +194,12 @@ export const ErrorLogPage: React.FC = () => {
             <button
               key={tb.id}
               type="button"
-              onClick={() => setActiveTab(tb.id)}
+              onClick={() => {
+                setActiveTab(tb.id);
+                setAiResult(null);
+                setAiError(null);
+                setAiNoticeOpen(false);
+              }}
               className={`rounded-xl px-3 py-2.5 text-xs font-semibold border transition-colors text-left ${
                 active ? 'bg-blush-soft border-blush text-blush' : 'bg-surface border-line text-muted hover:text-ink'
               }`}
@@ -207,12 +255,40 @@ export const ErrorLogPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex justify-end">
-          <button type="submit" className="btn-primary text-xs py-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            disabled={!rightText.trim() || aiLoading}
+            onClick={handleCheckSentenceWithAi}
+            className="btn-secondary text-xs min-h-[44px] border-sage-border text-sage"
+          >
+            {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {aiLoading
+              ? t('Đang kiểm tra AI...', 'Checking...')
+              : t('✨ Kiểm tra câu sửa', '✨ Check Sentence with AI')}
+          </button>
+          <button type="submit" className="btn-primary text-xs min-h-[44px]">
             <Plus className="w-4 h-4" />
             {t(`Thêm vào ${currentTabMeta.label}`, `Add to ${currentTabMeta.label}`)}
           </button>
         </div>
+
+        {(aiError || aiNoticeOpen) && (
+          <AiStatusBanner error={aiError} noKeyOrOffline={aiNoticeOpen} isOffline={!isOnline()} />
+        )}
+
+        {aiResult && (
+          <AiGradeResultCard
+            result={aiResult}
+            defaultErrorTab={activeTab}
+            onClose={() => setAiResult(null)}
+            onApplyImproved={(improved) => {
+              setRightText(improved);
+              showToast(t('Đã áp dụng câu tự nhiên từ Gemini vào ô nhập!', 'Applied Gemini suggestion!'), 'sage');
+            }}
+            applyLabel={t('Áp dụng vào ô Cách sửa đúng', 'Use in Correct field')}
+          />
+        )}
       </form>
 
       {/* Tag Filter Pills */}

@@ -49,6 +49,9 @@ export const GistSyncPanel: React.FC = () => {
   // Local QR display (PC -> Android)
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [includeGeminiInQr, setIncludeGeminiInQr] = useState(false);
+
+  const hasLocalGeminiKey = Boolean(settings.geminiApiKey?.trim());
 
   // Local QR camera scanner (Android <- PC) + fallback paste box
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -72,9 +75,16 @@ export const GistSyncPanel: React.FC = () => {
       setQrDataUrl(null);
       return;
     }
+    const attachGemini = includeGeminiInQr && Boolean(settings.geminiApiKey?.trim());
     const payloadStr = serializePairingPayload({
       token: settings.gistToken,
-      gistId: settings.gistId
+      gistId: settings.gistId,
+      ...(attachGemini
+        ? {
+            geminiApiKey: settings.geminiApiKey,
+            geminiModel: settings.geminiModel || undefined
+          }
+        : {})
     });
     QRCode.toDataURL(payloadStr, {
       width: 260,
@@ -87,7 +97,7 @@ export const GistSyncPanel: React.FC = () => {
     })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(null));
-  }, [qrOpen, settings.gistToken, settings.gistId]);
+  }, [qrOpen, includeGeminiInQr, settings.gistToken, settings.gistId, settings.geminiApiKey, settings.geminiModel]);
 
   const stopCamera = () => {
     if (rafRef.current !== null) {
@@ -125,15 +135,23 @@ export const GistSyncPanel: React.FC = () => {
     setBusy(true);
     try {
       const res = await connectGistSync(parsed.token, parsed.gistId || undefined);
+      if (parsed.geminiApiKey) {
+        updateSettings({
+          geminiApiKey: parsed.geminiApiKey,
+          ...(parsed.geminiModel ? { geminiModel: parsed.geminiModel } : {})
+        });
+      }
+      const geminiSuffixVi = parsed.geminiApiKey ? ' + đã ghép nối Gemini API Key!' : '';
+      const geminiSuffixEn = parsed.geminiApiKey ? ' + Gemini API Key paired!' : '';
       showToast(
         source === 'qr'
           ? t(
-              `Quét QR thành công! Đã ghép nối & tải tiến độ về máy (${res.payloadSizeKb} KB).`,
-              `QR paired! Synced progress (${res.payloadSizeKb} KB).`
+              `Quét QR thành công! Đã ghép nối & tải tiến độ về máy (${res.payloadSizeKb} KB)${geminiSuffixVi}`,
+              `QR paired! Synced progress (${res.payloadSizeKb} KB)${geminiSuffixEn}`
             )
           : t(
-              `Ghép nối thành công! Đã đồng bộ dữ liệu (${res.payloadSizeKb} KB).`,
-              `Paired & synced (${res.payloadSizeKb} KB).`
+              `Ghép nối thành công! Đã đồng bộ dữ liệu (${res.payloadSizeKb} KB)${geminiSuffixVi}`,
+              `Paired & synced (${res.payloadSizeKb} KB)${geminiSuffixEn}`
             ),
         'sage'
       );
@@ -234,10 +252,25 @@ export const GistSyncPanel: React.FC = () => {
 
   const handleCopyPairingString = async () => {
     if (!settings.gistToken || !settings.gistId) return;
-    const text = serializePairingPayload({ token: settings.gistToken, gistId: settings.gistId });
+    const attachGemini = includeGeminiInQr && Boolean(settings.geminiApiKey?.trim());
+    const text = serializePairingPayload({
+      token: settings.gistToken,
+      gistId: settings.gistId,
+      ...(attachGemini
+        ? {
+            geminiApiKey: settings.geminiApiKey,
+            geminiModel: settings.geminiModel || undefined
+          }
+        : {})
+    });
     try {
       await navigator.clipboard.writeText(text);
-      showToast(t('Đã copy chuỗi ghép nối dự phòng (chỉ dán lên thiết bị của bạn).', 'Copied fallback pairing string!'), 'blush');
+      showToast(
+        attachGemini
+          ? t('Đã copy chuỗi ghép nối (có kèm Gemini Key — chỉ dán trên máy của bạn).', 'Copied pairing JSON (including Gemini Key)!')
+          : t('Đã copy chuỗi ghép nối dự phòng (chỉ dán lên thiết bị của bạn).', 'Copied fallback pairing string!'),
+        'blush'
+      );
     } catch {
       showToast(t('Trình duyệt chặn copy — hãy dùng mã QR hoặc tự chọn sao chép.', 'Clipboard blocked.'), 'coral');
     }
@@ -501,6 +534,32 @@ export const GistSyncPanel: React.FC = () => {
                     'Open FluentPath on Android → Library & Backup → tap "Scan QR from PC". Your phone will automatically pair and pull all progress.'
                   )}
                 </p>
+                <label
+                  className={`inline-flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-xl border cursor-pointer select-none ${
+                    hasLocalGeminiKey
+                      ? includeGeminiInQr
+                        ? 'bg-sage-soft border-sage-border text-sage'
+                        : 'bg-subtle border-line text-ink'
+                      : 'bg-subtle/60 border-line text-muted opacity-70 cursor-not-allowed'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!hasLocalGeminiKey}
+                    checked={hasLocalGeminiKey && includeGeminiInQr}
+                    onChange={(e) => setIncludeGeminiInQr(e.target.checked)}
+                    className="accent-[#4E7E63] w-4 h-4"
+                  />
+                  <span>
+                    {t('Kèm Gemini Key vào mã QR ghép nối', 'Include Gemini Key in pairing QR')}
+                    {!hasLocalGeminiKey && (
+                      <span className="font-normal text-[11px] text-muted ml-1">
+                        {t('(chưa cài Key bên dưới)', '(no Key set below)')}
+                      </span>
+                    )}
+                  </span>
+                </label>
+
                 <p className="text-[11px] text-coral font-medium">
                   🔒 {t('Mã QR tạo 100% cục bộ trên trình duyệt (không gửi qua server ngoài). Không chia sẻ mã này cho người khác.', 'Generated 100% locally in-browser. Keep this QR private.')}
                 </p>

@@ -1,17 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Volume2 } from 'lucide-react';
+import { Mic, RefreshCw, Sparkles, Square, Volume2 } from 'lucide-react';
 import { IPA_44_CHART, VIETNAMESE_PRONUNCIATION_DRILLS, type IpaSoundItem } from '../data/seedIntensive';
 import { useApp } from '../context/AppContext';
 import { CassetteWaveformArt } from './BotanicalIllustrations';
+import { AiGradeResultCard, AiStatusBanner } from './AiGradeResultCard';
+import {
+  gradeSpeakingOrIpa,
+  hasGeminiKey,
+  isOnline,
+  pickLightweightAudioMimeType,
+  type AiGradeResult
+} from '../services/geminiGrader';
 import { speakText } from '../utils/tts';
 
 export const PronunciationLab: React.FC = () => {
-  const { t, showToast } = useApp();
+  const { settings, levelGate, t, showToast } = useApp();
   const [selectedSound, setSelectedSound] = useState<IpaSoundItem>(IPA_44_CHART[0]);
   const [selectedDrillId, setSelectedDrillId] = useState(VIETNAMESE_PRONUNCIATION_DRILLS[0].id);
   const [recording, setRecording] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [recErr, setRecErr] = useState<string | null>(null);
+
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<AiGradeResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNoticeOpen, setAiNoticeOpen] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -39,15 +53,20 @@ export const PronunciationLab: React.FC = () => {
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
+      const mimeType = pickLightweightAudioMimeType();
+      const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       chunksRef.current = [];
       rec.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || mimeType || 'audio/webm' });
         if (audioUrl) URL.revokeObjectURL(audioUrl);
         setAudioUrl(URL.createObjectURL(blob));
+        setAudioBlob(blob);
+        setAiResult(null);
+        setAiError(null);
+        setAiNoticeOpen(false);
         stream.getTracks().forEach((tr) => tr.stop());
       };
       rec.start();
@@ -61,7 +80,36 @@ export const PronunciationLab: React.FC = () => {
   const stopRec = () => {
     recorderRef.current?.stop();
     setRecording(false);
-    showToast(t('Đã lưu bản ghi âm IPA — nghe đối chiếu với mẫu ngay nhé!', 'Recording saved — compare with the model!'), 'sage');
+    showToast(t('Đã lưu bản ghi âm IPA — nghe đối chiếu hoặc bấm Chấm AI ngay!', 'Recording saved — compare or grade with Gemini AI!'), 'sage');
+  };
+
+  const handleGradeIpaAudio = async () => {
+    if (!audioBlob) return;
+    setAiError(null);
+    setAiNoticeOpen(false);
+    if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+      setAiNoticeOpen(true);
+      return;
+    }
+    setAiLoading(true);
+    try {
+      const res = await gradeSpeakingOrIpa({
+        apiKey: settings.geminiApiKey!,
+        model: settings.geminiModel,
+        stage: levelGate.highestUnlockedStage,
+        trackId: settings.activeTrack,
+        mode: 'ipa',
+        promptTopic: `${activeDrill.title} (${activeDrill.subtitleVi})`,
+        targetWords: activeDrill.words.map((w) => w.word),
+        targetSentences: activeDrill.sentences,
+        audioBlob
+      });
+      setAiResult(res);
+    } catch (err) {
+      setAiError((err as Error).message || 'Không thể chấm phát âm bằng Gemini AI.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   return (
@@ -151,7 +199,17 @@ export const PronunciationLab: React.FC = () => {
             <button
               key={d.id}
               type="button"
-              onClick={() => setSelectedDrillId(d.id)}
+              onClick={() => {
+                setSelectedDrillId(d.id);
+                setAiResult(null);
+                setAiError(null);
+                setAiNoticeOpen(false);
+                setAudioBlob(null);
+                if (audioUrl) {
+                  URL.revokeObjectURL(audioUrl);
+                  setAudioUrl(null);
+                }
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-display font-bold border ${
                 activeDrill.id === d.id
                   ? 'bg-coral-soft border-coral text-coral'
@@ -224,7 +282,42 @@ export const PronunciationLab: React.FC = () => {
           </div>
 
           {recErr && <div className="text-xs text-coral">{recErr}</div>}
-          {audioUrl && <audio controls src={audioUrl} className="w-full h-9" />}
+          {audioUrl && (
+            <div className="space-y-2.5">
+              <audio controls src={audioUrl} className="w-full h-9" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-muted">
+                  {t(
+                    'Gửi thẳng file ghi âm để AI bắt lỗi âm cuối /s/, /z/, /t/, /d/, /ed/ & trọng âm.',
+                    'Send your real recording to Gemini AI for final consonants & word stress feedback.'
+                  )}
+                </span>
+                <button
+                  type="button"
+                  disabled={!audioBlob || aiLoading}
+                  onClick={handleGradeIpaAudio}
+                  className="btn-primary text-xs min-h-[44px]"
+                >
+                  {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {aiLoading
+                    ? t('Đang gửi Audio cho Gemini...', 'Analyzing audio...')
+                    : t('✨ Chấm phát âm bằng AI (Audio thật)', '✨ Grade Pronunciation with AI')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(aiError || aiNoticeOpen) && (
+            <AiStatusBanner error={aiError} noKeyOrOffline={aiNoticeOpen} isOffline={!isOnline()} />
+          )}
+
+          {aiResult && (
+            <AiGradeResultCard
+              result={aiResult}
+              defaultErrorTab="dictation"
+              onClose={() => setAiResult(null)}
+            />
+          )}
         </div>
       </section>
     </div>

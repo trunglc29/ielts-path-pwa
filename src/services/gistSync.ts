@@ -28,6 +28,8 @@ interface GitHubGistResponse {
 export interface GistPairingPayload {
   token: string;
   gistId: string;
+  geminiApiKey?: string;
+  geminiModel?: string;
 }
 
 export interface GistSyncResult {
@@ -48,10 +50,17 @@ function buildHeaders(token: string): HeadersInit {
 }
 
 export function serializePairingPayload(pair: GistPairingPayload): string {
-  return JSON.stringify({
+  const obj: GistPairingPayload = {
     token: pair.token.trim(),
     gistId: pair.gistId.trim()
-  });
+  };
+  if (pair.geminiApiKey?.trim()) {
+    obj.geminiApiKey = pair.geminiApiKey.trim();
+    if (pair.geminiModel?.trim()) {
+      obj.geminiModel = pair.geminiModel.trim();
+    }
+  }
+  return JSON.stringify(obj);
 }
 
 export function parsePairingPayload(raw: string): GistPairingPayload | null {
@@ -62,7 +71,9 @@ export function parsePairingPayload(raw: string): GistPairingPayload | null {
     if (typeof obj.token === 'string' && obj.token.trim().length >= 10) {
       return {
         token: obj.token.trim(),
-        gistId: typeof obj.gistId === 'string' ? obj.gistId.trim() : ''
+        gistId: typeof obj.gistId === 'string' ? obj.gistId.trim() : '',
+        geminiApiKey: typeof obj.geminiApiKey === 'string' && obj.geminiApiKey.trim() ? obj.geminiApiKey.trim() : undefined,
+        geminiModel: typeof obj.geminiModel === 'string' && obj.geminiModel.trim() ? obj.geminiModel.trim() : undefined
       };
     }
     return null;

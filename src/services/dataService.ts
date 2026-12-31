@@ -52,6 +52,8 @@ export function sanitizeSettingsForExport(settings: AppSettings, exportedAt: str
   const {
     gistToken: _gt,
     supabaseAnonKey: _sk,
+    geminiApiKey: _gk,
+    geminiModel: _gm,
     skinMode: _sm,
     botanicalTheme: _bt,
     warriorTheme: _wt,
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   todayDayType: 'A',
   lastRolloverDate: getLocalDateString(),
   gistAutoSync: true,
+  geminiModel: 'gemini-2.5-flash',
   skinMode: 'botanical',
   botanicalTheme: 'auto',
   warriorTheme: 'auto',
@@ -578,12 +581,14 @@ export const dataService = {
         this.saveSettings({
           ...DEFAULT_SETTINGS,
           ...payload.settings,
-          // Preserve local device sync credentials & Eco/Motion/Dual-Skin settings on replace
+          // Preserve local device sync credentials, Gemini key & Dual-Skin settings on replace
           gistToken: cur.gistToken,
           gistId: cur.gistId,
           gistAutoSync: cur.gistAutoSync,
           supabaseUrl: cur.supabaseUrl,
           supabaseAnonKey: cur.supabaseAnonKey,
+          geminiApiKey: cur.geminiApiKey,
+          geminiModel: cur.geminiModel,
           skinMode: cur.skinMode,
           botanicalTheme: cur.botanicalTheme,
           warriorTheme: cur.warriorTheme,
@@ -861,12 +866,14 @@ export const dataService = {
           : {}),
         diagnosticCompleted: cur.diagnosticCompleted || payload.settings.diagnosticCompleted,
         diagnosticScore: Math.max(cur.diagnosticScore ?? 0, payload.settings.diagnosticScore ?? 0) || undefined,
-        // Never overwrite local device auth tokens or local Dual-Skin theme from remote payload
+        // Never overwrite local device auth tokens, Gemini API Key, or Dual-Skin theme from remote payload
         gistToken: cur.gistToken,
         gistId: cur.gistId,
         gistAutoSync: cur.gistAutoSync,
         supabaseUrl: cur.supabaseUrl,
         supabaseAnonKey: cur.supabaseAnonKey,
+        geminiApiKey: cur.geminiApiKey,
+        geminiModel: cur.geminiModel,
         skinMode: cur.skinMode,
         botanicalTheme: cur.botanicalTheme,
         warriorTheme: cur.warriorTheme,

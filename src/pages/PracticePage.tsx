@@ -25,6 +25,7 @@ import {
   PenLine,
   Play,
   Plus,
+  RefreshCw,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -46,6 +47,16 @@ import {
   QuestionTypeBreakdownPicker
 } from '../components/QuestionTypeDiagnostics';
 import { HighlightableTextBlock } from '../components/HighlightableTextBlock';
+import { AiGradeResultCard, AiStatusBanner } from '../components/AiGradeResultCard';
+import {
+  explainDictationMisses,
+  gradeSpeakingOrIpa,
+  gradeWritingOrGrammar,
+  hasGeminiKey,
+  isOnline,
+  pickLightweightAudioMimeType,
+  type AiGradeResult
+} from '../services/geminiGrader';
 import { WRITING_PROMPTS } from '../data/seedPractice';
 import { BAND_DESCRIPTORS_FULL } from '../data/seedLevelGate';
 import { TASK1_TREND_REFERENCE } from '../data/seedIntensive';
@@ -217,7 +228,7 @@ export const PracticePage: React.FC = () => {
   );
 };
 
-/* ---------------- Helper: AI Feedback Action Bar (with Strict Examiner Toggle) ---------------- */
+/* ---------------- Helper: AI Feedback Action Bar (Direct Gemini Grader + Offline Prompt Fallback) ---------------- */
 
 const AiPromptActionBar: React.FC<{
   skill: 'writing' | 'speaking';
@@ -225,8 +236,10 @@ const AiPromptActionBar: React.FC<{
   userText: string;
   stretchText?: string;
   taskType?: 'stage1' | 'task1' | 'task2';
-}> = ({ skill, promptTopic, userText, stretchText, taskType }) => {
-  const { t, levelGate, showToast } = useApp();
+  audioBlob?: Blob | null;
+  imageBlob?: Blob | null;
+}> = ({ skill, promptTopic, userText, stretchText, taskType, audioBlob, imageBlob }) => {
+  const { settings, t, levelGate, showToast } = useApp();
   const notebookLink = useLiveQuery(
     () => db.externalLinks.get('link-nlm-grammar'),
     [],
@@ -235,20 +248,79 @@ const AiPromptActionBar: React.FC<{
 
   const activeStage = levelGate.highestUnlockedStage;
   const [strictExaminer, setStrictExaminer] = useState(activeStage >= 2);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<AiGradeResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNoticeOpen, setAiNoticeOpen] = useState(false);
 
   useEffect(() => {
     setStrictExaminer(activeStage >= 2);
   }, [activeStage]);
 
+  useEffect(() => {
+    setAiResult(null);
+    setAiError(null);
+    setAiNoticeOpen(false);
+  }, [promptTopic, taskType]);
+
+  const onlineNow = isOnline();
+  const keyReady = hasGeminiKey(settings.geminiApiKey);
+  const canGradeDirectly =
+    skill === 'speaking' ? Boolean(audioBlob || userText.trim()) : Boolean(userText.trim());
+
   const stageBadge = strictExaminer
     ? t(
-        'Strict AI Examiner: Chấm đúng chuẩn Band Descriptors (TR/TA · CC · LR · GRA), không nương tay + nâng đúng 1 nấc band',
-        'Strict AI Examiner: Official Band Descriptors (TR/TA · CC · LR · GRA), zero sugarcoating + 1-band upgrade'
+        'Strict AI Examiner: Chấm đúng chuẩn Band Descriptors (TR/TA · CC · LR · GRA), không nương tay + tự đính kèm lỗi hay lặp từ Sổ lỗi sai',
+        'Strict AI Examiner: Official Band Descriptors (TR/TA · CC · LR · GRA), zero sugarcoating + Error Log weaknesses'
       )
     : t(
-        'Prompt A2 → B1 (sửa lỗi cơ bản a/an/the, thì, Việt-Anh; không ép C1–C2)',
-        'Stage 1 Prompt (A2 → B1 basic accuracy, no forced C1–C2)'
+        'Stage 1 (A2 → B1): Sửa lỗi nền tảng (thì, a/an/the, giới từ, trật tự từ) + tự nhắc lỗi cũ từ Sổ lỗi sai',
+        'Stage 1 (A2 → B1): Core accuracy fixes + recurring Error Log checks (no forced C1–C2)'
       );
+
+  const handleDirectGeminiGrade = async () => {
+    if (!canGradeDirectly) return;
+    setAiError(null);
+    setAiNoticeOpen(false);
+    if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+      setAiNoticeOpen(true);
+      return;
+    }
+
+    const effectiveStage = activeStage >= 2 && !strictExaminer ? 1 : activeStage;
+    setAiLoading(true);
+    try {
+      const res =
+        skill === 'speaking'
+          ? await gradeSpeakingOrIpa({
+              apiKey: settings.geminiApiKey!,
+              model: settings.geminiModel,
+              stage: effectiveStage,
+              trackId: settings.activeTrack,
+              mode: 'speaking',
+              promptTopic,
+              transcript: userText,
+              stretchText,
+              audioBlob
+            })
+          : await gradeWritingOrGrammar({
+              apiKey: settings.geminiApiKey!,
+              model: settings.geminiModel,
+              stage: effectiveStage,
+              trackId: settings.activeTrack,
+              mode: taskType || (effectiveStage >= 2 ? 'task2' : 'stage1'),
+              promptTopic,
+              userText,
+              stretchText,
+              imageBlob
+            });
+      setAiResult(res);
+    } catch (err) {
+      setAiError((err as Error).message || 'Không thể chấm bài bằng Gemini AI.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const handleCopyPrompt = async () => {
     const promptText = buildAiFeedbackPrompt({
@@ -273,65 +345,110 @@ const AiPromptActionBar: React.FC<{
     }
   };
 
-  return (
-    <div className="rounded-2xl bg-blush-soft/55 border border-blush-border p-3.5 space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="text-xs font-display font-bold text-blush flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            {strictExaminer
-              ? t('Strict AI Examiner Prompt Generator', 'Strict AI Examiner Prompt Generator')
-              : t('Trình tạo Prompt chấm chữa AI 1 chạm', '1-Tap AI Feedback Prompt Builder')}
-          </div>
-          <p className="text-[11px] text-muted mt-0.5 leading-relaxed">{stageBadge}</p>
-        </div>
+  const directBtnLabel = aiLoading
+    ? skill === 'speaking' && audioBlob
+      ? t('Đang gửi Audio cho Gemini...', 'Analyzing audio...')
+      : imageBlob
+        ? t('Đang chấm kèm ảnh biểu đồ...', 'Grading with chart...')
+        : t('Đang chấm bằng Gemini...', 'Grading with Gemini...')
+    : skill === 'speaking' && audioBlob
+      ? t('✨ Chấm / Sửa bằng AI (Audio thật)', '✨ Grade with AI (Real Audio)')
+      : imageBlob
+        ? t('✨ Chấm / Sửa bằng AI (kèm ảnh biểu đồ)', '✨ Grade with AI (with Chart)')
+        : t('✨ Chấm / Sửa bằng AI', '✨ Grade with AI');
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {activeStage >= 2 && (
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl bg-blush-soft/55 border border-blush-border p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-display font-bold text-blush flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              {strictExaminer
+                ? t('Gemini AI Grader · Strict IELTS Examiner', 'Gemini AI Grader · Strict IELTS Examiner')
+                : t('Gemini AI Grader · Chấm & Sửa bài trực tiếp', 'Gemini AI Grader · Direct Feedback')}
+            </div>
+            <p className="text-[11px] text-muted mt-0.5 leading-relaxed">{stageBadge}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeStage >= 2 && (
+              <button
+                type="button"
+                onClick={() => setStrictExaminer((v) => !v)}
+                className={`px-2.5 py-2 min-h-[40px] rounded-full text-[11px] font-display font-bold border ${
+                  strictExaminer
+                    ? 'bg-coral-soft border-coral-border text-coral'
+                    : 'bg-surface border-line text-muted'
+                }`}
+              >
+                {strictExaminer ? t('Giám khảo gắt: BẬT', 'Strict Examiner: ON') : t('Chế độ cơ bản', 'Basic Mode')}
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={() => setStrictExaminer((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-full text-[11px] font-display font-bold border ${
-                strictExaminer
-                  ? 'bg-coral-soft border-coral-border text-coral'
-                  : 'bg-surface border-line text-muted'
-              }`}
+              onClick={handleDirectGeminiGrade}
+              disabled={!canGradeDirectly || aiLoading}
+              className="btn-primary text-xs min-h-[44px] px-3.5"
             >
-              {strictExaminer ? t('Giám khảo gắt: BẬT', 'Strict Examiner: ON') : t('Chế độ cơ bản', 'Basic Mode')}
+              {aiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {directBtnLabel}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={handleCopyPrompt}
-            disabled={!userText.trim()}
-            className="btn-primary bg-blush border-b-blush-deep text-white text-xs py-2 px-3"
+
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              disabled={!userText.trim()}
+              className={
+                onlineNow && keyReady
+                  ? 'btn-secondary text-xs min-h-[44px] px-3'
+                  : 'btn-primary bg-blush border-b-blush-deep text-white text-xs min-h-[44px] px-3'
+              }
+            >
+              <Copy className="w-3.5 h-3.5" />
+              {t('Copy Prompt chấm AI', 'Copy AI Prompt')}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-blush-border/60 text-xs">
+          <a
+            href={notebookLink?.url || 'https://notebooklm.google.com/'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-ink hover:border-sage"
           >
-            <Copy className="w-3.5 h-3.5" />
-            {t('Copy Prompt nhờ AI sửa bài', 'Copy AI Prompt')}
-          </button>
+            <span>{t('Mở NotebookLM', 'Open NotebookLM')}</span>
+            <ExternalLink className="w-3 h-3 text-muted" />
+          </a>
+          <a
+            href="https://gemini.google.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-ink hover:border-sage"
+          >
+            <span>{t('Mở Gemini', 'Open Gemini')}</span>
+            <ExternalLink className="w-3 h-3 text-muted" />
+          </a>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-blush-border/60 text-xs">
-        <a
-          href={notebookLink?.url || 'https://notebooklm.google.com/'}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-ink hover:border-sage"
-        >
-          <span>{t('Mở NotebookLM', 'Open NotebookLM')}</span>
-          <ExternalLink className="w-3 h-3 text-muted" />
-        </a>
-        <a
-          href="https://gemini.google.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-ink hover:border-sage"
-        >
-          <span>{t('Mở Gemini', 'Open Gemini')}</span>
-          <ExternalLink className="w-3 h-3 text-muted" />
-        </a>
-      </div>
+      {(aiError || aiNoticeOpen || !onlineNow || !keyReady) && (
+        <AiStatusBanner
+          error={aiError}
+          noKeyOrOffline={aiNoticeOpen || !onlineNow || !keyReady}
+          isOffline={!onlineNow}
+        />
+      )}
+
+      {aiResult && (
+        <AiGradeResultCard
+          result={aiResult}
+          defaultErrorTab="mistake"
+          onClose={() => setAiResult(null)}
+        />
+      )}
     </div>
   );
 };
@@ -370,6 +487,18 @@ const DictationStudio: React.FC = () => {
 
   const [pickedWord, setPickedWord] = useState<string | null>(null);
   const [pickedMeaning, setPickedMeaning] = useState('');
+
+  // Gemini AI explanation for dictation listening misses
+  const [dictAiLoading, setDictAiLoading] = useState(false);
+  const [dictAiResult, setDictAiResult] = useState<AiGradeResult | null>(null);
+  const [dictAiError, setDictAiError] = useState<string | null>(null);
+  const [dictAiNoticeOpen, setDictAiNoticeOpen] = useState(false);
+
+  const resetDictAi = () => {
+    setDictAiResult(null);
+    setDictAiError(null);
+    setDictAiNoticeOpen(false);
+  };
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
@@ -490,6 +619,7 @@ const DictationStudio: React.FC = () => {
     setChecked(false);
     setLearnedLesson(false);
     setPickedWord(null);
+    resetDictAi();
   };
 
   const handleCheck = (e: React.FormEvent) => {
@@ -917,7 +1047,10 @@ const DictationStudio: React.FC = () => {
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
-                if (checked) setChecked(false);
+                if (checked) {
+                  setChecked(false);
+                  resetDictAi();
+                }
               }}
               spellCheck={false}
             />
@@ -932,6 +1065,7 @@ const DictationStudio: React.FC = () => {
                     setInput('');
                     setChecked(false);
                     setPickedWord(null);
+                    resetDictAi();
                   }}
                   className="btn-secondary text-xs py-2"
                 >
@@ -945,6 +1079,7 @@ const DictationStudio: React.FC = () => {
                     setInput('');
                     setChecked(false);
                     setPickedWord(null);
+                    resetDictAi();
                   }}
                   className="btn-secondary text-xs py-2"
                 >
@@ -979,19 +1114,74 @@ const DictationStudio: React.FC = () => {
                   )}
                 </div>
                 {diffResult.missedWords.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={pushMissedToErrorLog}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-coral-soft border border-coral-border text-coral text-xs font-display font-bold hover:opacity-90"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {t(
-                      `Đẩy ${diffResult.missedWords.length} lỗi sang Sổ lỗi sai`,
-                      `Push ${diffResult.missedWords.length} misses to Error Log`
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={dictAiLoading}
+                      onClick={async () => {
+                        setDictAiError(null);
+                        setDictAiNoticeOpen(false);
+                        if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+                          setDictAiNoticeOpen(true);
+                          return;
+                        }
+                        setDictAiLoading(true);
+                        try {
+                          const res = await explainDictationMisses({
+                            apiKey: settings.geminiApiKey!,
+                            model: settings.geminiModel,
+                            stage: levelGate.highestUnlockedStage,
+                            expectedSentence: currentSentence,
+                            userTyped: input,
+                            missedWords: diffResult.missedWords.map((m) =>
+                              `${m.wrong || '(missed)'} -> ${m.right}${m.reason ? ` [${m.reason}]` : ''}`
+                            )
+                          });
+                          setDictAiResult(res);
+                        } catch (err) {
+                          setDictAiError((err as Error).message || 'Không thể giải thích lỗi nghe bằng Gemini AI.');
+                        } finally {
+                          setDictAiLoading(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full bg-sage-soft border border-sage-border text-sage text-xs font-display font-bold hover:opacity-90"
+                    >
+                      {dictAiLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      {dictAiLoading
+                        ? t('Đang phân tích lỗi nghe...', 'Analyzing misses...')
+                        : t('✨ Giải thích lỗi nghe', '✨ Explain Missed Words')}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={pushMissedToErrorLog}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full bg-coral-soft border border-coral-border text-coral text-xs font-display font-bold hover:opacity-90"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      {t(
+                        `Đẩy ${diffResult.missedWords.length} lỗi sang Sổ lỗi sai`,
+                        `Push ${diffResult.missedWords.length} misses to Error Log`
+                      )}
+                    </button>
+                  </div>
                 )}
               </div>
+
+              {(dictAiError || dictAiNoticeOpen) && (
+                <AiStatusBanner
+                  error={dictAiError}
+                  noKeyOrOffline={dictAiNoticeOpen}
+                  isOffline={!isOnline()}
+                />
+              )}
+
+              {dictAiResult && (
+                <AiGradeResultCard
+                  result={dictAiResult}
+                  defaultErrorTab="dictation"
+                  onClose={() => setDictAiResult(null)}
+                />
+              )}
 
               <div className="flex flex-wrap gap-1.5 text-sm leading-relaxed">
                 {diffResult.tokens.map((tok, i) => (
@@ -1103,6 +1293,7 @@ const SpeakingStudio: React.FC = () => {
   const [phase, setPhase] = useState<'idle' | 'prep' | 'speaking' | 'done'>('idle');
   const [phaseRemaining, setPhaseRemaining] = useState(0);
   const [cueNotes, setCueNotes] = useState('');
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -1135,15 +1326,17 @@ const SpeakingStudio: React.FC = () => {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const mimeType = pickLightweightAudioMimeType();
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       chunksRef.current = [];
       recorder.ondataavailable = (ev) => {
         if (ev.data.size > 0) chunksRef.current.push(ev.data);
       };
       recorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType || 'audio/webm' });
         if (audioUrl) URL.revokeObjectURL(audioUrl);
         setAudioUrl(URL.createObjectURL(blob));
+        setAudioBlob(blob);
         stream.getTracks().forEach((tr) => tr.stop());
 
         const elapsed = Math.max(1, Math.round((Date.now() - recStartRef.current) / 1000));
@@ -1258,6 +1451,11 @@ const SpeakingStudio: React.FC = () => {
               setSelectedId(p.id);
               setTranscript('');
               setStretchTranscript('');
+              setAudioBlob(null);
+              if (audioUrl) {
+                URL.revokeObjectURL(audioUrl);
+                setAudioUrl(null);
+              }
               setPhase('idle');
               setCueNotes('');
             }}
@@ -1576,6 +1774,7 @@ const SpeakingStudio: React.FC = () => {
               promptTopic={activePrompt.prompt}
               userText={transcript}
               stretchText={levelGate.stage3Unlocked ? stretchTranscript : undefined}
+              audioBlob={audioBlob}
             />
           </div>
         </section>
@@ -2891,6 +3090,7 @@ const WritingStudio: React.FC = () => {
           userText={content}
           stretchText={levelGate.stage3Unlocked ? stretchContent : undefined}
           taskType={taskMode}
+          imageBlob={taskMode === 'task1' ? activeVisual?.blob ?? null : null}
         />
 
         <div className="flex justify-end">

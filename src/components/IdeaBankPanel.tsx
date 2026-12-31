@@ -1,9 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Lightbulb, Plus, Trash2 } from 'lucide-react';
+import { Lightbulb, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../db/database';
 import { IDEA_TOPICS } from '../data/seedIntensive';
 import { useApp } from '../context/AppContext';
+import { AiGradeResultCard, AiStatusBanner } from './AiGradeResultCard';
+import {
+  hasGeminiKey,
+  isOnline,
+  reviewIdeaCard,
+  type AiGradeResult
+} from '../services/geminiGrader';
 import type { IdeaCard, IdeaTopic } from '../types/models';
 
 const TOPIC_TAB_TONES: Record<IdeaTopic, { active: string; badge: string }> = {
@@ -36,6 +43,46 @@ export const IdeaBankPanel: React.FC = () => {
   const [col1, setCol1] = useState('');
   const [col2, setCol2] = useState('');
   const [col3, setCol3] = useState('');
+
+  // Gemini AI review per Idea Card
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [aiResults, setAiResults] = useState<Record<string, AiGradeResult>>({});
+  const [aiErrors, setAiErrors] = useState<Record<string, string>>({});
+  const [aiNoticeId, setAiNoticeId] = useState<string | null>(null);
+
+  const handleReviewIdeaCard = async (card: IdeaCard) => {
+    setAiNoticeId(null);
+    setAiErrors((prev) => {
+      const next = { ...prev };
+      delete next[card.id];
+      return next;
+    });
+    if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+      setAiNoticeId(card.id);
+      return;
+    }
+    setReviewingId(card.id);
+    try {
+      const res = await reviewIdeaCard({
+        apiKey: settings.geminiApiKey!,
+        model: settings.geminiModel,
+        stage: levelGate.highestUnlockedStage,
+        topic: card.topic,
+        mainPoint: card.mainPoint,
+        explanation: card.explanation,
+        example: card.example,
+        collocations: card.collocations
+      });
+      setAiResults((prev) => ({ ...prev, [card.id]: res }));
+    } catch (err) {
+      setAiErrors((prev) => ({
+        ...prev,
+        [card.id]: (err as Error).message || 'Không thể soát ý tưởng bằng Gemini AI.'
+      }));
+    } finally {
+      setReviewingId(null);
+    }
+  };
 
   // Stage 1 shows a lighter subset of 5 starter topics if desired; Stage 2-3 shows all 10 freely (user can still browse all 10!)
   const filtered = useMemo(() => {
@@ -217,16 +264,56 @@ export const IdeaBankPanel: React.FC = () => {
                 <strong className="text-ink">{t('Ví dụ:', 'Example:')}</strong> {card.example}
               </p>
             )}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {card.collocations.filter(Boolean).map((col, idx) => (
-                <span
-                  key={idx}
-                  className="text-xs px-2.5 py-1 rounded-full bg-sage-soft border border-sage-border text-sage font-medium"
-                >
-                  {col}
-                </span>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="flex flex-wrap gap-1.5">
+                {card.collocations.filter(Boolean).map((col, idx) => (
+                  <span
+                    key={idx}
+                    className="text-xs px-2.5 py-1 rounded-full bg-sage-soft border border-sage-border text-sage font-medium"
+                  >
+                    {col}
+                  </span>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={reviewingId !== null}
+                onClick={() => handleReviewIdeaCard(card)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-sage-soft border border-sage-border text-sage text-xs font-display font-bold hover:opacity-90 shrink-0"
+              >
+                {reviewingId === card.id ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                {reviewingId === card.id
+                  ? t('Đang soát ý...', 'Reviewing...')
+                  : t('✨ Soát ý & Collocations', '✨ Review Ideas & Collocations')}
+              </button>
             </div>
+
+            {(aiErrors[card.id] || aiNoticeId === card.id) && (
+              <AiStatusBanner
+                error={aiErrors[card.id]}
+                noKeyOrOffline={aiNoticeId === card.id}
+                isOffline={!isOnline()}
+              />
+            )}
+
+            {aiResults[card.id] && (
+              <AiGradeResultCard
+                result={aiResults[card.id]}
+                defaultErrorTab="chunk"
+                onClose={() =>
+                  setAiResults((prev) => {
+                    const next = { ...prev };
+                    delete next[card.id];
+                    return next;
+                  })
+                }
+              />
+            )}
           </article>
           );
         })}

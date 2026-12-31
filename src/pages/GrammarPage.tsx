@@ -5,17 +5,28 @@ import {
   BookmarkPlus,
   CheckCircle2,
   ClipboardCheck,
+  Copy,
   Eye,
   EyeOff,
   PenLine,
+  RefreshCw,
   RotateCcw,
-  Send
+  Send,
+  Sparkles
 } from 'lucide-react';
 import { db } from '../db/database';
 import { DIAGNOSTIC_QUESTIONS } from '../data/seedGrammar';
 import { useApp } from '../context/AppContext';
 import { QuickLinksStrip } from '../components/QuickLinksStrip';
 import { FourStepCycleBar } from '../components/FourStepCycleBar';
+import { AiGradeResultCard, AiStatusBanner } from '../components/AiGradeResultCard';
+import {
+  gradeWritingOrGrammar,
+  hasGeminiKey,
+  isOnline,
+  type AiGradeResult
+} from '../services/geminiGrader';
+import { buildAiFeedbackPrompt } from '../utils/aiPrompts';
 import type { GrammarExercise, GrammarUnit } from '../types/models';
 
 const GROUP_TARGET_PATTERNS: Record<string, string[]> = {
@@ -71,6 +82,10 @@ export const GrammarPage: React.FC = () => {
 
   // Mandatory 50–80 word paragraph output with auto-structure highlighting
   const [paragraphText, setParagraphText] = useState('');
+  const [aiBusyKey, setAiBusyKey] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<{ key: string; data: AiGradeResult } | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNoticeKey, setAiNoticeKey] = useState<string | null>(null);
 
   // Diagnostic quiz state
   const [diagOpen, setDiagOpen] = useState(false);
@@ -131,6 +146,54 @@ export const GrammarPage: React.FC = () => {
     setRedrillPassed(false);
     setLearnedThisUnit(false);
     setParagraphText('');
+    setAiResult(null);
+    setAiError(null);
+    setAiNoticeKey(null);
+  };
+
+  const handleGradeGrammarOutput = async (text: string, key: string) => {
+    if (!activeUnit || !text.trim()) return;
+    setAiError(null);
+    setAiNoticeKey(null);
+    if (!isOnline() || !hasGeminiKey(settings.geminiApiKey)) {
+      setAiNoticeKey(key);
+      return;
+    }
+    setAiBusyKey(key);
+    try {
+      const res = await gradeWritingOrGrammar({
+        apiKey: settings.geminiApiKey!,
+        model: settings.geminiModel,
+        stage: levelGate.highestUnlockedStage,
+        trackId: settings.activeTrack,
+        mode: 'grammar',
+        grammarFocus: `${activeUnit.unitRange}: ${activeUnit.title} (${activeUnit.titleVi})`,
+        promptTopic: activeUnit.summaryVi || activeUnit.title,
+        userText: text
+      });
+      setAiResult({ key, data: res });
+    } catch (err) {
+      setAiError((err as Error).message || 'Không thể chấm bài bằng Gemini AI.');
+    } finally {
+      setAiBusyKey(null);
+    }
+  };
+
+  const handleCopyGrammarFallbackPrompt = async (text: string) => {
+    if (!activeUnit || !text.trim()) return;
+    const prompt = buildAiFeedbackPrompt({
+      skill: 'writing',
+      stage: levelGate.highestUnlockedStage,
+      promptTopic: `Grammar ${activeUnit.unitRange} (${activeUnit.title}): ${activeUnit.summaryVi}`,
+      userText: text,
+      strictExaminer: levelGate.highestUnlockedStage >= 2
+    });
+    try {
+      await navigator.clipboard.writeText(prompt);
+      showToast(t('Đã copy Prompt chấm AI (chế độ dự phòng)!', 'Copied fallback AI prompt!'), 'blush');
+    } catch {
+      showToast(t('Trình duyệt chặn copy tự động.', 'Clipboard blocked.'), 'coral');
+    }
   };
 
   const isAnswerCorrect = (ex: GrammarExercise, raw: string | undefined) => {
@@ -810,10 +873,36 @@ export const GrammarPage: React.FC = () => {
               onChange={(e) => setParagraphText(e.target.value)}
             />
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {(!isOnline() || !hasGeminiKey(settings.geminiApiKey)) && (
+                <button
+                  type="button"
+                  disabled={!paragraphText.trim()}
+                  onClick={() => handleCopyGrammarFallbackPrompt(paragraphText)}
+                  className="btn-secondary text-xs min-h-[44px]"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {t('Copy Prompt chấm AI', 'Copy AI Prompt')}
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!paragraphText.trim() || aiBusyKey !== null}
+                onClick={() => handleGradeGrammarOutput(paragraphText, 'draft')}
+                className="btn-primary text-xs min-h-[44px]"
+              >
+                {aiBusyKey === 'draft' ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                {aiBusyKey === 'draft'
+                  ? t('Đang chấm AI...', 'Grading...')
+                  : t('✨ Chấm / Sửa bằng AI', '✨ Grade with AI')}
+              </button>
               <button
                 type="submit"
-                className="btn-blush text-xs"
+                className="btn-blush text-xs min-h-[44px]"
                 disabled={paragraphStats.wordCount < 20}
               >
                 <Send className="w-3.5 h-3.5" />
@@ -821,19 +910,63 @@ export const GrammarPage: React.FC = () => {
               </button>
             </div>
 
+            {(aiError || aiNoticeKey === 'draft') && (
+              <AiStatusBanner
+                error={aiError}
+                noKeyOrOffline={aiNoticeKey === 'draft'}
+                isOffline={!isOnline()}
+              />
+            )}
+
+            {aiResult?.key === 'draft' && (
+              <AiGradeResultCard
+                result={aiResult.data}
+                defaultErrorTab="mistake"
+                onClose={() => setAiResult(null)}
+              />
+            )}
+
             {(activeUnit.paragraphOutputs?.length ?? 0) > 0 && (
-              <div className="rounded-2xl bg-blush-soft/55 border border-blush-border p-3.5 space-y-2">
+              <div className="rounded-2xl bg-blush-soft/55 border border-blush-border p-3.5 space-y-2.5">
                 <div className="text-xs font-display font-bold text-blush">
                   {t(`Đoạn Output đã lưu (${activeUnit.paragraphOutputs?.length})`, `Saved Output Paragraphs (${activeUnit.paragraphOutputs?.length})`)}
                 </div>
-                {activeUnit.paragraphOutputs!.slice(0, 3).map((p, idx) => (
-                  <div key={idx} className="text-xs sm:text-sm text-ink bg-surface/80 rounded-xl p-2.5 border border-blush-border/60">
-                    <div className="text-[11px] text-muted mb-1">
-                      {p.createdAt.slice(0, 10)} · {p.wordCount} {t('từ', 'words')} · {p.matchedCount} {t('cấu trúc', 'patterns')}
+                {activeUnit.paragraphOutputs!.slice(0, 3).map((p, idx) => {
+                  const savedKey = `saved-${idx}`;
+                  return (
+                    <div key={idx} className="text-xs sm:text-sm text-ink bg-surface/80 rounded-xl p-3 border border-blush-border/60 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[11px] text-muted">
+                          {p.createdAt.slice(0, 10)} · {p.wordCount} {t('từ', 'words')} · {p.matchedCount} {t('cấu trúc', 'patterns')}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={aiBusyKey !== null}
+                          onClick={() => handleGradeGrammarOutput(p.text, savedKey)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[36px] rounded-xl bg-sage-soft border border-sage-border text-sage text-xs font-display font-bold hover:opacity-90"
+                        >
+                          {aiBusyKey === savedKey ? (
+                            <RefreshCw className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3 h-3" />
+                          )}
+                          {aiBusyKey === savedKey ? t('Đang chấm...', 'Grading...') : t('✨ Chấm AI', '✨ AI Grade')}
+                        </button>
+                      </div>
+                      <p className="leading-relaxed whitespace-pre-wrap">{p.text}</p>
+                      {aiNoticeKey === savedKey && (
+                        <AiStatusBanner noKeyOrOffline isOffline={!isOnline()} />
+                      )}
+                      {aiResult?.key === savedKey && (
+                        <AiGradeResultCard
+                          result={aiResult.data}
+                          defaultErrorTab="mistake"
+                          onClose={() => setAiResult(null)}
+                        />
+                      )}
                     </div>
-                    {p.text}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </form>

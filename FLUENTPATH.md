@@ -5,7 +5,7 @@
 - **Repo & Live URL:** `trunglc29/ielts-path-pwa` · https://trunglc29.github.io/ielts-path-pwa/
 - **Core Stack:** React `18.3`, TypeScript `5.7`, Vite `5.4`, Tailwind CSS `3.4`, `react-router-dom` `6.28` (`HashRouter`), `lucide-react` `0.469`.
 - **Lưu trữ & Đồng bộ:** `dexie` `4.0` + `dexie-react-hooks` (IndexedDB `IeltsPathDB_v1`, schema **v6** có `syncMeta` lưu `starterErrorLogSeeded` + tombstone `deletedErrorLogIds`), `localStorage` cho settings cục bộ, đồng bộ ngầm qua **Private GitHub Gist** + ghép nối QR cục bộ (`qrcode`, `jsqr`), tùy chọn phụ `@supabase/supabase-js`.
-- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, `skipWaiting: true`, `clientsClaim: true`, tự kiểm tra & reload khi có SW mới + badge phiên bản `v1.8`), Web Speech API (TTS/Recognition), MediaRecorder API.
+- **Thuật toán & PWA:** `ts-fsrs` `5.4` (SRS chuẩn Anki), `vite-plugin-pwa` `0.21` (`autoUpdate`, `skipWaiting: true`, `clientsClaim: true`, tự kiểm tra & reload khi có SW mới + badge phiên bản `v1.9`), Web Speech API (TTS/Recognition), MediaRecorder API, **Gemini AI Grader** (`gemini-2.5-flash`, structured JSON schema, multimodal ảnh Task 1 & audio Speaking/IPA).
 - **Build & Deploy:** `npm run build` (`tsc && vite build`, `base: './'`) → xuất `./dist` → GitHub Actions (`.github/workflows/deploy.yml`) tự build `npm ci && npm run build` và deploy lên GitHub Pages khi push nhánh `main`.
 
 ## 2. Bản đồ thư mục & các file quan trọng nhất
@@ -14,7 +14,7 @@
 - `src/types/models.ts` — Toàn bộ TypeScript interfaces (SRS, Shift, LevelGate, RPG, Question-Type Diagnostics, Highlights, BackupPayload v5).
 - `src/db/database.ts` — Dexie `IeltsPathDB_v1` với migration không mất dữ liệu từ `version(1)` → `version(5)`.
 - `src/services/dataService.ts` — Seed khởi tạo, rollover ngày mới, chuẩn hóa nội dung 1 lần, Export/Import JSON & Smart Merge theo timestamp (`updatedAt`/`lastReviewedAt`).
-- `src/services/gistSync.ts` / `src/services/supabaseSync.ts` — Đồng bộ Private GitHub Gist (`fluentpath-sync.json`, tương thích ngược `english-app-sync.json`) và Supabase tùy chọn.
+- `src/services/gistSync.ts` / `src/services/supabaseSync.ts` / `src/services/geminiGrader.ts` — Đồng bộ Private GitHub Gist (`fluentpath-sync.json`, tương thích ngược `english-app-sync.json`), Supabase tùy chọn, và **Gemini AI Grader** (`systemInstruction` + `responseSchema`, tự đổi chuẩn chấm theo `LevelGate` Stage 1 vs 2–3, tự đính kèm 3–5 lỗi hay lặp từ `Active Error Log`, hỗ trợ ảnh biểu đồ Task 1 & audio thật Speaking/IPA).
 - `src/context/AppContext.tsx` — State toàn cục (shift, FSRS stats, LevelGate, RPG Dynamic Mastery, Focus Timer auto-chain, Zen Mode, 6 theme cục bộ, Dexie hooks tự đồng bộ Gist debounce 4s).
 - `src/utils/shiftEngine.ts` — Logic lịch xoay ca `K1/K2/K3/OFF`, xử lý mốc `00:00–07:30`, chế độ `Fast-Track` / `Standard`, Streak & giờ học tích lũy.
 - `src/utils/fsrsEngine.ts` — Bộ máy `ts-fsrs` (`desiredRetention = 0.92`, preview 4 nút, Leech, deck maturity, 7-day forecast).
@@ -45,7 +45,7 @@
 - **Dexie Migration không mất dữ liệu:** Khi thêm bảng/index mới trong `src/db/database.ts`, luôn tạo `.version(N+1).stores(...)` mới giữ nguyên toàn bộ khai báo bảng cũ — không sửa đè version cũ.
 - **Tương thích ngược Backup/Restore JSON & Bảo mật Gist:**
   - `dataService.importBackup` phải chấp nhận cả `app: 'ielts-path-pwa'` lẫn `'fluentpath-pwa'` và chịu được các trường mới dạng optional (`questionTypeStats?`, `readingHighlights?`, `rpgState?`...).
-  - `sanitizeSettingsForExport` luôn loại bỏ `gistToken`, `supabaseAnonKey`, và cài đặt cục bộ theo thiết bị (`skinMode`, `botanicalTheme`, `warriorTheme`, `motionEnabled`, `atmosphereMode`, `autoEcoBelow20`); **KHÔNG** đưa `audioAssets`/`visualAssets` nhị phân lên Gist; **KHÔNG** ghi cứng token vào mã nguồn.
+  - `sanitizeSettingsForExport` luôn loại bỏ `gistToken`, `supabaseAnonKey`, `geminiApiKey`, `geminiModel` và cài đặt cục bộ theo thiết bị (`skinMode`, `botanicalTheme`, `warriorTheme`, `motionEnabled`, `atmosphereMode`, `autoEcoBelow20`); **KHÔNG** đưa `audioAssets`/`visualAssets` nhị phân lên Gist; **KHÔNG** ghi cứng token/API key vào mã nguồn (chỉ ghép nối Gemini Key qua QR cục bộ khi người dùng tự tích chọn checkbox opt-in).
 - **Đa ngôn ngữ (`EN / VI`):** Nút chuyển ngôn ngữ chỉ đổi UI (nhãn, nút, menu); **luôn giữ nguyên tiếng Việt** cho nghĩa từ vựng, giải thích ngữ pháp/đáp án, khẩu hình IPA và ghi chú lỗi sai.
 - **Chuẩn GitHub Pages:** Giữ `HashRouter` và đường dẫn tương đối (`base: './'`, `./icons/...`) để reload trang con không bị 404.
 

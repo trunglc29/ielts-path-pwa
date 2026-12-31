@@ -470,6 +470,9 @@ export interface AppSettings {
   gistAutoSync?: boolean;
   lastGistSyncAt?: string;
   settingsUpdatedAt?: string;
+  // Gemini AI Grader (kept strictly in localStorage per device; NEVER exported to Gist/backup JSON)
+  geminiApiKey?: string;
+  geminiModel?: string;
   // Dual-Skin Switcher (Device-local ONLY — never synced to GitHub Gist!)
   skinMode?: SkinMode;
   botanicalTheme?: BotanicalThemeId;
