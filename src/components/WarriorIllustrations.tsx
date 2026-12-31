@@ -231,32 +231,28 @@ export const WarriorShiftBanner: React.FC<{
 };
 
 /* ============================================================================
-   2. EASTERN WARRIOR AVATAR (6 EVOLUTION TIERS UP TO LV. 999 — 100% Static SVG)
-   1: Lv.1–100   Tân Binh (Mộc Kiếm)
-   2: Lv.101–250 Chiến Binh (Thiết Đao)
-   3: Lv.251–400 Hiệp Khách (Thanh Kiếm)
-   4: Lv.401–600 Tướng Quân (Chiến Giáp & Cờ Lệnh)
-   5: Lv.601–800 Quốc Vương (Vương Ấn & Trường Thương)
-   6: Lv.801–999 Hoàng Đế (Ngọc Tỷ & Long Kỳ)
+   2. EASTERN WARRIOR AVATAR (9 EVOLUTION TIERS + POST-999 ASCENSION — 100% Eastern Static SVG)
+   1: Dân Binh | 2: Bộ Binh | 3: Tiên Phong | 4: Hiệu Úy | 5: Tướng Quân
+   6: Đại Tướng | 7: Nguyên Soái | 8: Thân Vương | 9: Hoàng Đế (+ ★ post-999)
    ============================================================================ */
 export const WarriorAvatarArt: React.FC<{
   level: number;
   mood?: 'radiant' | 'steady' | 'droopy';
   className?: string;
 }> = ({ level, mood = 'steady', className = 'w-16 h-16' }) => {
-  const { tier } = getWarriorAvatarTier(level);
+  const { tier, ascensionTier } = getWarriorAvatarTier(level);
   const isDroopy = mood === 'droopy';
   const isRadiant = mood === 'radiant';
 
   return (
     <svg viewBox="0 0 72 72" fill="none" className={className} aria-hidden="true">
-      {/* Oriental octagonal jade/vermilion frame */}
+      {/* Oriental octagonal frame */}
       <polygon
         points="22,4 50,4 68,22 68,50 50,68 22,68 4,50 4,22"
         className={
           isDroopy
             ? 'fill-coral-soft stroke-coral'
-            : tier >= 5
+            : tier >= 8
               ? 'fill-butter-soft stroke-butter'
               : 'fill-sage-soft stroke-sage-border'
         }
@@ -266,7 +262,7 @@ export const WarriorAvatarArt: React.FC<{
         points="24,9 48,9 63,24 63,48 48,63 24,63 9,48 9,24"
         fill="none"
         className="stroke-butter"
-        strokeOpacity={tier >= 4 ? '0.7' : '0.32'}
+        strokeOpacity={tier >= 6 ? '0.75' : '0.32'}
         strokeWidth="1"
       />
 
@@ -277,115 +273,103 @@ export const WarriorAvatarArt: React.FC<{
         </g>
       )}
 
-      {/* Eastern crossed-collar robe / lamellar armor base */}
-      <path d="M18 62 C20 51 28 48 36 48 C44 48 52 51 54 62 Z" className="fill-surface stroke-line" strokeWidth="1.8" />
-      <path d="M26 50 L36 59 L46 50" className="stroke-sage" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-
-      {/* Tier 1 (Lv 1–100): Tân Binh — Cloth headband + Wooden Sword (Mộc Kiếm) */}
-      {tier === 1 && (
+      {/* Tier 7+: Twin serrated war banners behind shoulders */}
+      {tier >= 7 && (
         <g>
-          <circle cx="36" cy="36" r="12" className="fill-surface stroke-ink" strokeOpacity="0.85" strokeWidth="1.8" />
-          {/* Crimson martial headband + trailing knot */}
-          <rect x="24" y="28" width="24" height="5" rx="1.5" className="fill-sage" />
-          <path d="M48 30 L55 34 L52 38" className="stroke-sage" strokeWidth="2" strokeLinecap="round" />
-          {/* Calm focused eyes */}
-          <rect x="29" y="36" width="4" height="2.2" rx="1" className="fill-ink" />
-          <rect x="39" y="36" width="4" height="2.2" rx="1" className="fill-ink" />
-          {/* Wooden training sword on right */}
-          <line x1="56" y1="20" x2="56" y2="52" className="stroke-butter" strokeWidth="3.2" strokeLinecap="round" />
-          <line x1="51" y1="42" x2="61" y2="42" className="stroke-sage" strokeWidth="2.4" strokeLinecap="round" />
+          <line x1="14" y1="16" x2="14" y2="54" className="stroke-butter" strokeWidth="1.8" />
+          <path d="M14 18 L7 23 L14 29 L7 34 L14 39 Z" className="fill-sage" />
+          <line x1="58" y1="16" x2="58" y2="54" className="stroke-butter" strokeWidth="1.8" />
+          <path d="M58 18 L65 23 L58 29 L65 34 L58 39 Z" className="fill-sage" />
         </g>
       )}
-
-      {/* Tier 2 (Lv 101–250): Chiến Binh — Eastern iron cap + Curved Iron Sabre (Thiết Đao) */}
-      {tier === 2 && (
-        <g>
-          <path d="M23 36 C23 23 49 23 49 36 V44 C49 47 43 49 36 49 C29 49 23 47 23 44 Z" className="fill-surface stroke-ink" strokeWidth="1.8" />
-          {/* Iron dome helm + red tassel */}
-          <path d="M22 33 C24 21 48 21 50 33 Z" className="fill-subtle stroke-butter" strokeWidth="1.8" />
-          <circle cx="36" cy="20" r="3" className="fill-sage" />
-          <rect x="29" y="37" width="4.5" height="2.2" rx="1" className="fill-butter" />
-          <rect x="38.5" y="37" width="4.5" height="2.2" rx="1" className="fill-butter" />
-          {/* Curved Iron Sabre (Thiết Đao) */}
-          <path d="M55 18 Q62 30 56 46" fill="none" className="stroke-ink" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="56" cy="46" r="2.8" className="fill-butter" />
-        </g>
-      )}
-
-      {/* Tier 3 (Lv 251–400): Hiệp Khách — Bamboo conical hat (Nón Trúc) + Jade Sword (Thanh Kiếm) */}
-      {tier === 3 && (
-        <g>
-          <circle cx="36" cy="39" r="11" className="fill-surface stroke-ink" strokeWidth="1.8" />
-          {/* Classic Eastern bamboo martial hat */}
-          <path d="M13 33 L36 18 L59 33 Q36 37 13 33 Z" className="fill-butter stroke-butter-deep" strokeWidth="1.6" strokeLinejoin="round" />
-          <path d="M22 31 Q36 34 50 31" fill="none" className="stroke-sage" strokeWidth="2.2" />
-          {/* Sharp eyes beneath brim */}
-          <line x1="29" y1="39" x2="33" y2="39" className="stroke-ink" strokeWidth="2.2" strokeLinecap="round" />
-          <line x1="39" y1="39" x2="43" y2="39" className="stroke-ink" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Jade straight Jian sword diagonally behind */}
-          <line x1="56" y1="16" x2="52" y2="54" className="stroke-blush" strokeWidth="2.8" strokeLinecap="round" />
-          <line x1="48" y1="45" x2="58" y2="46" className="stroke-butter" strokeWidth="2.5" strokeLinecap="round" />
-        </g>
-      )}
-
-      {/* Tier 4 (Lv 401–600): Tướng Quân — Plumed General Helm + Lamellar Armor & Command Banner */}
-      {tier === 4 && (
-        <g>
-          {/* Red horsehair plume crest */}
-          <path d="M36 10 C42 10 46 15 44 21 H28 C26 15 30 10 36 10 Z" className="fill-sage" />
-          {/* General helm with cheek guards */}
-          <path d="M22 33 C22 21 50 21 50 33 V46 L36 51 L22 46 Z" className="fill-surface stroke-butter" strokeWidth="2" />
-          <rect x="26" y="34" width="20" height="7" rx="2" className="fill-subtle" />
-          <rect x="29" y="36.5" width="4.5" height="2.2" rx="1" className="fill-butter" />
-          <rect x="38.5" y="36.5" width="4.5" height="2.2" rx="1" className="fill-butter" />
-          {/* Vertical Command Banner behind right shoulder */}
-          <line x1="57" y1="14" x2="57" y2="54" className="stroke-butter" strokeWidth="2.2" />
-          <path d="M57 16 H65 V38 L61 33 L57 38 Z" className="fill-sage" />
-        </g>
-      )}
-
-      {/* Tier 5 (Lv 601–800): Quốc Vương — Royal Crown + Royal Seal & Long Spear */}
-      {tier === 5 && (
-        <g>
-          {/* Royal Eastern Crown (Vương Miện Phương Đông) */}
-          <path d="M24 27 H48 L45 16 L36 20 L27 16 Z" className="fill-butter stroke-butter-deep" strokeWidth="1.6" strokeLinejoin="round" />
-          <circle cx="36" cy="21" r="2.2" className="fill-sage" />
-          <path d="M24 28 H48 V44 L36 50 L24 44 Z" className="fill-surface stroke-butter" strokeWidth="1.8" />
-          <rect x="29" y="35" width="4.5" height="2.2" rx="1" className="fill-ink" />
-          <rect x="38.5" y="35" width="4.5" height="2.2" rx="1" className="fill-ink" />
-          {/* Long Spear with red tassel */}
-          <line x1="57" y1="14" x2="57" y2="58" className="stroke-butter" strokeWidth="2.4" />
-          <polygon points="57,9 61,20 53,20" className="fill-ink" />
-          <path d="M54 20 L60 20 L58 27 L56 27 Z" className="fill-sage" />
-        </g>
-      )}
-
-      {/* Tier 6 (Lv 801–999): Hoàng Đế — Imperial Mianliu Tassel Crown + Jade Seal & Dragon Banner */}
       {tier === 6 && (
+        /* Đại Tướng: Single serrated command banner behind right shoulder */
         <g>
-          {/* Imperial flat Mian board + golden beaded tassels */}
-          <rect x="19" y="16" width="34" height="5" rx="1.5" className="fill-butter stroke-butter-deep" strokeWidth="1.4" />
+          <line x1="57" y1="14" x2="57" y2="54" className="stroke-butter" strokeWidth="2.2" />
+          <path d="M57 16 L65 22 L57 28 L65 34 L57 40 Z" className="fill-sage" />
+        </g>
+      )}
+
+      {/* Eastern crossed-collar / lamellar shoulder armor */}
+      <path d="M17 62 C19 50 27 47 36 47 C45 47 53 50 55 62 Z" className={tier >= 3 ? 'fill-sage stroke-butter' : 'fill-surface stroke-line'} strokeWidth="1.8" />
+      <path d="M26 49 L36 59 L46 49" className={tier >= 3 ? 'stroke-butter' : 'stroke-sage'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Face */}
+      <circle cx="36" cy="36" r="11.5" className="fill-surface stroke-ink" strokeOpacity="0.82" strokeWidth="1.7" />
+      <rect x="29.5" y="36" width="4" height="2.2" rx="1" className="fill-ink" />
+      <rect x="38.5" y="36" width="4" height="2.2" rx="1" className="fill-ink" />
+
+      {/* Tier-specific Eastern Headgear & Weapon */}
+      {tier === 1 && (
+        /* 1. Dân Binh: red headband + short sword + warm ember spark */
+        <g>
+          <rect x="24" y="28" width="24" height="4.5" rx="1.5" className="fill-sage" />
+          <path d="M48 30 L55 34 L52 38" className="stroke-sage" strokeWidth="2" strokeLinecap="round" />
+          <line x1="56" y1="24" x2="56" y2="52" className="stroke-butter" strokeWidth="2.8" strokeLinecap="round" />
+          <line x1="51" y1="44" x2="61" y2="44" className="stroke-sage" strokeWidth="2.2" />
+        </g>
+      )}
+      {tier === 2 && (
+        /* 2. Bộ Binh: Eastern iron cap + long spear */
+        <g>
+          <path d="M22 32 C24 21 48 21 50 32 Z" className="fill-subtle stroke-butter" strokeWidth="1.8" />
+          <line x1="57" y1="14" x2="57" y2="56" className="stroke-butter" strokeWidth="2.2" />
+          <polygon points="57,10 60,20 54,20" className="fill-ink" />
+        </g>
+      )}
+      {tier === 3 && (
+        /* 3. Tiên Phong: light lamellar cap + crimson cape accent */
+        <g>
+          <path d="M23 32 C25 20 47 20 49 32 Z" className="fill-sage stroke-butter" strokeWidth="1.6" />
+          <circle cx="36" cy="20" r="2.8" className="fill-butter" />
+          <line x1="55" y1="20" x2="55" y2="54" className="stroke-butter" strokeWidth="2.5" />
+        </g>
+      )}
+      {(tier === 4 || tier === 5 || tier === 6 || tier === 7) && (
+        /* 4 Hiệu Úy / 5 Tướng Quân / 6 Đại Tướng / 7 Nguyên Soái: Plumed General Helm + Blade */
+        <g>
+          <path d="M36 11 C42 11 46 16 44 22 H28 C26 16 30 11 36 11 Z" className="fill-sage" />
+          <path d="M22 32 C23 20 49 20 50 32 Z" className={tier >= 6 ? 'fill-butter stroke-sage-deep' : 'fill-subtle stroke-butter'} strokeWidth="1.8" />
+          {tier === 5 && <path d="M55 18 Q62 30 56 48" fill="none" className="stroke-butter" strokeWidth="3" strokeLinecap="round" />}
+          {tier === 7 && <circle cx="36" cy="36" r="17" fill="none" className="stroke-blush" strokeOpacity="0.6" strokeWidth="1.6" />}
+        </g>
+      )}
+      {tier === 8 && (
+        /* 8. Thân Vương: Gold Crown + glowing blade */
+        <g>
+          <path d="M24 27 H48 L45 16 L36 20 L27 16 Z" className="fill-butter stroke-sage-deep" strokeWidth="1.4" />
+          <circle cx="36" cy="21" r="2.2" className="fill-sage" />
+          <circle cx="36" cy="36" r="18" fill="none" className="stroke-butter" strokeOpacity="0.65" strokeWidth="1.5" />
+        </g>
+      )}
+      {tier === 9 && (
+        /* 9. Hoàng Đế: Mũ Bình Thiên chuỗi ngọc + Hào quang nhật nguyệt + Thiên Tử Kiếm */
+        <g>
+          <circle cx="36" cy="36" r="20" fill="none" className="stroke-butter" strokeOpacity="0.65" strokeWidth="1.6" strokeDasharray="3 2" />
+          <rect x="19" y="16" width="34" height="5" rx="1.5" className="fill-butter stroke-sage-deep" strokeWidth="1.3" />
           <line x1="23" y1="21" x2="23" y2="29" className="stroke-butter" strokeWidth="1.4" strokeDasharray="2 1.5" />
           <line x1="30" y1="21" x2="30" y2="28" className="stroke-butter" strokeWidth="1.4" strokeDasharray="2 1.5" />
           <line x1="42" y1="21" x2="42" y2="28" className="stroke-butter" strokeWidth="1.4" strokeDasharray="2 1.5" />
           <line x1="49" y1="21" x2="49" y2="29" className="stroke-butter" strokeWidth="1.4" strokeDasharray="2 1.5" />
-          {/* Imperial radiant halo behind head */}
-          <circle cx="36" cy="36" r="15" fill="none" className="stroke-butter" strokeOpacity="0.55" strokeWidth="1.5" />
-          <path d="M25 27 H47 V44 L36 50 L25 44 Z" className="fill-surface stroke-butter" strokeWidth="2" />
-          <rect x="29" y="36" width="4.5" height="2.2" rx="1" className="fill-sage" />
-          <rect x="38.5" y="36" width="4.5" height="2.2" rx="1" className="fill-sage" />
-          {/* Imperial Jade Seal (Ngọc Tỷ) emblem on chest */}
-          <rect x="31" y="52" width="10" height="8" rx="1.5" className="fill-sage stroke-butter" strokeWidth="1.4" />
-          <circle cx="36" cy="56" r="1.6" className="fill-butter" />
+          <rect x="31" y="52" width="10" height="7" rx="1.5" className="fill-butter stroke-sage-deep" strokeWidth="1.2" />
         </g>
       )}
 
-      {/* Besieged / Cracked shield warning when Armor < 50% or Rusty */}
+      {/* Post-999 Golden Ascension Star Badge */}
+      {ascensionTier && ascensionTier >= 2 && (
+        <g transform="translate(50, 6)">
+          <circle cx="8" cy="8" r="8" className="fill-butter stroke-surface" strokeWidth="1.4" />
+          <text x="8" y="11.5" textAnchor="middle" fontSize="10" fontWeight="800" fill="#2C1919">
+            ★
+          </text>
+        </g>
+      )}
+
+      {/* Besieged warning emblem (Eastern red banner cracks — NO Western shield!) */}
       {isDroopy && (
         <g transform="translate(48, 46)">
           <circle cx="10" cy="10" r="9.5" className="fill-coral-soft stroke-coral" strokeWidth="1.6" />
-          <path d="M10 4 L15 6 V11 C15 14 12.5 16 10 17 C7.5 16 5 14 5 11 V6 Z" className="fill-surface stroke-coral" strokeWidth="1.4" />
-          <path d="M10 5 L8.5 9.5 L11.5 11 L9.5 15.5" fill="none" className="stroke-coral" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M10 4 L7.5 10.5 H11 L8.5 16" fill="none" className="stroke-coral" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       )}
     </svg>

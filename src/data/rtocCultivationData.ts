@@ -264,14 +264,31 @@ export interface ResolvedCultivationRealm extends CultivationRealmDef {
   fullTitleVi: string;
   fullTitleEn: string;
   rangeLabel: string;
+  ascensionTier?: number; // >= 2 when level > 999 (Chân Đế • Cảnh 2+)
 }
 
 /**
- * Resolves exact RTOC Immortal Realm + sub-stage for any Active Level (1..999):
+ * Resolves exact RTOC Immortal Realm + sub-stage for any Active Level (1..999 and beyond!):
  * - Luyện Khí (Lv. 1–20): 1–14 Tinh
- * - All other 16 realms: Sơ Kỳ / Trung Kỳ / Hậu Kỳ / Đại Viên Mãn
+ * - Realms 2–17: Sơ Kỳ / Trung Kỳ / Hậu Kỳ / Đại Viên Mãn
+ * - Post-999: Chân Đế • Cảnh N (★)
  */
 export function getCultivationRealm(activeLevel: number): ResolvedCultivationRealm {
+  if (activeLevel > 999) {
+    const ascensionTier = Math.floor((activeLevel - 1000) / 200) + 2;
+    const top = RTOC_IMMORTAL_REALMS[RTOC_IMMORTAL_REALMS.length - 1];
+    return {
+      ...top,
+      subStageVi: `Cảnh ${ascensionTier}`,
+      subStageEn: `Realm ${ascensionTier}`,
+      fullTitleVi: `Chân Đế • Cảnh ${ascensionTier}`,
+      fullTitleEn: `True Emperor • Realm ${ascensionTier}`,
+      rangeLabel: `Lv. ${Math.floor(activeLevel)}+`,
+      bandLabel: '9.0+',
+      ascensionTier
+    };
+  }
+
   const clamped = Math.min(999, Math.max(1, activeLevel));
   const def =
     RTOC_IMMORTAL_REALMS.find((r) => clamped >= r.minLv && clamped <= r.maxLv) ??

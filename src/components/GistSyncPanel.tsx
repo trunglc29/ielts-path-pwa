@@ -375,7 +375,7 @@ export const GistSyncPanel: React.FC = () => {
               {cameraError}
             </div>
           ) : (
-            <div className="relative mx-auto max-w-[300px] aspect-square rounded-2xl overflow-hidden bg-black border-2 border-blush">
+            <div className="relative mx-auto max-w-[300px] aspect-square rounded-2xl overflow-hidden bg-subtle border-2 border-blush">
               <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
               <div className="pointer-events-none absolute inset-6 rounded-2xl border-2 border-dashed border-white/80" />
             </div>

@@ -14,8 +14,8 @@ export default defineConfig({
         short_name: 'FluentPath',
         description:
           'Personal low-dopamine English learning PWA (A2 to IELTS Mastery) with shift-aware study schedules, SM-2 SRS, interactive grammar, 4-skill studio, and offline mode.',
-        theme_color: '#4E7E63',
-        background_color: '#FCF8F4',
+        theme_color: '#2E7D52',
+        background_color: '#F4F7F0',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: './',

@@ -38,8 +38,8 @@ import {
   RTOC_TREASURES
 } from '../data/rtocCultivationData';
 import { COMPANIONS } from '../data/companionsData';
-import { getWarriorAvatarTier } from '../utils/botanicalThemes';
-import { getScholarAvatarTier } from '../utils/rpgEngine';
+import { getWarriorAvatarTier, WARRIOR_9_TIERS } from '../utils/botanicalThemes';
+import { getScholarAvatarTier, SCHOLAR_9_TIERS } from '../utils/rpgEngine';
 import {
   commitQuestionBreakdownsToDb,
   QuestionTypeBreakdownPicker,
@@ -1346,21 +1346,26 @@ export const ProgressPage: React.FC = () => {
           <div>
             <h2 className="text-sm font-extrabold text-ink">
               {isCultivation
-                ? t('☯️ 17 Cảnh Giới Tiên Đạo RTOC (Lv. 1 → Lv. 999 · IELTS 9.0)', '☯️ 17 RTOC Immortal Realms (Lv. 1 → 999 · IELTS 9.0)')
+                ? t('☯️ 17 Cảnh Giới Tiên Đạo RTOC (Lv. 1 → 999+ · Mở trần sau 999)', '☯️ 17 RTOC Immortal Realms (Lv. 1 → 999+ · Open Cap)')
                 : isWarrior
-                  ? t('⚔️ Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '⚔️ 6-Tier Eastern Evolution (Lv. 1 → 999 · IELTS 9.0)')
-                  : t('🌿 Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '🌿 6-Tier Botanical Evolution (Lv. 1 → 999 · IELTS 9.0)')}
+                  ? t('⚔️ Lộ trình Tiến hóa 9 Bậc Phương Đông (Lv. 1 → 999+)', '⚔️ 9-Tier Eastern Warrior Evolution (Lv. 1 → 999+)')
+                  : t('🌿 Lộ trình Tiến hóa 9 Bậc Thiên Nhiên (Lv. 1 → 999+)', '🌿 9-Tier Nature Evolution (Lv. 1 → 999+)')}
             </h2>
             <p className="text-[11px] text-muted mt-0.5">
               {isCultivation
                 ? t(
-                    'Tiểu Cảnh (1–100) → Trung Cảnh (101–400) → Chân Tiên (401–600 · Mục tiêu 7.5) → Đỉnh Tiên Đạo (601–999 · Cổng mở rộng 9.0).',
-                    'Minor (1–100) → Middle (101–400) → True Immortal (401–600 · 7.5 Goal) → Transcendent Peak (601–999 · 9.0 Expansion).'
+                    'Tiểu Cảnh (1–100) → Trung Cảnh (101–400) → Chân Tiên (401–600) → Đỉnh Tiên Đạo (601–999) → vượt 999 mở Chân Đế • Cảnh 2+ ★.',
+                    'Minor (1–100) → Middle (101–400) → True Immortal (401–600) → Transcendent Peak (601–999) → 999+ True Emperor Realm 2+ ★.'
                   )
-                : t(
-                    'Bậc 1–4 (Lv. 1–600) là lộ trình cốt lõi tới IELTS 7.5 · Bậc 5–6 (Lv. 601–999) là cổng mở rộng 7.5 → 9.0.',
-                    'Tiers 1–4 (Lv. 1–600) cover the core path to IELTS 7.5 · Tiers 5–6 (Lv. 601–999) are expansion gates to 9.0.'
-                  )}
+                : isWarrior
+                  ? t(
+                      '9 bậc cổ trang phương Đông từ Dân Binh → Hoàng Đế · Vượt Lv. 999 mở tiếp Hoàng Đế • Cảnh 2+ ★.',
+                      '9 Eastern Warrior tiers from Militia → Emperor · Past Lv. 999 unlocks Emperor Realm 2+ ★.'
+                    )
+                  : t(
+                      '9 bậc phát triển tự nhiên từ Hạt Mầm → Thế Giới Thụ · Vượt Lv. 999 mở tiếp Thế Giới Thụ • Tầng 2+ ★.',
+                      '9 Nature tiers from Dew Seed → World Tree · Past Lv. 999 unlocks World Tree Tier 2+ ★.'
+                    )}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-tactical-num font-bold text-butter-deep dark:text-butter">
@@ -1407,13 +1412,12 @@ export const ProgressPage: React.FC = () => {
             })}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-            {[1, 101, 251, 401, 601, 801].map((sampleLv) => {
-              const tierInfo = isWarrior ? getWarriorAvatarTier(sampleLv) : getScholarAvatarTier(sampleLv);
-              const currentTier = isWarrior
-                ? getWarriorAvatarTier(rpgState.activeLevel).tier
-                : getScholarAvatarTier(rpgState.activeLevel).tier;
-              const isCurrent = tierInfo.tier === currentTier;
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-2">
+            {(isWarrior ? WARRIOR_9_TIERS : SCHOLAR_9_TIERS).map((tierInfo) => {
+              const activeTierObj = isWarrior
+                ? getWarriorAvatarTier(rpgState.activeLevel)
+                : getScholarAvatarTier(rpgState.activeLevel);
+              const isCurrent = tierInfo.tier === activeTierObj.tier;
               const reached = rpgState.activeLevel >= tierInfo.minLv;
               return (
                 <div
@@ -1429,13 +1433,19 @@ export const ProgressPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] font-mono">
-                    <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>{tierInfo.rangeLabel}</span>
+                    <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>
+                      #{tierInfo.tier} · {tierInfo.rangeLabel}
+                    </span>
                     {tierInfo.isExpansion && <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />}
                   </div>
                   <div className="text-xs font-display font-extrabold text-ink leading-tight">
-                    {uiLang === 'en' ? tierInfo.titleEn : tierInfo.titleVi}
+                    {isCurrent && activeTierObj.ascensionTier
+                      ? `${uiLang === 'en' ? activeTierObj.titleEn : activeTierObj.titleVi} ★`
+                      : uiLang === 'en'
+                        ? tierInfo.titleEn
+                        : tierInfo.titleVi}
                   </div>
-                  <div className="text-[10px] font-medium text-muted">{tierInfo.bandLabel}</div>
+                  <div className="text-[10px] text-muted leading-snug">{tierInfo.descVi}</div>
                 </div>
               );
             })}

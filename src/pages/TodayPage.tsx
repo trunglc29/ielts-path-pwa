@@ -13,10 +13,12 @@ import {
   Flame,
   Layers,
   Maximize2,
-  Palette,
+  Monitor,
+  Moon,
   Shield,
   ShieldAlert,
   Sparkles,
+  Sun,
   TrendingDown,
   TrendingUp,
   Wrench,
@@ -32,34 +34,33 @@ import {
   ShiftBadgeIcon,
   SproutProgressArt
 } from '../components/CozyArt';
-import { BOTANICAL_SPECIES, BotanicalPlantArt, ShiftPostcardBanner } from '../components/BotanicalIllustrations';
+import { BOTANICAL_SPECIES, BotanicalPlantArt } from '../components/BotanicalIllustrations';
 import {
   SkinModeToggle,
   VanguardStandardArt,
   WARRIOR_ARMORY_ITEMS,
   WarriorArmoryArt,
   WarriorAvatarArt,
-  WarriorCampfireArt,
-  WarriorShiftBanner
+  WarriorCampfireArt
 } from '../components/WarriorIllustrations';
 import {
   CultivationAvatarArt,
   CultivationCampfireArt,
   CultivationProgressLotusArt,
-  CultivationShiftBanner,
   CultivationTreasureArt
 } from '../components/CultivationIllustrations';
+import {
+  CardCornerWatermark,
+  LayeredLandscapeBanner
+} from '../components/LayeredLandscapeBanner';
 import { CompanionHeroStrip } from '../components/CompanionPanel';
 import { formatStudyDate } from '../i18n/translations';
 import type { ShiftCode, ShiftDayRecord } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 import { getScholarAvatarTier, MAX_RPG_LEVEL } from '../utils/rpgEngine';
 import {
-  BOTANICAL_THEMES,
-  CULTIVATION_THEMES,
   getWarriorAvatarTier,
-  WARRIOR_CHAPTER_META,
-  WARRIOR_THEMES
+  WARRIOR_CHAPTER_META
 } from '../utils/botanicalThemes';
 import {
   CULTIVATION_CHAPTER_META,
@@ -96,6 +97,8 @@ export const TodayPage: React.FC = () => {
     botanicalTheme,
     warriorTheme,
     cultivationTheme,
+    isDarkTheme,
+    motionEnabled,
     zenMode,
     setBotanicalTheme,
     setWarriorTheme,
@@ -281,137 +284,76 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Prominent 1-Tap Tri-Skin Switcher + 6-Theme Palette Bar (Clean, Zero Clutter) */}
+      {/* Prominent 1-Tap Tri-Skin Switcher + Independent Light/Dark/System Bar (6 Core Palettes) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
 
-        {isCultivation ? (
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
-            <button
-              type="button"
-              onClick={() => setCultivationTheme('auto')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-                cultivationTheme === 'auto'
-                  ? 'bg-sage-soft text-sage border border-sage-border'
-                  : 'text-muted hover:text-ink border border-transparent'
-              }`}
-              title={t(
-                'Tự động đổi Sáng/Tối riêng cho Tu tiên: Sáng (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
-                'Auto Light/Dark for Cultivation: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
-              )}
-            >
-              <Palette className="w-3 h-3 shrink-0" />
-              <span>{t('Tự động', 'Auto')}</span>
-            </button>
-
-            {CULTIVATION_THEMES.map((th) => {
-              const active = cultivationTheme === th.id;
-              return (
-                <button
-                  key={th.id}
-                  type="button"
-                  onClick={() => setCultivationTheme(th.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-                    active
-                      ? 'bg-sage-soft text-sage border border-sage-border'
-                      : 'text-muted hover:text-ink border border-transparent'
-                  }`}
-                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-line shrink-0"
-                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
-                  />
-                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : isWarrior ? (
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface border border-line p-1 shadow-cozy">
-            <button
-              type="button"
-              onClick={() => setWarriorTheme('auto')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
-                warriorTheme === 'auto'
-                  ? 'bg-sage-soft text-sage border border-sage-border'
-                  : 'text-muted hover:text-ink border border-transparent'
-              }`}
-              title={t(
-                'Tự động đổi Sáng/Tối riêng cho Chiến binh: Sáng (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
-                'Auto Light/Dark for Warrior: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
-              )}
-            >
-              <Palette className="w-3 h-3 shrink-0" />
-              <span>{t('Tự động', 'Auto')}</span>
-            </button>
-
-            {WARRIOR_THEMES.map((th) => {
-              const active = warriorTheme === th.id;
-              return (
-                <button
-                  key={th.id}
-                  type="button"
-                  onClick={() => setWarriorTheme(th.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-display font-bold transition-colors ${
-                    active
-                      ? 'bg-sage-soft text-sage border border-sage-border'
-                      : 'text-muted hover:text-ink border border-transparent'
-                  }`}
-                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-line shrink-0"
-                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
-                  />
-                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
-            <button
-              type="button"
-              onClick={() => setBotanicalTheme('auto')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-                botanicalTheme === 'auto'
-                  ? 'bg-sage-soft text-sage border border-sage-border'
-                  : 'text-muted hover:text-ink border border-transparent'
-              }`}
-              title={t(
-                'Tự động đổi Sáng/Tối riêng cho Thiên nhiên: Sáng theo ca (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
-                'Auto Light/Dark for Botanical: Light by shift (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
-              )}
-            >
-              <Palette className="w-3 h-3 shrink-0" />
-              <span>{t('Tự động', 'Auto')}</span>
-            </button>
-
-            {BOTANICAL_THEMES.map((th) => {
-              const active = botanicalTheme === th.id;
-              return (
-                <button
-                  key={th.id}
-                  type="button"
-                  onClick={() => setBotanicalTheme(th.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
-                    active
-                      ? 'bg-sage-soft text-sage border border-sage-border'
-                      : 'text-muted hover:text-ink border border-transparent'
-                  }`}
-                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-line shrink-0"
-                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
-                  />
-                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {(() => {
+          const currentPref = isCultivation
+            ? cultivationTheme
+            : isWarrior
+              ? warriorTheme
+              : botanicalTheme;
+          const activeBrightness: 'light' | 'dark' | 'auto' =
+            currentPref === 'auto' ? 'auto' : isDarkTheme ? 'dark' : 'light';
+          const applyBrightness = (mode: 'light' | 'dark' | 'auto') => {
+            if (isCultivation) {
+              setCultivationTheme(mode === 'auto' ? 'auto' : mode === 'dark' ? 'sumeru-night' : 'azure-jade');
+            } else if (isWarrior) {
+              setWarriorTheme(mode === 'auto' ? 'auto' : mode === 'dark' ? 'night-camp' : 'crimson-dawn');
+            } else {
+              setBotanicalTheme(mode === 'auto' ? 'auto' : mode === 'dark' ? 'starry-campfire' : 'morning-pine');
+            }
+          };
+          const radiusCls = isWarrior ? 'rounded-xl' : 'rounded-2xl';
+          const itemRadiusCls = isWarrior ? 'rounded-lg' : 'rounded-xl';
+          return (
+            <div className={`inline-flex items-center gap-1 ${radiusCls} bg-surface border border-line p-1 shadow-cozy`}>
+              <button
+                type="button"
+                onClick={() => applyBrightness('light')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] ${itemRadiusCls} text-[11px] font-display font-bold transition-colors ${
+                  activeBrightness === 'light'
+                    ? 'bg-sage-soft text-sage border border-sage-border'
+                    : 'text-muted hover:text-ink border border-transparent'
+                }`}
+                title={t('Bản Sáng (tươi sáng, tạo cảm hứng học)', 'Light Mode')}
+              >
+                <Sun className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('Sáng', 'Light')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => applyBrightness('dark')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] ${itemRadiusCls} text-[11px] font-display font-bold transition-colors ${
+                  activeBrightness === 'dark'
+                    ? 'bg-sage-soft text-sage border border-sage-border'
+                    : 'text-muted hover:text-ink border border-transparent'
+                }`}
+                title={t('Bản Tối dịu mắt (không đen tuyền, không xanh dương)', 'Dark Mode')}
+              >
+                <Moon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('Tối', 'Dark')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => applyBrightness('auto')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] ${itemRadiusCls} text-[11px] font-display font-bold transition-colors ${
+                  activeBrightness === 'auto'
+                    ? 'bg-sage-soft text-sage border border-sage-border'
+                    : 'text-muted hover:text-ink border border-transparent'
+                }`}
+                title={t(
+                  'Tự động theo Hệ thống / ca đêm K3 & khung giờ tối (19:00–06:00)',
+                  'Auto System / Shift K3 & Night hours (19:00–06:00)'
+                )}
+              >
+                <Monitor className="w-3.5 h-3.5 shrink-0" />
+                <span>{t('Hệ thống', 'System')}</span>
+              </button>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Notices (Full-Width Above Bento Grid when active) */}
@@ -476,71 +418,73 @@ export const TodayPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)] gap-5 items-start">
         {/* ================= LEFT COLUMN (62%): Banner + Hero Card + Daily Quests ================= */}
         <div className="space-y-5 min-w-0">
-          {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}
+          {/* 5-Layer ShiftHealth-Synced Landscape Banner (Hidden automatically in Zen Focus Mode) */}
           {!zenMode && (
-            isCultivation ? (
-              <CultivationShiftBanner
-                shift={shiftContext.effectiveShift}
-                badge={
-                  shiftContext.effectiveShift === 'OFF'
-                    ? t('Ngày Nghỉ · Độ Kiếp & Tổng Ôn', 'Day Off · Tribulation & Review')
-                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-                }
-                title={
-                  shiftContext.effectiveShift === 'K1'
-                    ? t('Thanh Vân đón nắng sớm — tụ linh khí đầu ngày', 'Azure peaks at dawn — gather morning spirit qi')
-                    : shiftContext.effectiveShift === 'K2'
-                      ? t('Lưu Ly hoàng hôn — tinh luyện kiếm ý bền bỉ', 'Glazed pavilion dusk — refine your focus steadily')
-                      : shiftContext.effectiveShift === 'K3'
-                        ? t('Tĩnh tọa canh đêm K3 — ôn thẻ cũ giữ vững Đạo Tâm', 'Quiet night meditation — review due cards to guard Dao Heart')
-                        : t('Tiên Môn khai mở — sẵn sàng Độ Kiếp Lôi Kiếp tuần', 'Immortal Gate opens — ready for weekly Tribulation trial')
-                }
-                subtitle={`${t('Giờ bế quan gợi ý:', 'Recommended window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-              />
-            ) : isWarrior ? (
-              <WarriorShiftBanner
-                shift={shiftContext.effectiveShift}
-                badge={
-                  shiftContext.effectiveShift === 'OFF'
-                    ? t('Ngày Nghỉ · Cổng Thành Boss', 'Day Off · Ancient Boss Gate')
-                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-                }
-                title={
-                  shiftContext.effectiveShift === 'K1'
-                    ? t('Mái ngói cổ & tường thành đón nắng bình minh', 'Ancient eaves & stone wall at vermilion dawn')
-                    : shiftContext.effectiveShift === 'K2'
-                      ? t('Trường thành hoàng hôn — đèn lồng đỏ rọi bước', 'Great Wall dusk — red lanterns light the march')
-                      : shiftContext.effectiveShift === 'K3'
-                        ? t('Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên', 'Night garrison — review due cards to hold the Shield')
-                        : t('Cổng Thành Cổ khai mở — sẵn sàng Boss Raid Tuần', 'Ancient City Gate opens — ready for Weekly Boss Raid')
-                }
-                subtitle={`${t('Khung xuất kích:', 'Target window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-              />
-            ) : (
-              <ShiftPostcardBanner
-                shift={shiftContext.effectiveShift}
-                badge={
-                  shiftContext.effectiveShift === 'OFF'
-                    ? t('Ngày Nghỉ · Bên Hồ', 'Day Off · Lakeside')
-                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
-                }
-                title={
-                  shiftContext.effectiveShift === 'K1'
-                    ? t('Nắng sớm bên khung cửa sổ', 'Morning light by the window')
-                    : shiftContext.effectiveShift === 'K2'
-                      ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
-                      : shiftContext.effectiveShift === 'K3'
-                        ? t('Lửa trại rừng đêm giữ nhịp nhẹ', 'Starry campfire · Gentle night pace')
-                        : t('Tách trà yên tĩnh dưới tán cây', 'Quiet tea under the lakeside canopy')
-                }
-                subtitle={`${t('Khung học gợi ý:', 'Best window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
-              />
-            )
+            <LayeredLandscapeBanner
+              skinMode={skinMode}
+              isDark={isDarkTheme}
+              shift={shiftContext.effectiveShift}
+              level={rpgState.activeLevel}
+              isDailyGoalDone={isAllDone}
+              motionEnabled={motionEnabled}
+              zenMode={zenMode}
+              badge={
+                shiftContext.effectiveShift === 'OFF'
+                  ? isCultivation
+                    ? t('☯️ Ngày Nghỉ · Độ Kiếp & Tổng Ôn', '☯️ Day Off · Tribulation & Review')
+                    : isWarrior
+                      ? t('⚔️ Ngày Nghỉ · Cổng Thành Boss', '⚔️ Day Off · Ancient Boss Gate')
+                      : t('🌿 Ngày Nghỉ · Khu Vườn Yên Tĩnh', '🌿 Day Off · Peaceful Garden')
+                  : `${isCultivation ? '☯️ ' : isWarrior ? '⚔️ ' : '🌿 '}${shiftContext.effectiveShift} · ${
+                      uiLang === 'en'
+                        ? SHIFT_META[shiftContext.effectiveShift].hoursEn
+                        : SHIFT_META[shiftContext.effectiveShift].hours
+                    }`
+              }
+              title={
+                isAllDone
+                  ? isCultivation
+                    ? t('Linh khí vàng-ngọc tỏa sáng — công khóa hôm nay viên mãn!', 'Gold-jade qi radiates — today’s cultivation is complete!')
+                    : isWarrior
+                      ? t('Đuốc & chiến kiếm rực quang — toàn tuyến đại thắng hôm nay!', 'Torches & blades blaze — all daily missions secured!')
+                      : t('Khu vườn nở hoa rực rỡ — hôm nay giữ chuỗi trọn vẹn!', 'Garden in full bloom — today’s study streak is complete!')
+                  : isCultivation
+                    ? shiftContext.effectiveShift === 'K1'
+                      ? t('Thanh Vân đón nắng sớm — tụ linh khí đầu ngày', 'Emerald clouds at dawn — gather morning spirit qi')
+                      : shiftContext.effectiveShift === 'K2'
+                        ? t('Tu Di hoàng hôn — tinh luyện kiếm ý bền bỉ', 'Sumeru dusk — refine your focus steadily')
+                        : shiftContext.effectiveShift === 'K3'
+                          ? t('Tĩnh tọa canh đêm K3 — ôn thẻ cũ giữ vững Đạo Tâm', 'Quiet night meditation — review due cards to guard Dao Heart')
+                          : t('Tiên Môn khai mở — sẵn sàng Độ Kiếp Lôi Kiếp tuần', 'Immortal Gate opens — ready for weekly Tribulation trial')
+                    : isWarrior
+                      ? shiftContext.effectiveShift === 'K1'
+                        ? t('Sa trường bình minh — cổ kiếm sẵn sàng xuất kích', 'Battlefield dawn — ancient blades ready to deploy')
+                        : shiftContext.effectiveShift === 'K2'
+                          ? t('Trường thành hoàng hôn — lửa trại rọi bước tiến quân', 'Great Wall dusk — torches light the march')
+                          : shiftContext.effectiveShift === 'K3'
+                            ? t('Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên', 'Night garrison — review due cards to hold the Shield')
+                            : t('Cổng Thành Cổ khai mở — sẵn sàng Boss Raid Tuần', 'Ancient City Gate opens — ready for Weekly Boss Raid')
+                      : shiftContext.effectiveShift === 'K1'
+                        ? t('Khu vườn ban mai — nắng sớm tưới xanh chồi non', 'Morning garden — sunlight warms your growing sprout')
+                        : shiftContext.effectiveShift === 'K2'
+                          ? t('Hoàng hôn ấm áp góc bàn học', 'Warm sunset at your study desk')
+                          : shiftContext.effectiveShift === 'K3'
+                            ? t('Rừng rêu đêm ca K3 — giữ nhịp ôn nhẹ nhàng', 'Mossy night forest K3 — gentle review pace')
+                            : t('Khu vườn cuối tuần — hoa dại nở rộ đón bạn', 'Weekend garden — wildflowers bloom for your review')
+              }
+              subtitle={`${
+                isCultivation
+                  ? t('Giờ bế quan gợi ý:', 'Recommended window:')
+                  : isWarrior
+                    ? t('Khung xuất kích:', 'Target window:')
+                    : t('Khung học gợi ý:', 'Best window:')
+              } ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+            />
           )}
 
-          {/* DYNAMIC MASTERY HERO CARD (Lv. 1–999 + Avatar + HP/Armor/Dao + 5 Stats + Bold CTA + Companion) */}
+          {/* DYNAMIC MASTERY HERO CARD (9-Tier Nature/Warrior | 17-Realm Cultivation | Open >999 + Companion) */}
           <section
-            className={`card relative overflow-hidden p-5 space-y-4 ${
+            className={`card card-ambient-top relative overflow-hidden p-5 space-y-4 ${
               isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
             } ${
               needsRecovery
@@ -552,6 +496,7 @@ export const TodayPage: React.FC = () => {
                     : 'border-sage-border'
             }`}
           >
+            {!zenMode && <CardCornerWatermark skinMode={skinMode} />}
             <div className="flex items-start gap-3.5">
               <button
                 type="button"
@@ -579,7 +524,11 @@ export const TodayPage: React.FC = () => {
                   <span className="font-display font-tactical-num font-extrabold text-2xl sm:text-3xl tracking-tight text-ink leading-none">
                     Lv. {rpgState.activeLevel.toFixed(1)}
                   </span>
-                  <span className="text-[11px] font-mono text-muted">/ {MAX_RPG_LEVEL}</span>
+                  {rpgState.activeLevel <= MAX_RPG_LEVEL ? (
+                    <span className="text-[11px] font-mono text-muted">/ {MAX_RPG_LEVEL}</span>
+                  ) : (
+                    <span className="text-[11px] font-display font-extrabold text-butter-deep dark:text-butter">★</span>
+                  )}
 
                   {/* Weekly ▲/▼ Movement Pill */}
                   <span
@@ -1201,10 +1150,11 @@ export const TodayPage: React.FC = () => {
 
           {/* 4. Botanical Garden / Eastern Armory / Cultivation Tàng Bảo Các Preview Widget */}
           <section
-            className={`card p-4 space-y-3 border-sage-border ${
+            className={`card card-ambient-top relative overflow-hidden p-4 space-y-3 border-sage-border ${
               isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
             }`}
           >
+            {!zenMode && <CardCornerWatermark skinMode={skinMode} />}
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="text-xs font-display font-extrabold text-ink truncate">

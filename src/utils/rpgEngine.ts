@@ -24,96 +24,147 @@ export const DEFAULT_RPG_STATE: RpgProfileState = {
 export const MAX_RPG_LEVEL = 999.0;
 
 export interface ScholarAvatarTier {
-  tier: 1 | 2 | 3 | 4 | 5 | 6;
+  tier: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   titleVi: string;
   titleEn: string;
+  descVi: string;
   bandLabel: string;
   rangeLabel: string;
   minLv: number;
   maxLv: number;
   isExpansion?: boolean;
+  ascensionTier?: number; // >= 2 when level > 999
 }
 
+/** Open-ended level rounding (allows transcending past Lv. 999 into Thế Giới Thụ • Tầng N / Hoàng Đế • Cảnh N / Chân Đế • Cảnh N) */
 export function roundLevel(lv: number): number {
-  return Math.min(MAX_RPG_LEVEL, Math.max(1.0, Math.round(lv * 10) / 10));
+  return Math.max(1.0, Math.round(lv * 10) / 10);
 }
 
 /**
- * 6-Tier Botanical Evolution up to Lv. 999 (IELTS 9.0):
- * Lv. 1–100: Hạt Mầm Sương Mai (A2 → B1 / 5.0)
- * Lv. 101–250: Chồi Non Rừng Xanh (B1 → 6.0)
- * Lv. 251–400: Tán Cây Trưởng Thành (6.0 → 6.5)
- * Lv. 401–600: Cổ Thụ Nở Hoa (6.5 → 7.5 — Main Goal)
- * Lv. 601–800: Rừng Nguyên Sinh (7.5 → 8.5 — Expansion Gate)
- * Lv. 801–999: Thánh Thụ Vĩnh Hằng (8.5 → 9.0 — Expansion Gate)
+ * 9-Tier Botanical Evolution (ShiftHealth-synced) + Open Ceiling past Lv. 999:
+ * 1: Lv.1–25   Hạt Mầm
+ * 2: Lv.26–60  Chồi Non
+ * 3: Lv.61–100 Trúc Non
+ * 4: Lv.101–200 Cây Non
+ * 5: Lv.201–320 Cây Nở Hoa
+ * 6: Lv.321–450 Khóm Trúc
+ * 7: Lv.451–600 Cổ Thụ
+ * 8: Lv.601–800 Linh Thụ
+ * 9: Lv.801–999 Thế Giới Thụ (Lv.1000+: Thế Giới Thụ • Tầng 2+)
  */
-export function getScholarAvatarTier(activeLevel: number): ScholarAvatarTier {
-  if (activeLevel >= 801) {
-    return {
-      tier: 6,
-      titleVi: 'Thánh Thụ Vĩnh Hằng',
-      titleEn: 'Eternal Sacred Tree',
-      bandLabel: '8.5 → 9.0',
-      rangeLabel: 'Lv. 801–999',
-      minLv: 801,
-      maxLv: 999,
-      isExpansion: true
-    };
-  }
-  if (activeLevel >= 601) {
-    return {
-      tier: 5,
-      titleVi: 'Rừng Nguyên Sinh',
-      titleEn: 'Primeval Forest',
-      bandLabel: '7.5 → 8.5',
-      rangeLabel: 'Lv. 601–800',
-      minLv: 601,
-      maxLv: 800,
-      isExpansion: true
-    };
-  }
-  if (activeLevel >= 401) {
-    return {
-      tier: 4,
-      titleVi: 'Cổ Thụ Nở Hoa',
-      titleEn: 'Blooming Ancient Tree',
-      bandLabel: '6.5 → 7.5',
-      rangeLabel: 'Lv. 401–600',
-      minLv: 401,
-      maxLv: 600
-    };
-  }
-  if (activeLevel >= 251) {
-    return {
-      tier: 3,
-      titleVi: 'Tán Cây Trưởng Thành',
-      titleEn: 'Mature Canopy',
-      bandLabel: '6.0 → 6.5',
-      rangeLabel: 'Lv. 251–400',
-      minLv: 251,
-      maxLv: 400
-    };
-  }
-  if (activeLevel >= 101) {
-    return {
-      tier: 2,
-      titleVi: 'Chồi Non Rừng Xanh',
-      titleEn: 'Forest Sprout',
-      bandLabel: 'B1 → 6.0',
-      rangeLabel: 'Lv. 101–250',
-      minLv: 101,
-      maxLv: 250
-    };
-  }
-  return {
+export const SCHOLAR_9_TIERS: ScholarAvatarTier[] = [
+  {
     tier: 1,
-    titleVi: 'Hạt Mầm Sương Mai',
-    titleEn: 'Morning Dew Seed',
-    bandLabel: 'A2 → B1 (5.0)',
-    rangeLabel: 'Lv. 1–100',
+    titleVi: 'Hạt Mầm',
+    titleEn: 'Dew Seed',
+    descVi: '2 lá non, giọt sương trên mô đất xanh',
+    bandLabel: 'A2',
+    rangeLabel: 'Lv. 1–25',
     minLv: 1,
+    maxLv: 25
+  },
+  {
+    tier: 2,
+    titleVi: 'Chồi Non',
+    titleEn: 'Bamboo Shoot',
+    descVi: 'Măng trúc nhú cao khỏe khoắn',
+    bandLabel: 'A2+',
+    rangeLabel: 'Lv. 26–60',
+    minLv: 26,
+    maxLv: 60
+  },
+  {
+    tier: 3,
+    titleVi: 'Trúc Non',
+    titleEn: 'Young Bamboo',
+    descVi: 'Thân trúc thanh mảnh, 1–2 hoa hồng pastel',
+    bandLabel: 'A2+ → B1',
+    rangeLabel: 'Lv. 61–100',
+    minLv: 61,
     maxLv: 100
-  };
+  },
+  {
+    tier: 4,
+    titleVi: 'Cây Non',
+    titleEn: 'Sapling',
+    descVi: 'Tán tròn nhiều lớp xanh mát',
+    bandLabel: 'B1 → 5.5',
+    rangeLabel: 'Lv. 101–200',
+    minLv: 101,
+    maxLv: 200
+  },
+  {
+    tier: 5,
+    titleVi: 'Cây Nở Hoa',
+    titleEn: 'Blooming Tree',
+    descVi: 'Tán rậm rạp, hoa hồng & nụ san hô',
+    bandLabel: '5.5 → 6.5',
+    rangeLabel: 'Lv. 201–320',
+    minLv: 201,
+    maxLv: 320
+  },
+  {
+    tier: 6,
+    titleVi: 'Khóm Trúc',
+    titleEn: 'Bamboo Grove',
+    descVi: 'Cụm nhiều thân trúc vươn cao, thảm hoa dại',
+    bandLabel: '6.5 → 7.0',
+    rangeLabel: 'Lv. 321–450',
+    minLv: 321,
+    maxLv: 450
+  },
+  {
+    tier: 7,
+    titleVi: 'Cổ Thụ',
+    titleEn: 'Ancient Tree',
+    descVi: 'Thân lớn vững chãi tỏa bóng mát',
+    bandLabel: '7.0 → 7.5',
+    rangeLabel: 'Lv. 451–600',
+    minLv: 451,
+    maxLv: 600
+  },
+  {
+    tier: 8,
+    titleVi: 'Linh Thụ',
+    titleEn: 'Spirit Tree',
+    descVi: 'Cây cổ phát quang vàng dịu',
+    bandLabel: '7.5 → 8.5',
+    rangeLabel: 'Lv. 601–800',
+    minLv: 601,
+    maxLv: 800,
+    isExpansion: true
+  },
+  {
+    tier: 9,
+    titleVi: 'Thế Giới Thụ',
+    titleEn: 'World Tree',
+    descVi: 'Đại thụ phát quang thiên địa',
+    bandLabel: '8.5 → 9.0',
+    rangeLabel: 'Lv. 801–999',
+    minLv: 801,
+    maxLv: 999,
+    isExpansion: true
+  }
+];
+
+export function getScholarAvatarTier(activeLevel: number): ScholarAvatarTier {
+  if (activeLevel > 999) {
+    const ascensionTier = Math.floor((activeLevel - 1000) / 200) + 2;
+    const base = SCHOLAR_9_TIERS[8];
+    return {
+      ...base,
+      titleVi: `Thế Giới Thụ • Tầng ${ascensionTier}`,
+      titleEn: `World Tree • Tier ${ascensionTier}`,
+      rangeLabel: `Lv. ${Math.floor(activeLevel)}+`,
+      bandLabel: '9.0+',
+      ascensionTier
+    };
+  }
+  return (
+    SCHOLAR_9_TIERS.find((t) => activeLevel >= t.minLv && activeLevel <= t.maxLv) ??
+    SCHOLAR_9_TIERS[0]
+  );
 }
 
 /**

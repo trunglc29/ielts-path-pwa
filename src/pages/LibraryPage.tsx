@@ -249,6 +249,8 @@ export const LibraryPage: React.FC = () => {
     cultivationTheme,
     resolvedCultivationTheme,
     setCultivationTheme,
+    motionEnabled,
+    setMotionEnabled,
     showToast
   } = useApp();
 
@@ -349,6 +351,9 @@ export const LibraryPage: React.FC = () => {
 
   // Backup import mode
   const [backupMode, setBackupMode] = useState<'merge' | 'replace'>('merge');
+
+  // Collapsible secondary warm/non-blue theme variants drawer in Settings
+  const [variantsOpen, setVariantsOpen] = useState(false);
 
   // Collapsible manual LevelGate override drawer (tucked cleanly in Settings)
   const [overrideOpen, setOverrideOpen] = useState(false);
@@ -1410,321 +1415,314 @@ create policy "owner_rw" on public.fluentpath_backups
         </div>
       </section>
 
-      {/* 5. Tri-Skin Switcher (Botanical <-> Eastern Warrior <-> Cultivation RTOC), Static Palettes, Language & Overrides */}
+      {/* 5. ShiftHealth-Synced 3-Skin Switcher (Inline Sáng | Tối | Hệ thống), Motion Toggle, Language & Overrides */}
       <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          {t('Giao diện 3 Thế Giới, Ngôn ngữ & Mở khóa sớm', '3-Skin Switcher, Language & Overrides')}
+          {t('Giao diện 3 Thế Giới, Chuyển động & Ngôn ngữ', '3-Skin Appearance, Motion & Language')}
         </div>
 
-        {/* Tri-Skin Switcher + Palette Cards (100% Static, Zero Blur, Device-Local ONLY) */}
-        <div className="rounded-2xl bg-subtle border border-line p-4 space-y-3.5">
+        {/* 3 Skin Cards with Built-In Sáng | Tối | Hệ thống Bar + Collapsible Biến thể màu */}
+        <div className="rounded-2xl bg-subtle border border-line p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
             <div>
               <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
                 <Palette className="w-4 h-4 text-sage" />
-                {t('Chuyển 1 Chạm 3 Giao Diện (🌿 Thiên nhiên · ⚔️ Chiến binh · ☯️ Tu tiên)', 'Instant 1-Tap 3-Skin Switcher')}
+                {t('Chọn Thế Giới & Độ Sáng Riêng Từng Skin (Lưu cục bộ theo máy)', '3-Skin Worlds & Independent Brightness (Device-Local)')}
               </div>
               <p className="text-[11px] text-muted mt-0.5">
                 {t(
-                  'Chung 100% dữ liệu học. Chế độ Sáng/Tối & Tự động (06:00–19:00 Sáng · 19:00–06:00 & K3 Tối) được lưu riêng biệt cho từng giao diện trên máy này.',
-                  '100% shared study data. Light/Dark & Auto Day/Night (06:00–19:00 Light · 19:00–06:00 & K3 Dark) are stored independently per skin on this device.'
+                  '6 tổ hợp chuẩn đồng bộ ShiftHealth (không xanh dương, không đen tuyền). Màu chấm bài tách riêng: Đúng #2E8B57/#5EC28E · Sai #D95F02/#FF8A50 + gạch ngang.',
+                  '6 ShiftHealth-synced palettes (zero blue/cyan, zero pure black). Semantic grading separated from Warrior red.'
                 )}
               </p>
             </div>
             <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
           </div>
 
-          {isCultivation ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-ink">
-                    ☯️ {t('6 Chủ đề Tu Tiên RTOC (3 Sáng bắt mắt · 3 Tối dịu mắt)', '6 Cultivation RTOC Themes (3 Crisp Light · 3 Relaxing Dark)')}
-                  </div>
-                  <p className="text-[11px] text-muted mt-0.5">
-                    {t(
-                      'Chấm bài tách màu riêng: Xanh ngọc #479978 (đúng) & San hô trầm gạch ngang (sai) · 17 Cảnh giới Tiên Đạo (Lv. 1–999).',
-                      'Anti-collision grading: Jade #479978 (OK) & Muted Coral strikethrough (Error) · 17 Immortal Realms (Lv. 1–999).'
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setCultivationTheme('auto')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
-                    cultivationTheme === 'auto'
-                      ? 'bg-sage-soft border-sage text-sage'
-                      : 'bg-surface border-line text-muted hover:text-ink'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {CULTIVATION_THEMES.map((th) => {
-                  const selected = cultivationTheme === th.id;
-                  const isResolved = resolvedCultivationTheme === th.id;
-                  return (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => setCultivationTheme(th.id)}
-                      className={`rounded-2xl p-3 text-left border transition-colors flex flex-col gap-2 ${
-                        selected
-                          ? 'bg-sage-soft border-sage border-b-2'
-                          : isResolved && cultivationTheme === 'auto'
-                            ? 'bg-surface border-sage-border'
-                            : 'bg-surface border-line hover:border-sage-border'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          {th.swatches.map((hex, i) => (
-                            <span
-                              key={i}
-                              className="w-4 h-4 rounded-full border border-line/80"
-                              style={{ background: hex }}
-                            />
-                          ))}
-                        </div>
-                        <span
-                          className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
-                            th.isDark
-                              ? 'bg-subtle border-line text-ink'
-                              : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
-                          }`}
-                        >
-                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-display font-extrabold text-ink leading-tight">
-                          {uiLang === 'en' ? th.nameEn : th.nameVi}
-                        </div>
-                        <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
-                          {th.swatches.join(' · ')}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span>
-                  {t('Đang áp dụng:', 'Active palette:')}{' '}
-                  <strong className="text-ink">
-                    {uiLang === 'en'
-                      ? CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameEn
-                      : CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameVi}
-                  </strong>
-                  {cultivationTheme === 'auto' && ` (${t('Tự động Sáng/Tối', 'Auto Day/Night')})`}
-                </span>
-                <span>
-                  {t('Phiên bản:', 'Build:')}{' '}
-                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
-                </span>
-              </div>
-            </>
-          ) : isWarrior ? (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-ink">
-                    ⚔️ {t('6 Chủ đề Chiến Binh Phương Đông (3 Sáng · 3 Tối dịu mắt)', '6 Eastern Warrior Themes (3 Light · 3 Eye-Safe Dark)')}
-                  </div>
-                  <p className="text-[11px] text-muted mt-0.5">
-                    {t(
-                      'Chấm bài tách màu riêng: Xanh lục bảo #4F9A74 (đúng) & Cam cháy gạch ngang (sai) để không lẫn màu đỏ giao diện.',
-                      'Anti-collision grading: Steel Emerald #4F9A74 (OK) & Burnt Orange strikethrough (Error).'
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setWarriorTheme('auto')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
-                    warriorTheme === 'auto'
-                      ? 'bg-sage-soft border-sage text-sage'
-                      : 'bg-surface border-line text-muted hover:text-ink'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {WARRIOR_THEMES.map((th) => {
-                  const selected = warriorTheme === th.id;
-                  const isResolved = resolvedWarriorTheme === th.id;
-                  return (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => setWarriorTheme(th.id)}
-                      className={`rounded-xl p-3 text-left border transition-colors flex flex-col gap-2 ${
-                        selected
-                          ? 'bg-sage-soft border-sage border-b-2'
-                          : isResolved && warriorTheme === 'auto'
-                            ? 'bg-surface border-sage-border'
-                            : 'bg-surface border-line hover:border-sage-border'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          {th.swatches.map((hex, i) => (
-                            <span
-                              key={i}
-                              className="w-4 h-4 rounded-full border border-line/80"
-                              style={{ background: hex }}
-                            />
-                          ))}
-                        </div>
-                        <span
-                          className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
-                            th.isDark
-                              ? 'bg-subtle border-line text-ink'
-                              : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
-                          }`}
-                        >
-                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-display font-extrabold text-ink leading-tight">
-                          {uiLang === 'en' ? th.nameEn : th.nameVi}
-                        </div>
-                        <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
-                          {th.swatches.join(' · ')}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span>
-                  {t('Đang áp dụng:', 'Active palette:')}{' '}
-                  <strong className="text-ink">
-                    {uiLang === 'en'
-                      ? WARRIOR_THEME_MAP[resolvedWarriorTheme].nameEn
-                      : WARRIOR_THEME_MAP[resolvedWarriorTheme].nameVi}
-                  </strong>
-                  {warriorTheme === 'auto' && ` (${t('Tự động Sáng/Tối', 'Auto Day/Night')})`}
-                </span>
-                <span>
-                  {t('Phiên bản:', 'Build:')}{' '}
-                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-extrabold text-ink">
-                    🌿 {t('6 Chủ đề Thiên nhiên (3 Sáng bắt mắt · 3 Tối dịu mắt)', '6 Botanical Themes (3 Crisp Light · 3 Relaxing Dark)')}
-                  </div>
-                  <p className="text-[11px] text-muted mt-0.5">
-                    {t(
-                      'Lưu riêng trong thiết bị này (KHÔNG đồng bộ lên Gist) — PC và Android có thể chọn bảng màu khác nhau tùy ý.',
-                      'Saved locally on this device only (NOT synced to Gist) — pick different palettes on PC vs Android.'
-                    )}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setBotanicalTheme('auto')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
+          {/* 3 Skin Cards, each with its own Sáng | Tối | Hệ thống bar */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {(
+              [
+                {
+                  id: 'botanical' as const,
+                  icon: '🌿',
+                  nameVi: 'Thiên nhiên',
+                  nameEn: 'Nature',
+                  lightName: 'Khu Vườn Ban Mai',
+                  darkName: 'Rừng Rêu Đêm',
+                  swatches: ['#F4F7F0', '#2E7D52', '#E27D98', '#182920'],
+                  mode:
                     botanicalTheme === 'auto'
-                      ? 'bg-sage-soft border-sage text-sage'
-                      : 'bg-surface border-line text-muted hover:text-ink'
+                      ? 'auto'
+                      : BOTANICAL_THEME_MAP[resolvedBotanicalTheme].isDark
+                        ? 'dark'
+                        : 'light',
+                  onLight: () => {
+                    setSkinMode('botanical');
+                    setBotanicalTheme('morning-pine');
+                  },
+                  onDark: () => {
+                    setSkinMode('botanical');
+                    setBotanicalTheme('starry-campfire');
+                  },
+                  onAuto: () => {
+                    setSkinMode('botanical');
+                    setBotanicalTheme('auto');
+                  }
+                },
+                {
+                  id: 'warrior' as const,
+                  icon: '⚔️',
+                  nameVi: 'Chiến binh',
+                  nameEn: 'Eastern Warrior',
+                  lightName: 'Sa Trường Bình Minh',
+                  darkName: 'Đêm Huyết Chiến',
+                  swatches: ['#FAF3EF', '#B71C1C', '#A86F24', '#241416'],
+                  mode:
+                    warriorTheme === 'auto'
+                      ? 'auto'
+                      : WARRIOR_THEME_MAP[resolvedWarriorTheme].isDark
+                        ? 'dark'
+                        : 'light',
+                  onLight: () => {
+                    setSkinMode('warrior');
+                    setWarriorTheme('crimson-dawn');
+                  },
+                  onDark: () => {
+                    setSkinMode('warrior');
+                    setWarriorTheme('night-camp');
+                  },
+                  onAuto: () => {
+                    setSkinMode('warrior');
+                    setWarriorTheme('auto');
+                  }
+                },
+                {
+                  id: 'cultivation' as const,
+                  icon: '☯️',
+                  nameVi: 'Tu tiên RTOC',
+                  nameEn: 'Cultivation RTOC',
+                  lightName: 'Thanh Vân Ngọc Giản',
+                  darkName: 'Tử Khí Tu Di',
+                  swatches: ['#F5F2E9', '#2C7A5B', '#D6A85C', '#231A29'],
+                  mode:
+                    cultivationTheme === 'auto'
+                      ? 'auto'
+                      : CULTIVATION_THEME_MAP[resolvedCultivationTheme].isDark
+                        ? 'dark'
+                        : 'light',
+                  onLight: () => {
+                    setSkinMode('cultivation');
+                    setCultivationTheme('azure-jade');
+                  },
+                  onDark: () => {
+                    setSkinMode('cultivation');
+                    setCultivationTheme('sumeru-night');
+                  },
+                  onAuto: () => {
+                    setSkinMode('cultivation');
+                    setCultivationTheme('auto');
+                  }
+                }
+              ] as const
+            ).map((card) => {
+              const isCurrentSkin = skinMode === card.id;
+              return (
+                <div
+                  key={card.id}
+                  onClick={() => setSkinMode(card.id)}
+                  className={`rounded-2xl p-3.5 border transition-colors cursor-pointer space-y-2.5 ${
+                    isCurrentSkin
+                      ? 'bg-sage-soft/55 border-sage border-b-2 shadow-cozy'
+                      : 'bg-surface border-line hover:border-sage-border'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
-                </button>
-              </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-display font-extrabold text-ink flex items-center gap-1.5">
+                      <span>{card.icon}</span>
+                      <span>{uiLang === 'en' ? card.nameEn : card.nameVi}</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {card.swatches.map((hex, i) => (
+                        <span
+                          key={i}
+                          className="w-3.5 h-3.5 rounded-full border border-line/80"
+                          style={{ background: hex }}
+                        />
+                      ))}
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {BOTANICAL_THEMES.map((th) => {
-                  const selected = botanicalTheme === th.id;
-                  const isResolved = resolvedBotanicalTheme === th.id;
+                  <div className="text-[11px] text-muted leading-snug">
+                    {card.lightName} · {card.darkName}
+                  </div>
+
+                  {/* Inline Independent Brightness Segmented Bar: Sáng | Tối | Hệ thống */}
+                  <div
+                    className="grid grid-cols-3 gap-1 rounded-xl bg-subtle p-1 border border-line"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={card.onLight}
+                      className={`py-1.5 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                        card.mode === 'light'
+                          ? 'bg-surface text-sage border border-sage-border shadow-sm'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {t('Sáng', 'Light')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={card.onDark}
+                      className={`py-1.5 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                        card.mode === 'dark'
+                          ? 'bg-surface text-sage border border-sage-border shadow-sm'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {t('Tối', 'Dark')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={card.onAuto}
+                      className={`py-1.5 rounded-lg text-[11px] font-display font-bold transition-colors ${
+                        card.mode === 'auto'
+                          ? 'bg-surface text-sage border border-sage-border shadow-sm'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {t('Hệ thống', 'System')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Layer-5 Motion Toggle (Local-only + Auto-Zen Freeze) */}
+          <div className="rounded-xl bg-surface border border-line p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-sage" />
+                {t('Chuyển động cảnh quan lớp 5 (Bụi nắng / Tàn lửa / Linh khí)', 'Layer-5 Ambient Particles (Petals / Embers / Qi)')}
+              </div>
+              <p className="text-[11px] text-muted mt-0.5 leading-relaxed">
+                {t(
+                  'Tắt mặc định để tĩnh 100% siêu tiết kiệm pin. Khi bật, tự động đóng băng hoàn toàn (Auto-Zen Freeze) ngay khi vào bài học SRS, Grammar, Dictation, IPA, Writing, Speaking.',
+                  'Off by default for 100% static battery savings. When ON, automatically freezes during active study sessions (Auto-Zen Freeze).'
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={motionEnabled}
+              onClick={() => {
+                setMotionEnabled(!motionEnabled);
+                showToast(
+                  !motionEnabled
+                    ? t('Đã bật hiệu ứng hạt lớp 5 (tự đóng băng khi vào học).', 'Layer-5 ambient particles enabled (auto-freezes during study).')
+                    : t('Đã tắt chuyển động — giao diện 100% tĩnh tiết kiệm pin.', 'Motion disabled — 100% static mode.'),
+                  'sage'
+                );
+              }}
+              className={`px-3.5 py-2 min-h-[40px] rounded-full text-xs font-display font-bold border transition-colors shrink-0 ${
+                motionEnabled
+                  ? 'bg-sage text-white border-sage-deep'
+                  : 'bg-subtle text-muted border-line hover:text-ink'
+              }`}
+            >
+              {motionEnabled ? t('Đang BẬT', 'ON') : t('Đang TẮT (Tĩnh)', 'OFF (Static)')}
+            </button>
+          </div>
+
+          {/* Collapsible Secondary Palette Variants ("Biến thể màu" — warm/green/pink/crimson/plum/wood ONLY) */}
+          <div className="rounded-xl bg-surface/85 border border-line overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setVariantsOpen((v) => !v)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-display font-bold text-ink hover:bg-subtle/60"
+            >
+              <span>
+                {t(
+                  `Biến thể màu phụ cho ${isCultivation ? 'Tu tiên' : isWarrior ? 'Chiến binh' : 'Thiên nhiên'}`,
+                  `Color variants for ${isCultivation ? 'Cultivation' : isWarrior ? 'Warrior' : 'Nature'}`
+                )}
+              </span>
+              {variantsOpen ? <ChevronUp className="w-4 h-4 text-muted" /> : <ChevronDown className="w-4 h-4 text-muted" />}
+            </button>
+
+            {variantsOpen && (
+              <div className="p-3.5 pt-1 border-t border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {(isCultivation ? CULTIVATION_THEMES : isWarrior ? WARRIOR_THEMES : BOTANICAL_THEMES).map((th) => {
+                  const selected = isCultivation
+                    ? cultivationTheme === th.id
+                    : isWarrior
+                      ? warriorTheme === th.id
+                      : botanicalTheme === th.id;
                   return (
                     <button
                       key={th.id}
                       type="button"
-                      onClick={() => setBotanicalTheme(th.id)}
-                      className={`rounded-2xl p-3 text-left border transition-colors flex flex-col gap-2 ${
-                        selected
-                          ? 'bg-sage-soft border-sage border-b-2'
-                          : isResolved && botanicalTheme === 'auto'
-                            ? 'bg-surface border-sage-border'
-                            : 'bg-surface border-line hover:border-sage-border'
+                      onClick={() => {
+                        if (isCultivation) setCultivationTheme(th.id as typeof resolvedCultivationTheme);
+                        else if (isWarrior) setWarriorTheme(th.id as typeof resolvedWarriorTheme);
+                        else setBotanicalTheme(th.id as typeof resolvedBotanicalTheme);
+                      }}
+                      className={`rounded-xl p-2.5 text-left border transition-colors flex items-center justify-between gap-2 ${
+                        selected ? 'bg-sage-soft border-sage' : 'bg-subtle/65 border-line hover:border-sage-border'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          {th.swatches.map((hex, i) => (
-                            <span
-                              key={i}
-                              className="w-4 h-4 rounded-full border border-line/80"
-                              style={{ background: hex }}
-                            />
-                          ))}
-                        </div>
-                        <span
-                          className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
-                            th.isDark
-                              ? 'bg-subtle border-line text-ink'
-                              : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
-                          }`}
-                        >
-                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                      <div className="min-w-0">
+                        <div className="text-xs font-display font-bold text-ink truncate">
                           {uiLang === 'en' ? th.nameEn : th.nameVi}
                         </div>
-                        <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
-                          {th.id === 'midnight-ink'
-                            ? t('Xanh lam đêm dịu · Không đen gắt', 'Soft Midnight Slate · No harsh black')
-                            : th.id === 'starry-campfire'
-                              ? t('Rừng thông đêm K3 · Ấm & chống chói', 'K3 Pine Night · Warm low-glare')
-                              : th.swatches.join(' · ')}
+                        <div className="text-[10px] text-muted">
+                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
+                          {th.isCore ? ` · ${t('Chuẩn', 'Core')}` : ''}
                         </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {th.swatches.map((hex, i) => (
+                          <span
+                            key={i}
+                            className="w-3.5 h-3.5 rounded-full border border-line/80"
+                            style={{ background: hex }}
+                          />
+                        ))}
                       </div>
                     </button>
                   );
                 })}
               </div>
+            )}
+          </div>
 
-              <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span>
-                  {t('Đang áp dụng:', 'Active palette:')}{' '}
-                  <strong className="text-ink">
-                    {uiLang === 'en'
+          <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {t('Đang áp dụng:', 'Active palette:')}{' '}
+              <strong className="text-ink">
+                {isCultivation
+                  ? uiLang === 'en'
+                    ? CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameEn
+                    : CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameVi
+                  : isWarrior
+                    ? uiLang === 'en'
+                      ? WARRIOR_THEME_MAP[resolvedWarriorTheme].nameEn
+                      : WARRIOR_THEME_MAP[resolvedWarriorTheme].nameVi
+                    : uiLang === 'en'
                       ? BOTANICAL_THEME_MAP[resolvedBotanicalTheme].nameEn
                       : BOTANICAL_THEME_MAP[resolvedBotanicalTheme].nameVi}
-                  </strong>
-                  {botanicalTheme === 'auto' && ` (${t('Tự động theo ca', 'Auto by shift')})`}
-                </span>
-                <span>
-                  {t('Phiên bản:', 'Build:')}{' '}
-                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
-                </span>
-              </div>
-            </>
-          )}
+              </strong>
+            </span>
+            <span>
+              {t('Phiên bản:', 'Build:')}{' '}
+              <strong className="font-mono text-ink">{APP_VERSION}</strong>
+            </span>
+          </div>
         </div>
 
         {/* Full UI Language Selector (keeps Vietnamese translations & explanations intact) */}

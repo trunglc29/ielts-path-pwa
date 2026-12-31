@@ -174,6 +174,8 @@ interface AppContextValue {
   setBotanicalTheme: (theme: BotanicalThemeId) => void;
   setWarriorTheme: (theme: WarriorThemeId) => void;
   setCultivationTheme: (theme: CultivationThemeId) => void;
+  motionEnabled: boolean;
+  setMotionEnabled: (enabled: boolean) => void;
   // Shared 6-Companion System (persisted in IndexedDB & synced via Gist)
   unlockedAllyIds: AllyId[];
   activeAllyId: AllyId;
@@ -188,6 +190,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settings, setSettings] = useState<AppSettings>(() => dataService.loadSettings());
   const [todayStr, setTodayStr] = useState(() => getLocalDateString());
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -391,9 +406,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolveBotanicalTheme({
         selected: botanicalTheme,
         effectiveShift: shiftContext.effectiveShift,
-        currentHour
+        currentHour,
+        systemDark
       }),
-    [botanicalTheme, shiftContext.effectiveShift, currentHour]
+    [botanicalTheme, shiftContext.effectiveShift, currentHour, systemDark]
   );
 
   const resolvedWarriorTheme: ResolvedWarriorTheme = useMemo(
@@ -401,9 +417,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolveWarriorTheme({
         selected: warriorTheme,
         effectiveShift: shiftContext.effectiveShift,
-        currentHour
+        currentHour,
+        systemDark
       }),
-    [warriorTheme, shiftContext.effectiveShift, currentHour]
+    [warriorTheme, shiftContext.effectiveShift, currentHour, systemDark]
   );
 
   const resolvedCultivationTheme: ResolvedCultivationTheme = useMemo(
@@ -411,10 +428,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       resolveCultivationTheme({
         selected: cultivationTheme,
         effectiveShift: shiftContext.effectiveShift,
-        currentHour
+        currentHour,
+        systemDark
       }),
-    [cultivationTheme, shiftContext.effectiveShift, currentHour]
+    [cultivationTheme, shiftContext.effectiveShift, currentHour, systemDark]
   );
+
+  const motionEnabled = Boolean(settings.motionEnabled);
 
   const isDarkTheme = isCultivation
     ? CULTIVATION_THEME_MAP[resolvedCultivationTheme].isDark
@@ -1019,7 +1039,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Strictly independent Light/Dark toggle per skin (never leaks across Botanical / Warrior / Cultivation)
   const toggleTheme = useCallback(() => {
     if (isCultivation) {
-      const nextCultivation: CultivationThemeId = isDarkTheme ? 'azure-jade' : 'starry-dao';
+      const nextCultivation: CultivationThemeId = isDarkTheme ? 'azure-jade' : 'sumeru-night';
       updateSettings({ cultivationTheme: nextCultivation });
       return;
     }
@@ -1070,6 +1090,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setCultivationTheme = useCallback(
     (theme: CultivationThemeId) => {
       updateSettings({ cultivationTheme: theme });
+    },
+    [updateSettings]
+  );
+
+  const setMotionEnabled = useCallback(
+    (enabled: boolean) => {
+      updateSettings({ motionEnabled: enabled });
     },
     [updateSettings]
   );
@@ -1414,6 +1441,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBotanicalTheme,
         setWarriorTheme,
         setCultivationTheme,
+        motionEnabled,
+        setMotionEnabled,
         unlockedAllyIds,
         activeAllyId,
         companionProgress: companionEval.progressList,

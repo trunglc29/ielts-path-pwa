@@ -119,15 +119,15 @@ export const ShiftBadgeIcon: React.FC<{ shift: ShiftCode; className?: string }> 
 export const CelebrationSparks: React.FC<{ active: boolean }> = () => null;
 
 /**
- * Evolving Cute Scholar Sprout Avatar SVG (4 tiers by Active Level)
- * with dynamic expression: 'radiant' (blooming) | 'steady' | 'droopy' (HP < 50% or Rusty nodes).
+ * Evolving 9-Tier Nature Avatar SVG (ShiftHealth-synced, growing directly on grassy earth mound — NO pots!)
+ * 1 Hạt Mầm -> 2 Chồi Non -> 3 Trúc Non -> 4 Cây Non -> 5 Cây Nở Hoa -> 6 Khóm Trúc -> 7 Cổ Thụ -> 8 Linh Thụ -> 9 Thế Giới Thụ (+ ★ post-999)
  */
 export const ScholarAvatarArt: React.FC<{
   level: number;
   mood?: 'radiant' | 'steady' | 'droopy';
   className?: string;
 }> = ({ level, mood = 'steady', className = 'w-16 h-16' }) => {
-  const { tier } = getScholarAvatarTier(level);
+  const { tier, ascensionTier } = getScholarAvatarTier(level);
   const isDroopy = mood === 'droopy';
   const isRadiant = mood === 'radiant';
 
@@ -141,117 +141,101 @@ export const ScholarAvatarArt: React.FC<{
         className={
           isDroopy
             ? 'fill-coral-soft stroke-coral-border'
-            : tier >= 4
+            : tier >= 8
               ? 'fill-butter-soft stroke-butter-border'
-              : tier >= 3
-                ? 'fill-blush-soft stroke-blush-border'
-                : 'fill-sage-soft stroke-sage-border'
+              : 'fill-sage-soft stroke-sage-border'
         }
         strokeWidth="2"
       />
 
-      {/* Radiant sparkles */}
-      {isRadiant && (
-        <g>
-          <circle cx="14" cy="18" r="2.2" className="fill-butter" />
-          <circle cx="58" cy="16" r="2.4" className="fill-blush" />
-          <circle cx="60" cy="48" r="1.8" className="fill-sage" />
-        </g>
+      {/* Luminous halo for Linh Thụ (8) & Thế Giới Thụ (9) */}
+      {tier >= 8 && (
+        <circle
+          cx="36"
+          cy="32"
+          r={tier === 9 ? 24 : 18}
+          className="fill-butter"
+          fillOpacity={isRadiant ? '0.26' : '0.16'}
+        />
       )}
 
-      {/* Cute little round sprout-scholar body */}
-      <circle cx="36" cy="43" r="16" className="fill-surface stroke-sage" strokeWidth="2.2" />
-      {/* Rosy cheeks */}
-      <circle cx="27" cy="45" r="2.5" className="fill-blush/55" />
-      <circle cx="45" cy="45" r="2.5" className="fill-blush/55" />
+      {/* Grassy earth mound with pastel pink #F497B0 & coral #EF8585 wildflowers (ZERO pots!) */}
+      <path d="M12 56 Q36 42 60 56 Q48 64 36 64 Q24 64 12 56 Z" className="fill-sage" fillOpacity="0.35" />
+      <path d="M16 58 Q36 47 56 58 Q46 64 36 64 Q26 64 16 58 Z" className="fill-sage" fillOpacity="0.62" />
+      <circle cx="22" cy="54" r="2.2" fill="#F497B0" />
+      <circle cx="50" cy="54" r="2.2" fill="#EF8585" />
+      <circle cx="29" cy="57" r="1.8" fill="#EF8585" />
+      <circle cx="44" cy="57" r="1.8" fill="#F497B0" />
 
-      {/* Eyes & Expression */}
-      {isDroopy ? (
-        <>
-          <path d="M28 41 Q30 43 32 41" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
-          <path d="M40 41 Q42 43 44 41" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
-          <path d="M33 48 Q36 46 39 48" className="stroke-coral" strokeWidth="1.8" strokeLinecap="round" />
-          {/* Tiny sweat drop */}
-          <path d="M53 35 C53 35 56 38 56 40 C56 41.7 54.7 43 53 43 C51.3 43 50 41.7 50 40 C50 38 53 35 53 35 Z" className="fill-coral/80" />
-        </>
-      ) : (
-        <>
-          <circle cx="30" cy="41" r="2.1" className="fill-ink" />
-          <circle cx="42" cy="41" r="2.1" className="fill-ink" />
-          <path
-            d={isRadiant ? 'M32 46 Q36 51 40 46' : 'M33 46.5 Q36 49 39 46.5'}
-            className="stroke-sage"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </>
-      )}
-
-      {/* Tier 1 (Lv 1–100): Hạt Mầm Sương Mai — Morning Dew Seed */}
+      {/* 1. Hạt Mầm (2 leaves + dewdrop) */}
       {tier === 1 && (
-        <g transform={isDroopy ? 'rotate(12 36 27)' : undefined}>
-          <ellipse cx="36" cy="23" rx="6" ry="4.5" transform="rotate(-12 36 23)" className="fill-butter stroke-butter-deep" strokeWidth="1.4" />
-          <path d="M44 15 C44 15 47 18.5 47 20.5 C47 22 45.7 23 44 23 C42.3 23 41 22 41 20.5 C41 18.5 44 15 44 15 Z" className="fill-sage" fillOpacity="0.85" />
+        <g transform={isDroopy ? 'rotate(10 36 50)' : undefined}>
+          <path d="M36 51 V34" className="stroke-sage" strokeWidth="3" strokeLinecap="round" />
+          <path d="M36 37 C24 34 22 25 30 23 C35 23 37 31 36 37 Z" className="fill-sage" />
+          <path d="M36 39 C47 36 49 27 42 25 C37 25 35 33 36 39 Z" className="fill-sage" fillOpacity="0.82" />
+          <circle cx="43" cy="29" r="2" className="fill-surface" />
         </g>
       )}
 
-      {/* Tier 2 (Lv 101–250): Chồi Non Rừng Xanh — Green Forest Sprout */}
+      {/* 2. Chồi Non (tall bamboo shoot) */}
       {tier === 2 && (
-        <g transform={isDroopy ? 'rotate(10 36 27)' : undefined}>
-          <path d="M36 27 V18" className="stroke-sage" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M36 22 C27 21 25 14 31 12 C35 12 36 18 36 22 Z" className="fill-sage" />
-          <path d="M36 20 C44 19 46 13 40 12 C37 12 36 16 36 20 Z" className="fill-sage" fillOpacity="0.85" />
+        <g>
+          <path d="M29 52 L36 22 L43 52 Z" className="fill-sage" />
+          <line x1="31" y1="42" x2="41" y2="42" className="stroke-butter" strokeWidth="1.6" />
+          <line x1="33" y1="33" x2="39" y2="33" className="stroke-butter" strokeWidth="1.6" />
+          <path d="M38 30 C49 27 52 19 46 18 C41 18 38 24 38 30 Z" className="fill-sage" fillOpacity="0.88" />
         </g>
       )}
 
-      {/* Tier 3 (Lv 251–400): Tán Cây Trưởng Thành — Mature Canopy */}
-      {tier === 3 && (
+      {/* 3. Trúc Non / 6. Khóm Trúc (bamboo culms + pastel pink blossoms) */}
+      {(tier === 3 || tier === 6) && (
         <g>
-          <path d="M36 28 V22" className="stroke-butter-deep" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="27" cy="22" r="7" className="fill-sage" />
-          <circle cx="45" cy="22" r="7" className="fill-sage" />
-          <circle cx="36" cy="17" r="8.5" className="fill-sage" />
-          <circle cx="36" cy="15" r="2.2" className="fill-butter" />
+          <line x1="36" y1="53" x2="36" y2="16" className="stroke-sage" strokeWidth="4.2" strokeLinecap="round" />
+          {tier === 6 && (
+            <>
+              <line x1="26" y1="53" x2="27" y2="23" className="stroke-sage" strokeOpacity="0.8" strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="46" y1="53" x2="45" y2="21" className="stroke-sage" strokeOpacity="0.8" strokeWidth="3.2" strokeLinecap="round" />
+            </>
+          )}
+          <ellipse cx="26" cy="29" rx="8" ry="3.2" transform="rotate(-18 26 29)" className="fill-sage" />
+          <ellipse cx="46" cy="24" rx="8" ry="3.2" transform="rotate(18 46 24)" className="fill-sage" />
+          <circle cx="28" cy="23" r="3" fill="#F497B0" />
+          <circle cx="44" cy="31" r="2.8" fill="#EF8585" />
         </g>
       )}
 
-      {/* Tier 4 (Lv 401–600): Cổ Thụ Nở Hoa — Blooming Ancient Tree (Main Goal 7.5) */}
-      {tier === 4 && (
+      {/* 4 Cây Non / 5 Cây Nở Hoa / 7 Cổ Thụ / 8 Linh Thụ / 9 Thế Giới Thụ */}
+      {(tier === 4 || tier === 5 || tier >= 7) && (
         <g>
-          <path d="M36 29 V21" className="stroke-butter-deep" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="25" cy="22" r="7.5" className="fill-sage" />
-          <circle cx="47" cy="22" r="7.5" className="fill-sage" />
-          <circle cx="36" cy="16" r="9.5" className="fill-sage" />
-          {/* Blooming blossoms */}
-          <circle cx="24" cy="19" r="3" className="fill-blush" />
-          <circle cx="36" cy="12" r="3.2" className="fill-blush" />
-          <circle cx="47" cy="20" r="2.8" className="fill-blush" />
-          <circle cx="36" cy="12" r="1.2" className="fill-butter" />
+          <path
+            d={tier >= 7 ? 'M31 53 Q33 38 34 30 H38 Q39 38 41 53 Z' : 'M33 53 L34 31 H38 L39 53 Z'}
+            fill="#7A5438"
+          />
+          <circle cx="36" cy="28" r={tier >= 7 ? 15 : 12} className="fill-sage" />
+          <circle cx="25" cy="33" r={tier >= 7 ? 10 : 8} className="fill-sage" fillOpacity="0.9" />
+          <circle cx="47" cy="33" r={tier >= 7 ? 10 : 8} className="fill-sage" fillOpacity="0.9" />
+          <circle cx="36" cy="20" r={tier >= 7 ? 10 : 8} className="fill-sage" fillOpacity="0.85" />
+          {(tier === 5 || tier >= 7) && (
+            <g>
+              <circle cx="25" cy="30" r="3" fill="#F497B0" />
+              <circle cx="46" cy="29" r="3" fill="#EF8585" />
+              <circle cx="36" cy="18" r="3" fill="#F497B0" />
+              <circle cx="32" cy="34" r="2.4" className="fill-butter" />
+            </g>
+          )}
+          {tier === 9 && (
+            <circle cx="36" cy="29" r="23" fill="none" className="stroke-butter" strokeWidth="1.5" strokeDasharray="3 3" />
+          )}
         </g>
       )}
 
-      {/* Tier 5 (Lv 601–800): Rừng Nguyên Sinh — Primeval Forest (Expansion) */}
-      {tier === 5 && (
-        <g>
-          <circle cx="36" cy="17" r="13" className="fill-butter" fillOpacity="0.2" />
-          <path d="M22 28 L27 16 L32 28 Z" className="fill-sage" fillOpacity="0.85" />
-          <path d="M40 28 L45 16 L50 28 Z" className="fill-sage" fillOpacity="0.85" />
-          <path d="M28 27 L36 10 L44 27 Z" className="fill-sage stroke-butter" strokeWidth="1.2" />
-          <circle cx="36" cy="10" r="2.6" className="fill-butter" />
-        </g>
-      )}
-
-      {/* Tier 6 (Lv 801–999): Thánh Thụ Vĩnh Hằng — Eternal Sacred Tree (IELTS 9.0) */}
-      {tier === 6 && (
-        <g>
-          <circle cx="36" cy="18" r="14" fill="none" className="stroke-butter" strokeWidth="1.8" strokeDasharray="3 2" />
-          <circle cx="25" cy="21" r="7.5" className="fill-sage" />
-          <circle cx="47" cy="21" r="7.5" className="fill-sage" />
-          <circle cx="36" cy="15" r="9.5" className="fill-sage stroke-butter" strokeWidth="1.4" />
-          {/* Golden sacred fruits & star crown */}
-          <circle cx="26" cy="20" r="2.4" className="fill-butter" />
-          <circle cx="46" cy="20" r="2.4" className="fill-butter" />
-          <polygon points="36,6 38,11 43,11.5 39.2,14.5 40.3,19 36,16.6 31.7,19 32.8,14.5 29,11.5 34,11" className="fill-butter" />
+      {/* Post-999 Golden Ascension Star Badge */}
+      {ascensionTier && ascensionTier >= 2 && (
+        <g transform="translate(50, 6)">
+          <circle cx="8" cy="8" r="8" className="fill-butter stroke-surface" strokeWidth="1.4" />
+          <text x="8" y="11.5" textAnchor="middle" fontSize="10" fontWeight="800" fill="#223026">
+            ★
+          </text>
         </g>
       )}
     </svg>

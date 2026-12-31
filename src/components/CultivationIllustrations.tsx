@@ -195,6 +195,16 @@ export const CultivationAvatarArt: React.FC<{
       {/* Floating Qi / Core Orb at chest */}
       <circle cx="44" cy="64" r={tier >= 4 ? 5.5 : 4} className="fill-sage" fillOpacity="0.85" />
       <circle cx="44" cy="64" r="2" className="fill-butter" />
+
+      {/* Post-999 Ascension Golden Star (Chân Đế • Cảnh 2+) */}
+      {realm.ascensionTier && realm.ascensionTier >= 2 && (
+        <g transform="translate(64, 6)">
+          <circle cx="9" cy="9" r="9" className="fill-butter stroke-surface" strokeWidth="1.5" />
+          <text x="9" y="13" textAnchor="middle" fontSize="11" fontWeight="800" fill="#231A29">
+            ★
+          </text>
+        </g>
+      )}
     </svg>
   );
 };

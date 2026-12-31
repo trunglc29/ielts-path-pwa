@@ -1,4 +1,4 @@
-# FLUENTPATH.md — Quick Project Context (v2.0)
+# FLUENTPATH.md — Quick Project Context (v2.1)
 
 ## 1. Tổng quan ứng dụng & Tech Stack
 - **Ứng dụng:** **FluentPath** — Personal English Learning PWA (`A2 → B1 → 6.5 → IELTS 7.5+`, trần mở rộng **Lv. 999 / IELTS 9.0** và track `zh-hsk`), hỗ trợ **Giao diện 3 Thế Giới (Tri-Skin Switcher)** 100% tĩnh giữa **🌿 Thiên Nhiên Sổ Tay (`Botanical`)**, **⚔️ Chiến Binh Phương Đông (`Warrior`)** và **☯️ Tu Tiên RTOC (`Cultivation`)** cùng **Hệ thống 6 Đồng Minh dùng chung**, tối ưu **PC Bento 2 cột (`max-w-6xl`)** & **Android 1 tay (`375px–430px`)**, chạy **Offline-First**.
@@ -10,11 +10,10 @@
 
 ## 2. Bản đồ thư mục & các file quan trọng nhất
 - `vite.config.ts` / `tailwind.config.js` / `.github/workflows/deploy.yml` — Cấu hình `base: './'`, PWA Workbox `autoUpdate`, palette CSS-variable RGB và CI/CD GitHub Pages.
-- `src/index.css` — Hệ thống **Tri-Skin Switcher 100% tĩnh** với **18 bảng màu** (Sáng bắt mắt — Tối dịu mắt dùng chữ kem ấm, không `#FFFFFF` gắt, tương phản `≥ 4.5:1`):
-  - **6 Thiên Nhiên (`Botanical`):** 3 Sáng (*Rừng Thông, Đồi Cỏ Nắng, Anh Đào Washi*) + 3 Tối (*Hồ Thu Trầm, Lửa Trại Đêm, Mực Đêm OLED*).
-  - **6 Chiến Binh Phương Đông (`Warrior`):** 3 Sáng (*Chu Sa Bình Minh, Trường Thành Hoàng Hôn, Bạch Hổ Giấy Cổ*) + 3 Tối (*Doanh Trại Đêm, Huyền Thiết Lò Rèn, Trúc Đêm Kiếm Các*).
-  - **6 Tu Tiên RTOC (`Cultivation`):** 3 Sáng (*Thanh Vân Ngọc Giản, Lưu Ly Tiên Sơn, Bạch Lan Tuyên Chỉ*) + 3 Tối (*Tinh Hà Cổ Đạo, Tu Di Dạ Tĩnh, Huyền Minh Ngọc Đêm*).
-  - **Chống lẫn màu chấm bài:** Đúng xanh lục bảo `#4F9A74` / `#479978` (`.grade-correct-text/box/chip`), sai nền cảnh báo + gạch ngang `line-through` (`.grade-wrong-strike/box/chip`). **0 `@keyframes`**, **0 `backdrop-filter`**.
+- `src/index.css` — Hệ thống **Tri-Skin Switcher đồng bộ ShiftHealth (TUYỆT ĐỐI KHÔNG XANH DƯƠNG / XANH BIỂN / CYAN / ĐEN TUYỀN)**:
+  - **6 tổ hợp chuẩn:** *Khu Vườn Ban Mai* (`#F4F7F0` / `#2E7D52`) & *Rừng Rêu Đêm* (`#182920` / `#72C496`), *Sa Trường Bình Minh* (`#FAF3EF` / `#B71C1C`) & *Đêm Huyết Chiến* (`#241416` / `#E04844`), *Thanh Vân Ngọc Giản* (`#F5F2E9` / `#2C7A5B`) & *Tử Khí Tu Di* (`#231A29` / `#D6A85C`), kèm các biến thể phụ ấm/ngọc/mận/gỗ trong Settings.
+  - **Màu chấm bài tách riêng:** Đúng `#2E8B57` (Sáng) / `#5EC28E` (Tối); Sai `#D95F02` (Sáng) / `#FF8A50` (Tối) + gạch ngang `line-through`. **0 `@keyframes`**, **0 `backdrop-filter`**.
+- `src/components/LayeredLandscapeBanner.tsx` — Cảnh quan **5 lớp chiều sâu** (Trời & ánh sáng → Đồi/núi xa → Nền đất gần có hoa dại / cổ kiếm cắm nghiêng / mây Tu Di → Chủ thể tiến hóa 9 bậc Nature/Warrior & 17 cảnh giới RTOC → Lớp 5 hạt chuyển động tùy chọn qua `motionEnabled` với **Auto-Zen Freeze** tự đóng băng khi vào học), cộng `CardCornerWatermark` và phản ứng tỏa sáng khi hoàn thành mục tiêu ngày.
 - `src/types/models.ts` — Toàn bộ TypeScript interfaces (`AppSettings` gồm Sáng/Tối riêng 2 skin & `geminiApiKey`/`geminiModel` cục bộ, SRS, Shift, LevelGate, RPG Lv. 999, Question-Type Diagnostics, Highlights, `SyncMetaRecord`, `BackupPayload`).
 - `src/db/database.ts` — Dexie `IeltsPathDB_v1` với migration không mất dữ liệu từ `version(1)` → **`version(6)`** (`syncMeta`).
 - `src/services/dataService.ts` — Seed khởi tạo (chỉ seed Error Log mẫu 1 lần duy nhất dựa vào `starterErrorLogSeeded`), xóa vĩnh viễn kèm tombstone (`deleteErrorLogWithTombstone` → `deletedErrorLogIds`), rollover ngày mới, Export/Import JSON & Smart Merge (hợp nhất `deletedErrorLogIds` trước rồi lọc bỏ vĩnh viễn, bảo toàn settings cục bộ & API key).

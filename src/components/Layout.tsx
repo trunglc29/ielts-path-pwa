@@ -189,15 +189,15 @@ export const Layout: React.FC = () => {
                 title={
                   isCultivation
                     ? isDarkTheme
-                      ? t('Chuyển sang Thanh Vân Ngọc Giản (Sáng)', 'Switch to Azure Jade (Light)')
-                      : t('Chuyển sang Tinh Hà Cổ Đạo (Tối)', 'Switch to Starry Dao (Dark)')
+                      ? t('Chuyển sang Thanh Vân Ngọc Giản (Sáng)', 'Switch to Emerald Cloud Jade (Light)')
+                      : t('Chuyển sang Tử Khí Tu Di (Tối)', 'Switch to Sumeru Violet Aura (Dark)')
                     : isWarrior
                       ? isDarkTheme
-                        ? t('Chuyển sang Chu Sa Bình Minh (Sáng)', 'Switch to Vermilion Dawn (Light)')
-                        : t('Chuyển sang Doanh Trại Đêm (Tối)', 'Switch to Night Garrison (Dark)')
+                        ? t('Chuyển sang Sa Trường Bình Minh (Sáng)', 'Switch to Battlefield Dawn (Light)')
+                        : t('Chuyển sang Đêm Huyết Chiến (Tối)', 'Switch to Crimson Night Camp (Dark)')
                       : isDarkTheme
-                        ? t('Chuyển sang Rừng Thông Sương Mai (Sáng)', 'Switch to Morning Pine (Light)')
-                        : t('Chuyển sang Lửa Trại Đêm (Tối)', 'Switch to Starry Campfire (Dark)')
+                        ? t('Chuyển sang Khu Vườn Ban Mai (Sáng)', 'Switch to Morning Garden (Light)')
+                        : t('Chuyển sang Rừng Rêu Đêm (Tối)', 'Switch to Night Moss Forest (Dark)')
                 }
                 aria-label="Toggle theme"
               >
