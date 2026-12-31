@@ -62,9 +62,15 @@ import { buildBoldContextSentence } from '../utils/levelGate';
 import {
   BOTANICAL_THEME_MAP,
   BOTANICAL_THEMES,
+  CULTIVATION_THEME_MAP,
+  CULTIVATION_THEMES,
   WARRIOR_THEME_MAP,
   WARRIOR_THEMES
 } from '../utils/botanicalThemes';
+import {
+  RTOC_MARTIAL_HEART_GROUPS,
+  RTOC_MARTIAL_HEART_TOTAL_STAGES
+} from '../data/rtocMartialHeartRealms';
 import { SkinModeToggle } from '../components/WarriorIllustrations';
 import { APP_VERSION } from '../i18n/translations';
 
@@ -232,6 +238,7 @@ export const LibraryPage: React.FC = () => {
     setActiveTrack,
     skinMode,
     isWarrior,
+    isCultivation,
     setSkinMode,
     botanicalTheme,
     resolvedBotanicalTheme,
@@ -239,6 +246,9 @@ export const LibraryPage: React.FC = () => {
     warriorTheme,
     resolvedWarriorTheme,
     setWarriorTheme,
+    cultivationTheme,
+    resolvedCultivationTheme,
+    setCultivationTheme,
     showToast
   } = useApp();
 
@@ -1400,32 +1410,127 @@ create policy "owner_rw" on public.fluentpath_backups
         </div>
       </section>
 
-      {/* 5. Dual-Skin Switcher (Botanical <-> Crimson Vanguard), Static Palettes, Language & Overrides */}
+      {/* 5. Tri-Skin Switcher (Botanical <-> Eastern Warrior <-> Cultivation RTOC), Static Palettes, Language & Overrides */}
       <section id="level-override" className="card p-5 space-y-4">
         <div className="flex items-center gap-2 text-base font-bold text-ink">
           <Globe className="w-4 h-4 text-sage" />
-          {t('Giao diện Song Song (Dual-Skin), Ngôn ngữ & Mở khóa sớm', 'Dual-Skin Switcher, Language & Overrides')}
+          {t('Giao diện 3 Thế Giới, Ngôn ngữ & Mở khóa sớm', '3-Skin Switcher, Language & Overrides')}
         </div>
 
-        {/* Dual-Skin Switcher + Palette Cards (100% Static, Zero Blur, Device-Local ONLY) */}
+        {/* Tri-Skin Switcher + Palette Cards (100% Static, Zero Blur, Device-Local ONLY) */}
         <div className="rounded-2xl bg-subtle border border-line p-4 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
             <div>
               <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
                 <Palette className="w-4 h-4 text-sage" />
-                {t('Giao diện Song Song · 1 Chạm Đổi Thế Giới', 'Dual-Skin Switcher · Instant 1-Tap Switch')}
+                {t('Chuyển 1 Chạm 3 Giao Diện (🌿 Thiên nhiên · ⚔️ Chiến binh · ☯️ Tu tiên)', 'Instant 1-Tap 3-Skin Switcher')}
               </div>
               <p className="text-[11px] text-muted mt-0.5">
                 {t(
-                  'Chung 100% dữ liệu học. Chế độ Sáng/Tối & Tự động (06:00–19:00 Sáng · 19:00–06:00 & K3 Tối) của Thiên nhiên và Chiến binh lưu hoàn toàn riêng biệt trên máy này.',
-                  '100% shared study data. Light/Dark & Auto Day/Night (06:00–19:00 Light · 19:00–06:00 & K3 Dark) are stored separately for Botanical and Vanguard on this device.'
+                  'Chung 100% dữ liệu học. Chế độ Sáng/Tối & Tự động (06:00–19:00 Sáng · 19:00–06:00 & K3 Tối) được lưu riêng biệt cho từng giao diện trên máy này.',
+                  '100% shared study data. Light/Dark & Auto Day/Night (06:00–19:00 Light · 19:00–06:00 & K3 Dark) are stored independently per skin on this device.'
                 )}
               </p>
             </div>
             <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
           </div>
 
-          {isWarrior ? (
+          {isCultivation ? (
+            <>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold text-ink">
+                    ☯️ {t('6 Chủ đề Tu Tiên RTOC (3 Sáng bắt mắt · 3 Tối dịu mắt)', '6 Cultivation RTOC Themes (3 Crisp Light · 3 Relaxing Dark)')}
+                  </div>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    {t(
+                      'Chấm bài tách màu riêng: Xanh ngọc #479978 (đúng) & San hô trầm gạch ngang (sai) · 17 Cảnh giới Tiên Đạo (Lv. 1–999).',
+                      'Anti-collision grading: Jade #479978 (OK) & Muted Coral strikethrough (Error) · 17 Immortal Realms (Lv. 1–999).'
+                    )}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCultivationTheme('auto')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display font-bold border shrink-0 ${
+                    cultivationTheme === 'auto'
+                      ? 'bg-sage-soft border-sage text-sage'
+                      : 'bg-surface border-line text-muted hover:text-ink'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {t('Tự động Sáng/Tối (06h–19h / 19h–06h & K3)', 'Auto Day/Night (06–19h / 19–06h & K3)')}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {CULTIVATION_THEMES.map((th) => {
+                  const selected = cultivationTheme === th.id;
+                  const isResolved = resolvedCultivationTheme === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      onClick={() => setCultivationTheme(th.id)}
+                      className={`rounded-2xl p-3 text-left border transition-colors flex flex-col gap-2 ${
+                        selected
+                          ? 'bg-sage-soft border-sage border-b-2'
+                          : isResolved && cultivationTheme === 'auto'
+                            ? 'bg-surface border-sage-border'
+                            : 'bg-surface border-line hover:border-sage-border'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          {th.swatches.map((hex, i) => (
+                            <span
+                              key={i}
+                              className="w-4 h-4 rounded-full border border-line/80"
+                              style={{ background: hex }}
+                            />
+                          ))}
+                        </div>
+                        <span
+                          className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
+                            th.isDark
+                              ? 'bg-subtle border-line text-ink'
+                              : 'bg-butter-soft border-butter-border text-butter-deep dark:text-butter'
+                          }`}
+                        >
+                          {th.isDark ? t('Tối', 'Dark') : t('Sáng', 'Light')}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                          {uiLang === 'en' ? th.nameEn : th.nameVi}
+                        </div>
+                        <div className="text-[10px] font-mono text-muted mt-0.5 leading-snug">
+                          {th.swatches.join(' · ')}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span>
+                  {t('Đang áp dụng:', 'Active palette:')}{' '}
+                  <strong className="text-ink">
+                    {uiLang === 'en'
+                      ? CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameEn
+                      : CULTIVATION_THEME_MAP[resolvedCultivationTheme].nameVi}
+                  </strong>
+                  {cultivationTheme === 'auto' && ` (${t('Tự động Sáng/Tối', 'Auto Day/Night')})`}
+                </span>
+                <span>
+                  {t('Phiên bản:', 'Build:')}{' '}
+                  <strong className="font-mono text-ink">{APP_VERSION}</strong>
+                </span>
+              </div>
+            </>
+          ) : isWarrior ? (
             <>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -1769,6 +1874,21 @@ create policy "owner_rw" on public.fluentpath_backups
                   {t('Tiếng Trung HSK 1→4 (Tạm khóa)', 'Chinese HSK 1→4 (Locked)')}
                 </button>
               )}
+            </div>
+
+            <div className="rounded-lg bg-surface/80 border border-dashed border-butter-border p-2.5 space-y-1 text-[11px]">
+              <div className="flex items-center justify-between gap-1 font-display font-bold text-ink">
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />
+                  {t(`Võ Đạo / Tâm Đạo (${RTOC_MARTIAL_HEART_TOTAL_STAGES} bậc)`, `Martial / Heart Dao (${RTOC_MARTIAL_HEART_TOTAL_STAGES} stages)`)}
+                </span>
+                <span className="text-[10px] text-butter-deep dark:text-butter">
+                  {t('Mở cùng Tiếng Trung', 'Opens with zh-hsk')}
+                </span>
+              </div>
+              <p className="text-[10px] text-muted leading-snug">
+                {RTOC_MARTIAL_HEART_GROUPS.map((g) => g.badgeVi).join(' → ')}
+              </p>
             </div>
 
             {settings.zhUnlocked && (

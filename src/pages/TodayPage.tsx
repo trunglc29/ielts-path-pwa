@@ -42,16 +42,30 @@ import {
   WarriorCampfireArt,
   WarriorShiftBanner
 } from '../components/WarriorIllustrations';
+import {
+  CultivationAvatarArt,
+  CultivationCampfireArt,
+  CultivationProgressLotusArt,
+  CultivationShiftBanner,
+  CultivationTreasureArt
+} from '../components/CultivationIllustrations';
+import { CompanionHeroStrip } from '../components/CompanionPanel';
 import { formatStudyDate } from '../i18n/translations';
 import type { ShiftCode, ShiftDayRecord } from '../types/models';
 import { SHIFT_META } from '../utils/shiftEngine';
 import { getScholarAvatarTier, MAX_RPG_LEVEL } from '../utils/rpgEngine';
 import {
   BOTANICAL_THEMES,
+  CULTIVATION_THEMES,
   getWarriorAvatarTier,
   WARRIOR_CHAPTER_META,
   WARRIOR_THEMES
 } from '../utils/botanicalThemes';
+import {
+  CULTIVATION_CHAPTER_META,
+  getCultivationRealm,
+  RTOC_TREASURES
+} from '../data/rtocCultivationData';
 
 const SHIFT_OPTIONS: ShiftCode[] = ['K1', 'K2', 'K3', 'OFF'];
 
@@ -77,12 +91,15 @@ export const TodayPage: React.FC = () => {
     inactivityNotice,
     skinMode,
     isWarrior,
+    isCultivation,
     setSkinMode,
     botanicalTheme,
     warriorTheme,
+    cultivationTheme,
     zenMode,
     setBotanicalTheme,
     setWarriorTheme,
+    setCultivationTheme,
     setTodayShift,
     setTomorrowShift,
     setTodayDayType,
@@ -151,6 +168,10 @@ export const TodayPage: React.FC = () => {
   const currentDayType = todayRecord?.dayType ?? settings.todayDayType;
   const isFastTrack = shiftContext.intensityMode === 'fast-track';
 
+  const cultivationRealm = useMemo(
+    () => getCultivationRealm(rpgState.activeLevel),
+    [rpgState.activeLevel]
+  );
   const avatarTier = isWarrior
     ? getWarriorAvatarTier(rpgState.activeLevel)
     : getScholarAvatarTier(rpgState.activeLevel);
@@ -166,9 +187,11 @@ export const TodayPage: React.FC = () => {
     const wasDone = completedIds.includes(stepId);
     if (!wasDone && completedStepsCount + 1 < totalSteps) {
       showToast(
-        isWarrior
-          ? t('⚔️ Chiếm lĩnh thành công! Tiến sang chặng tiếp theo.', '⚔️ Sector secured! Advance to the next step.')
-          : t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'),
+        isCultivation
+          ? t('☯️ Xong 1 chặng tu luyện! Tiếp tục tinh tiến nhé.', '☯️ Step refined! Continue your Dao path.')
+          : isWarrior
+            ? t('⚔️ Chiếm lĩnh thành công! Tiến sang chặng tiếp theo.', '⚔️ Sector secured! Advance to the next step.')
+            : t('Xong 1 chặng rồi! Cứ thong thả bước tiếp nhé.', '1 step done! Keep the gentle rhythm.'),
         'sage'
       );
     }
@@ -202,25 +225,33 @@ export const TodayPage: React.FC = () => {
               onClick={() => navigate('/map')}
               className="text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-sage-soft text-sage border border-sage-border hover:opacity-90"
             >
-              {isWarrior
+              {isCultivation
                 ? uiLang === 'en'
-                  ? WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortEn
-                  : WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortVi
-                : levelGate.highestUnlockedStage === 1
-                  ? t('Chương 1 · A2 → B1', 'Ch.1 · A2 → B1')
-                  : levelGate.highestUnlockedStage === 2
-                    ? t('Chương 2 · B1 → 6.0', 'Ch.2 · B1 → 6.0')
-                    : t('Chương 3 · 6.0 → 7.5+', 'Ch.3 · 6.0 → 7.5+')}
+                  ? CULTIVATION_CHAPTER_META[levelGate.highestUnlockedStage].shortEn
+                  : CULTIVATION_CHAPTER_META[levelGate.highestUnlockedStage].shortVi
+                : isWarrior
+                  ? uiLang === 'en'
+                    ? WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortEn
+                    : WARRIOR_CHAPTER_META[levelGate.highestUnlockedStage].shortVi
+                  : levelGate.highestUnlockedStage === 1
+                    ? t('Chương 1 · A2 → B1', 'Ch.1 · A2 → B1')
+                    : levelGate.highestUnlockedStage === 2
+                      ? t('Chương 2 · B1 → 6.0', 'Ch.2 · B1 → 6.0')
+                      : t('Chương 3 · 6.0 → 7.5+', 'Ch.3 · 6.0 → 7.5+')}
             </button>
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">
             {isK3
-              ? isWarrior
-                ? t('Doanh trại dưỡng quân · Ca K3', 'Night Garrison · Shift K3')
-                : t('Lửa trại ca đêm K3', 'K3 Campfire Night')
-              : isWarrior
-                ? t('Soái Phủ Hôm Nay', 'Today Command')
-                : t('Hôm nay', 'Today')}
+              ? isCultivation
+                ? t('Tĩnh Tọa Ca Đêm · Ca K3', 'Night Meditation · Shift K3')
+                : isWarrior
+                  ? t('Doanh trại dưỡng quân · Ca K3', 'Night Garrison · Shift K3')
+                  : t('Lửa trại ca đêm K3', 'K3 Campfire Night')
+              : isCultivation
+                ? t('Tĩnh Thất Tu Luyện', 'Dao Sanctuary · Today')
+                : isWarrior
+                  ? t('Soái Phủ Hôm Nay', 'Today Command')
+                  : t('Hôm nay', 'Today')}
           </h1>
         </div>
 
@@ -250,11 +281,53 @@ export const TodayPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Prominent 1-Tap Dual-Skin Switcher + 6-Theme Palette Bar (Clean, Zero Clutter) */}
+      {/* Prominent 1-Tap Tri-Skin Switcher + 6-Theme Palette Bar (Clean, Zero Clutter) */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SkinModeToggle skinMode={skinMode} onChange={setSkinMode} uiLang={uiLang} />
 
-        {isWarrior ? (
+        {isCultivation ? (
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl bg-surface border border-line p-1 shadow-cozy">
+            <button
+              type="button"
+              onClick={() => setCultivationTheme('auto')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                cultivationTheme === 'auto'
+                  ? 'bg-sage-soft text-sage border border-sage-border'
+                  : 'text-muted hover:text-ink border border-transparent'
+              }`}
+              title={t(
+                'Tự động đổi Sáng/Tối riêng cho Tu tiên: Sáng (06:00–19:00) · Tối (19:00–06:00 & ca K3)',
+                'Auto Light/Dark for Cultivation: Light (06:00–19:00) · Dark (19:00–06:00 & Shift K3)'
+              )}
+            >
+              <Palette className="w-3 h-3 shrink-0" />
+              <span>{t('Tự động', 'Auto')}</span>
+            </button>
+
+            {CULTIVATION_THEMES.map((th) => {
+              const active = cultivationTheme === th.id;
+              return (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => setCultivationTheme(th.id)}
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-xl text-[11px] font-display font-bold transition-colors ${
+                    active
+                      ? 'bg-sage-soft text-sage border border-sage-border'
+                      : 'text-muted hover:text-ink border border-transparent'
+                  }`}
+                  title={uiLang === 'en' ? th.nameEn : th.nameVi}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full border border-line shrink-0"
+                    style={{ background: th.swatches[1], boxShadow: `inset 0 0 0 2px ${th.swatches[0]}` }}
+                  />
+                  <span className="hidden xl:inline">{uiLang === 'en' ? th.shortEn : th.shortVi}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : isWarrior ? (
           <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-surface border border-line p-1 shadow-cozy">
             <button
               type="button"
@@ -368,7 +441,11 @@ export const TodayPage: React.FC = () => {
               className="btn-primary bg-coral border-b-coral-deep text-white text-xs py-1.5 px-3 shrink-0"
             >
               <Wrench className="w-3.5 h-3.5" />
-              {isWarrior ? t('Tái chiếm ngay', 'Retake Now') : t('Đánh bóng ngay', 'Polish Now')}
+              {isCultivation
+                ? t('Tu bổ căn cơ', 'Stabilize Core')
+                : isWarrior
+                  ? t('Tái chiếm ngay', 'Retake Now')
+                  : t('Đánh bóng ngay', 'Polish Now')}
             </button>
           )}
         </div>
@@ -401,7 +478,26 @@ export const TodayPage: React.FC = () => {
         <div className="space-y-5 min-w-0">
           {/* Layered Static Shift Banner (Hidden automatically in Zen Focus Mode) */}
           {!zenMode && (
-            isWarrior ? (
+            isCultivation ? (
+              <CultivationShiftBanner
+                shift={shiftContext.effectiveShift}
+                badge={
+                  shiftContext.effectiveShift === 'OFF'
+                    ? t('Ngày Nghỉ · Độ Kiếp & Tổng Ôn', 'Day Off · Tribulation & Review')
+                    : `${shiftContext.effectiveShift} · ${uiLang === 'en' ? SHIFT_META[shiftContext.effectiveShift].hoursEn : SHIFT_META[shiftContext.effectiveShift].hours}`
+                }
+                title={
+                  shiftContext.effectiveShift === 'K1'
+                    ? t('Thanh Vân đón nắng sớm — tụ linh khí đầu ngày', 'Azure peaks at dawn — gather morning spirit qi')
+                    : shiftContext.effectiveShift === 'K2'
+                      ? t('Lưu Ly hoàng hôn — tinh luyện kiếm ý bền bỉ', 'Glazed pavilion dusk — refine your focus steadily')
+                      : shiftContext.effectiveShift === 'K3'
+                        ? t('Tĩnh tọa canh đêm K3 — ôn thẻ cũ giữ vững Đạo Tâm', 'Quiet night meditation — review due cards to guard Dao Heart')
+                        : t('Tiên Môn khai mở — sẵn sàng Độ Kiếp Lôi Kiếp tuần', 'Immortal Gate opens — ready for weekly Tribulation trial')
+                }
+                subtitle={`${t('Giờ bế quan gợi ý:', 'Recommended window:')} ${shiftContext.recommendedWindow} · ${shiftContext.totalMinutes}${t(' phút', ' min')}`}
+              />
+            ) : isWarrior ? (
               <WarriorShiftBanner
                 shift={shiftContext.effectiveShift}
                 badge={
@@ -442,9 +538,11 @@ export const TodayPage: React.FC = () => {
             )
           )}
 
-          {/* DYNAMIC MASTERY HERO CARD (Lv. 1–999 + 6-Tier Avatar + Armor/HP + 5 Stats + Bold CTA) */}
+          {/* DYNAMIC MASTERY HERO CARD (Lv. 1–999 + Avatar + HP/Armor/Dao + 5 Stats + Bold CTA + Companion) */}
           <section
-            className={`card relative overflow-hidden p-5 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''} ${
+            className={`card relative overflow-hidden p-5 space-y-4 ${
+              isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+            } ${
               needsRecovery
                 ? 'border-coral-border'
                 : isK3
@@ -459,9 +557,17 @@ export const TodayPage: React.FC = () => {
                 type="button"
                 onClick={() => navigate('/map')}
                 className="shrink-0 transition-transform active:scale-95"
-                title={isWarrior ? t('Mở Bản đồ Chiến dịch', 'Open Campaign Map') : t('Mở Bản đồ Ải', 'Open Quest Map')}
+                title={
+                  isCultivation
+                    ? t('Mở Tiên Đồ Ải', 'Open Cultivation Realm Map')
+                    : isWarrior
+                      ? t('Mở Bản đồ Chiến dịch', 'Open Campaign Map')
+                      : t('Mở Bản đồ Ải', 'Open Quest Map')
+                }
               >
-                {isWarrior ? (
+                {isCultivation ? (
+                  <CultivationAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[74px] h-[74px]" />
+                ) : isWarrior ? (
                   <WarriorAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[74px] h-[74px]" />
                 ) : (
                   <ScholarAvatarArt level={rpgState.activeLevel} mood={avatarMood} className="w-[74px] h-[74px]" />
@@ -497,10 +603,18 @@ export const TodayPage: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                   <span className="font-display font-bold text-sage">
-                    {uiLang === 'en' ? avatarTier.titleEn : avatarTier.titleVi}
+                    {isCultivation
+                      ? uiLang === 'en'
+                        ? cultivationRealm.fullTitleEn
+                        : cultivationRealm.fullTitleVi
+                      : uiLang === 'en'
+                        ? avatarTier.titleEn
+                        : avatarTier.titleVi}
                   </span>
                   <span>·</span>
-                  <span className="font-mono text-[11px]">{avatarTier.bandLabel}</span>
+                  <span className="font-mono text-[11px]">
+                    {isCultivation ? cultivationRealm.bandLabel : avatarTier.bandLabel}
+                  </span>
                   <span>·</span>
                   <span>
                     {isK3
@@ -538,14 +652,22 @@ export const TodayPage: React.FC = () => {
                       ) : (
                         <Shield className={`w-3.5 h-3.5 ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`} />
                       )}
-                      {isWarrior
-                        ? t('Giáp Phòng Thủ (Armor / Shield)', 'Armor / Shield')
-                        : t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
+                      {isCultivation
+                        ? t('Đạo Tâm / Linh Lực', 'Dao Heart / Spirit Qi')
+                        : isWarrior
+                          ? t('Giáp Phòng Thủ (Armor / Shield)', 'Armor / Shield')
+                          : t('HP Kiến thức (Memory Shield)', 'Memory Shield HP')}
                     </span>
                     <span className={`font-display font-tactical-num font-extrabold ${memoryShield.hp < 50 ? 'text-coral' : 'text-sage'}`}>
                       {memoryShield.hp}%
                       {memoryShield.rustyCount > 0
-                        ? ` · ${memoryShield.rustyCount} ${isWarrior ? t('ải bị vây', 'besieged') : t('rỉ sét', 'rusty')}`
+                        ? ` · ${memoryShield.rustyCount} ${
+                            isCultivation
+                              ? t('tâm ma', 'heart-demon')
+                              : isWarrior
+                                ? t('ải bị vây', 'besieged')
+                                : t('rỉ sét', 'rusty')
+                          }`
                         : ''}
                     </span>
                   </div>
@@ -554,9 +676,11 @@ export const TodayPage: React.FC = () => {
                       className={
                         memoryShield.hp < 50
                           ? 'h-full rounded-full bg-coral transition-all'
-                          : isWarrior
-                            ? 'progress-fill-armor'
-                            : 'progress-fill-sage'
+                          : isCultivation
+                            ? 'progress-fill-dao'
+                            : isWarrior
+                              ? 'progress-fill-armor'
+                              : 'progress-fill-sage'
                       }
                       style={{ width: `${memoryShield.hp}%` }}
                     />
@@ -599,9 +723,11 @@ export const TodayPage: React.FC = () => {
                 >
                   <Wrench className="w-4 h-4" />
                   <span>
-                    {isWarrior
-                      ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
-                      : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}
+                    {isCultivation
+                      ? t('Tâm Ma Quấy Nhiễu — Tu Bổ Căn Cơ', 'Heart-Demon Check — Stabilize Core')
+                      : isWarrior
+                        ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                        : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Nodes (1.5x Recovery)')}
                   </span>
                 </button>
               ) : (
@@ -611,12 +737,16 @@ export const TodayPage: React.FC = () => {
                   className="btn-primary border-b-[3px] py-3 px-5 text-sm min-h-[46px] flex-1 sm:flex-none shadow-cozy"
                 >
                   <span>
-                    {isWarrior
-                      ? t(`Xuất kích Ải Lv. ${activeQuestDef.levelNumber}`, `Deploy Lv. ${activeQuestDef.levelNumber}`)
-                      : t(
-                          `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
-                          `Conquer Lv. ${activeQuestDef.levelNumber}`
-                        )}
+                    {isCultivation
+                      ? activeQuestDef.isBoss
+                        ? t(`Độ Kiếp Boss Lv. ${activeQuestDef.levelNumber}`, `Tribulation Boss Lv. ${activeQuestDef.levelNumber}`)
+                        : t(`Bế quan tu luyện Lv. ${activeQuestDef.levelNumber}`, `Cultivate Lv. ${activeQuestDef.levelNumber}`)
+                      : isWarrior
+                        ? t(`Xuất kích Ải Lv. ${activeQuestDef.levelNumber}`, `Deploy Lv. ${activeQuestDef.levelNumber}`)
+                        : t(
+                            `Tiếp tục chinh phục Lv. ${activeQuestDef.levelNumber}`,
+                            `Conquer Lv. ${activeQuestDef.levelNumber}`
+                          )}
                   </span>
                   <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
                 </button>
@@ -628,7 +758,11 @@ export const TodayPage: React.FC = () => {
                 className="btn-secondary py-3 px-3.5 text-xs min-h-[46px] border-sage-border text-sage bg-sage-soft/55"
               >
                 <Compass className="w-4 h-4" />
-                {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải', 'Quest Map')}
+                {isCultivation
+                  ? t('Tiên Đồ Ải', 'Realm Map')
+                  : isWarrior
+                    ? t('Bản đồ Chiến dịch', 'Campaign Map')
+                    : t('Bản đồ Ải', 'Quest Map')}
               </button>
 
               <button
@@ -644,9 +778,22 @@ export const TodayPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Today's Sprout / Command Banner Progress Bar */}
+            {/* Shared 6-Companion Active Strip (Hidden automatically in Zen Focus Mode) */}
+            {!zenMode && (
+              <CompanionHeroStrip
+                isK3={isK3}
+                needsRecovery={needsRecovery}
+                isBossOrOff={Boolean(activeQuestDef.isBoss || shiftContext.effectiveShift === 'OFF')}
+                dueVocabCount={dueVocabCount}
+                isAllDone={isAllDone}
+              />
+            )}
+
+            {/* Today's Sprout / Command Banner / Cultivation Lotus Progress Bar */}
             <div className="pt-2 border-t border-line flex items-center gap-3">
-              {isWarrior ? (
+              {isCultivation ? (
+                <CultivationProgressLotusArt percent={progressPct} className="w-11 h-11 shrink-0" />
+              ) : isWarrior ? (
                 <VanguardStandardArt percent={progressPct} className="w-11 h-11 shrink-0" />
               ) : (
                 <SproutProgressArt percent={progressPct} className="w-11 h-11 shrink-0" />
@@ -655,9 +802,11 @@ export const TodayPage: React.FC = () => {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-ink truncate">
                     {isAllDone
-                      ? isWarrior
-                        ? t('Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã xong.', 'Mission accomplished! All sectors secured.')
-                        : t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
+                      ? isCultivation
+                        ? t('Công khóa hôm nay viên mãn! Đạo tâm vững vàng.', 'Daily cultivation complete! Dao Heart strengthened.')
+                        : isWarrior
+                          ? t('Chiếm lĩnh thành công! Toàn bộ nhiệm vụ hôm nay đã xong.', 'Mission accomplished! All sectors secured.')
+                          : t('Hôm nay giữ chuỗi an toàn rồi!', 'Today’s quests are complete!')
                       : nextStep?.title}
                   </span>
                   <span className="font-display font-tactical-num font-extrabold text-sage shrink-0 ml-2">
@@ -666,7 +815,15 @@ export const TodayPage: React.FC = () => {
                 </div>
                 <div className="progress-track">
                   <div
-                    className={isK3 ? 'progress-fill-blush' : isWarrior ? 'progress-fill-armor' : 'progress-fill-sage'}
+                    className={
+                      isK3
+                        ? 'progress-fill-blush'
+                        : isCultivation
+                          ? 'progress-fill-dao'
+                          : isWarrior
+                            ? 'progress-fill-armor'
+                            : 'progress-fill-sage'
+                    }
                     style={{ width: `${Math.max(progressPct > 0 ? 8 : 0, progressPct)}%` }}
                   />
                 </div>
@@ -674,10 +831,12 @@ export const TodayPage: React.FC = () => {
             </div>
           </section>
 
-          {/* K3 Night Garrison / Campfire Dedicated Banner */}
+          {/* K3 Night Garrison / Campfire / Meditation Dedicated Banner */}
           {isK3 && (
             <section className="card relative overflow-hidden p-4 border-coral-border bg-coral-soft/45 flex items-center gap-3.5">
-              {isWarrior ? (
+              {isCultivation ? (
+                <CultivationCampfireArt className="w-14 h-14 shrink-0" />
+              ) : isWarrior ? (
                 <WarriorCampfireArt className="w-14 h-14 shrink-0" />
               ) : (
                 <CampfireNightArt className="w-14 h-14 shrink-0" />
@@ -685,9 +844,11 @@ export const TodayPage: React.FC = () => {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-display font-extrabold text-coral">
-                    {isWarrior
-                      ? t('🏮 Đóng trại dưỡng quân · Ca đêm K3 (23:30–07:30)', '🏮 Night Garrison · Shift K3 (23:30–07:30)')
-                      : t('🔥 Campfire Mode · Ca đêm K3 (23:30–07:30)', '🔥 Campfire Mode · Night Shift K3')}
+                    {isCultivation
+                      ? t('☯️ Tĩnh Tọa Dưỡng Thần · Ca đêm K3 (23:30–07:30)', '☯️ Quiet Night Meditation · Shift K3 (23:30–07:30)')
+                      : isWarrior
+                        ? t('🏮 Đóng trại dưỡng quân · Ca đêm K3 (23:30–07:30)', '🏮 Night Garrison · Shift K3 (23:30–07:30)')
+                        : t('🔥 Campfire Mode · Ca đêm K3 (23:30–07:30)', '🔥 Campfire Mode · Night Shift K3')}
                   </span>
                   <span
                     className={`text-[10px] font-display font-bold px-2 py-0.5 rounded-full border ${
@@ -702,15 +863,20 @@ export const TodayPage: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-ink/85 leading-relaxed">
-                  {isWarrior
+                  {isCultivation
                     ? t(
-                        'Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên chống tụt cấp. Nghỉ ngơi đủ sức cho trận ngày mai!',
-                        'Hold the night camp — review due cards only to keep your Shield intact. Rest up for tomorrow!'
+                        'Đêm K3 tĩnh tọa dưỡng thần — chỉ dọn thẻ cũ giữ vững Đạo Tâm, không cưỡng ép nạp mới. Nghỉ ngơi đủ sức cho ngày mai!',
+                        'Night shift meditation — clear due cards only to protect your Dao Heart. Rest well for tomorrow!'
                       )
-                    : t(
-                        'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
-                        'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
-                      )}
+                    : isWarrior
+                      ? t(
+                          'Đóng trại dưỡng quân — chỉ ôn thẻ cũ giữ Khiên chống tụt cấp. Nghỉ ngơi đủ sức cho trận ngày mai!',
+                          'Hold the night camp — review due cards only to keep your Shield intact. Rest up for tomorrow!'
+                        )
+                      : t(
+                          'Đêm nay chỉ cần dọn thẻ FSRS đến hạn + nghe nhẹ để bật Khiên chống tụt cấp. Nghỉ ngơi đủ sức nhé!',
+                          'Tonight only requires clearing due FSRS cards + light listening to activate your Anti-Decay Shield.'
+                        )}
                 </p>
               </div>
             </section>
@@ -1033,14 +1199,20 @@ export const TodayPage: React.FC = () => {
             </button>
           </section>
 
-          {/* 4. Botanical Garden / Eastern Armory Preview Widget */}
-          <section className={`card p-4 space-y-3 ${isWarrior ? 'warrior-tactical-card border-sage-border' : 'border-sage-border'}`}>
+          {/* 4. Botanical Garden / Eastern Armory / Cultivation Tàng Bảo Các Preview Widget */}
+          <section
+            className={`card p-4 space-y-3 border-sage-border ${
+              isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="text-xs font-display font-extrabold text-ink truncate">
-                  {isWarrior
-                    ? t('⚔️ Phòng Quân Công (12 Bảo Vật)', '⚔️ Eastern Armory (12 Relics)')
-                    : t('🌿 Vườn Thực Vật (12 Loài Cây)', '🌿 Botanical Garden (12 Plants)')}
+                  {isCultivation
+                    ? t('☯️ Tàng Bảo Các (12 Bảo Vật)', '☯️ Treasure Pavilion (12 Relics)')
+                    : isWarrior
+                      ? t('⚔️ Phòng Quân Công (12 Bảo Vật)', '⚔️ Eastern Armory (12 Relics)')
+                      : t('🌿 Vườn Thực Vật (12 Loài Cây)', '🌿 Botanical Garden (12 Plants)')}
                 </h2>
                 <p className="text-[11px] text-muted">
                   {t(`Đã mở ${unlockedCollectionCount}/12 mốc tuần`, `${unlockedCollectionCount}/12 weekly unlocks`)}
@@ -1057,7 +1229,11 @@ export const TodayPage: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-2">
               {previewIndices.map((idx) => {
-                const item = isWarrior ? WARRIOR_ARMORY_ITEMS[idx] : BOTANICAL_SPECIES[idx];
+                const item = isCultivation
+                  ? RTOC_TREASURES[idx]
+                  : isWarrior
+                    ? WARRIOR_ARMORY_ITEMS[idx]
+                    : BOTANICAL_SPECIES[idx];
                 const unlocked = idx < unlockedCollectionCount;
                 return (
                   <button
@@ -1068,7 +1244,9 @@ export const TodayPage: React.FC = () => {
                       unlocked ? 'bg-sage-soft/50 border-sage-border' : 'bg-subtle border-line opacity-75'
                     }`}
                   >
-                    {isWarrior ? (
+                    {isCultivation ? (
+                      <CultivationTreasureArt itemIndex={idx} unlocked={unlocked} className="w-11 h-11" />
+                    ) : isWarrior ? (
                       <WarriorArmoryArt itemIndex={idx} unlocked={unlocked} className="w-11 h-11" />
                     ) : (
                       <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-11 h-11" />

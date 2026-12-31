@@ -1,6 +1,8 @@
 import type {
   BotanicalThemeId,
+  CultivationThemeId,
   ResolvedBotanicalTheme,
+  ResolvedCultivationTheme,
   ResolvedWarriorTheme,
   ShiftCode,
   StageId,
@@ -353,4 +355,119 @@ export function resolveBotanicalTheme(params: {
     return 'sakura-washi';
   }
   return 'morning-pine';
+}
+
+/* ============================================================================
+   6 CULTIVATION RTOC THEMES (3 Crisp High-Appeal Light + 3 Eye-Safe Relaxing Dark)
+   ============================================================================ */
+export interface CultivationThemeMeta {
+  id: ResolvedCultivationTheme;
+  nameVi: string;
+  nameEn: string;
+  shortVi: string;
+  shortEn: string;
+  isDark: boolean;
+  themeColor: string;
+  swatches: [string, string, string]; // [bg, primary, accent]
+}
+
+export const CULTIVATION_THEMES: CultivationThemeMeta[] = [
+  {
+    id: 'azure-jade',
+    nameVi: 'Thanh Vân Ngọc Giản',
+    nameEn: 'Azure Cloud Jade',
+    shortVi: 'Thanh Vân',
+    shortEn: 'Azure Jade',
+    isDark: false,
+    themeColor: '#1F7A6E',
+    swatches: ['#EFF4F2', '#1F7A6E', '#C98E2B']
+  },
+  {
+    id: 'liuli-peak',
+    nameVi: 'Lưu Ly Tiên Sơn',
+    nameEn: 'Glazed Immortal Peak',
+    shortVi: 'Lưu Ly',
+    shortEn: 'Liuli Peak',
+    isDark: false,
+    themeColor: '#2D5D9B',
+    swatches: ['#EEF2F7', '#2D5D9B', '#6E5A9E']
+  },
+  {
+    id: 'white-orchid',
+    nameVi: 'Bạch Lan Tuyên Chỉ',
+    nameEn: 'White Orchid Xuan',
+    shortVi: 'Bạch Lan',
+    shortEn: 'Orchid',
+    isDark: false,
+    themeColor: '#B35252',
+    swatches: ['#F6F1EA', '#B35252', '#327564']
+  },
+  {
+    id: 'starry-dao',
+    nameVi: 'Tinh Hà Cổ Đạo',
+    nameEn: 'Starry Ancient Dao',
+    shortVi: 'Tinh Hà',
+    shortEn: 'Starry Dao',
+    isDark: true,
+    themeColor: '#0E131D',
+    swatches: ['#0E131D', '#6897D4', '#D4AE6A']
+  },
+  {
+    id: 'sumeru-night',
+    nameVi: 'Tu Di Dạ Tĩnh',
+    nameEn: 'Quiet Sumeru Night',
+    shortVi: 'Tu Di Đêm',
+    shortEn: 'Sumeru',
+    isDark: true,
+    themeColor: '#13111A',
+    swatches: ['#13111A', '#9683C9', '#5FA394']
+  },
+  {
+    id: 'xuanming-oled',
+    nameVi: 'Huyền Minh Ngọc Đêm',
+    nameEn: 'Xuanming Jade OLED',
+    shortVi: 'Huyền Minh',
+    shortEn: 'Xuanming',
+    isDark: true,
+    themeColor: '#0B0F10',
+    swatches: ['#0B0F10', '#569E92', '#C9A467']
+  }
+];
+
+export const CULTIVATION_THEME_MAP: Record<ResolvedCultivationTheme, CultivationThemeMeta> =
+  CULTIVATION_THEMES.reduce((acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  }, {} as Record<ResolvedCultivationTheme, CultivationThemeMeta>);
+
+export function normalizeCultivationThemeId(raw?: string): CultivationThemeId {
+  if (!raw || raw === 'auto') return 'auto';
+  if (raw in CULTIVATION_THEME_MAP) return raw as ResolvedCultivationTheme;
+  return 'auto';
+}
+
+/**
+ * Resolves active static Cultivation RTOC Theme independently of Botanical & Warrior:
+ * - Explicit theme ID -> returns that theme directly
+ * - 'auto' -> Dark (Tinh Hà Cổ Đạo) 19:00–05:59 or Shift K3; Light (Thanh Vân / Lưu Ly / Bạch Lan) 06:00–18:59
+ */
+export function resolveCultivationTheme(params: {
+  selected: CultivationThemeId | string;
+  effectiveShift: ShiftCode;
+  currentHour: number;
+}): ResolvedCultivationTheme {
+  const normalized = normalizeCultivationThemeId(params.selected);
+  if (normalized !== 'auto') {
+    return normalized;
+  }
+  if (isAutoNightWindow(params.effectiveShift, params.currentHour)) {
+    return 'starry-dao';
+  }
+  if (params.effectiveShift === 'K2') {
+    return 'liuli-peak';
+  }
+  if (params.effectiveShift === 'OFF') {
+    return 'white-orchid';
+  }
+  return 'azure-jade';
 }

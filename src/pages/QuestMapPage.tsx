@@ -31,7 +31,23 @@ import {
   WarriorAvatarArt,
   WarriorMapScenery
 } from '../components/WarriorIllustrations';
+import {
+  ClearedDaoSealBadge,
+  CultivationAvatarArt,
+  CultivationMapScenery,
+  ImmortalGateIcon,
+  TammaCloudBadge
+} from '../components/CultivationIllustrations';
 import { WARRIOR_CHAPTER_META } from '../utils/botanicalThemes';
+import {
+  CULTIVATION_CHAPTER_META,
+  getCultivationQuestTitle,
+  RTOC_GATE_BOSSES
+} from '../data/rtocCultivationData';
+import {
+  RTOC_MARTIAL_HEART_GROUPS,
+  RTOC_MARTIAL_HEART_TOTAL_STAGES
+} from '../data/rtocMartialHeartRealms';
 import type { QuestNodeDefinition, QuestNodeKind, StageId } from '../types/models';
 
 const KIND_ICON: Record<QuestNodeKind, React.FC<{ className?: string }>> = {
@@ -63,6 +79,7 @@ export const QuestMapPage: React.FC = () => {
     weeklyLevelDelta,
     isDarkTheme,
     isWarrior,
+    isCultivation,
     zenMode,
     setZenMode,
     setRecoveryOpen
@@ -71,6 +88,7 @@ export const QuestMapPage: React.FC = () => {
   const [selectedChapter, setSelectedChapter] = useState<StageId>(1);
   const [selectedNodeId, setSelectedNodeId] = useState<string>(activeQuestDef.id);
   const [lockedTarget, setLockedTarget] = useState<LockedTarget | null>(null);
+  const [martialPreviewOpen, setMartialPreviewOpen] = useState(false);
 
   const nodeProgressMap = useMemo(() => new Map(questNodes.map((n) => [n.id, n])), [questNodes]);
 
@@ -129,7 +147,11 @@ export const QuestMapPage: React.FC = () => {
           </p>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5 flex items-center gap-2">
             <Compass className="w-6 h-6 text-sage" />
-            {isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải (Quest Map)', 'Quest Map')}
+            {isCultivation
+              ? t('Tiên Đồ Ải (Quest Map)', 'Immortal Realm Map')
+              : isWarrior
+                ? t('Bản đồ Chiến dịch', 'Campaign Map')
+                : t('Bản đồ Ải (Quest Map)', 'Quest Map')}
           </h1>
         </div>
 
@@ -153,9 +175,11 @@ export const QuestMapPage: React.FC = () => {
             <div className="text-xs leading-relaxed">
               <div className="font-display font-extrabold text-coral">
                 {memoryShield.rustyCount > 0
-                  ? isWarrior
-                    ? t(`Có ${memoryShield.rustyCount} cứ điểm đang bị vây cần tái chiếm!`, `${memoryShield.rustyCount} besieged stronghold(s) need retaking!`)
-                    : t(`Có ${memoryShield.rustyCount} ải bị Rỉ sét cần đánh bóng!`, `${memoryShield.rustyCount} Rusty node(s) need polishing!`)
+                  ? isCultivation
+                    ? t(`Tâm Ma Quấy Nhiễu (${memoryShield.rustyCount} ải) — cần Tu Bổ Căn Cơ!`, `Heart-Demon Check (${memoryShield.rustyCount} nodes) — Stabilize Core!`)
+                    : isWarrior
+                      ? t(`Có ${memoryShield.rustyCount} cứ điểm đang bị vây cần tái chiếm!`, `${memoryShield.rustyCount} besieged stronghold(s) need retaking!`)
+                      : t(`Có ${memoryShield.rustyCount} ải bị Rỉ sét cần đánh bóng!`, `${memoryShield.rustyCount} Rusty node(s) need polishing!`)
                   : t(`Phong độ đang thấp hơn Đỉnh (Lv.${rpgState.peakLevel.toFixed(1)})`, `Active Level is below Peak (Lv.${rpgState.peakLevel.toFixed(1)})`)}
               </div>
               <p className="text-ink/85 mt-0.5">
@@ -172,9 +196,11 @@ export const QuestMapPage: React.FC = () => {
             className="btn-primary bg-coral border-b-coral-deep text-white text-xs py-2.5 px-4 shrink-0"
           >
             <Zap className="w-3.5 h-3.5" />
-            {isWarrior
-              ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
-              : t('Đánh bóng (Hồi Lv 1.5x)', 'Polish (1.5x Recovery)')}
+            {isCultivation
+              ? t('Tu Bổ Căn Cơ (Hồi Lv 1.5x)', 'Stabilize Core (1.5x Lv)')
+              : isWarrior
+                ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                : t('Đánh bóng (Hồi Lv 1.5x)', 'Polish (1.5x Recovery)')}
           </button>
         </div>
       )}
@@ -189,14 +215,22 @@ export const QuestMapPage: React.FC = () => {
           const active = selectedChapter === ch.chapter;
           const chClearedCount = questNodes.filter((q) => q.chapter === ch.chapter && q.status === 'cleared').length;
           const chTotal = QUEST_NODES.filter((q) => q.chapter === ch.chapter).length;
-          const chapterLabel = isWarrior
+          const chapterLabel = isCultivation
             ? uiLang === 'en'
-              ? WARRIOR_CHAPTER_META[ch.chapter].nameEn
-              : WARRIOR_CHAPTER_META[ch.chapter].nameVi
-            : uiLang === 'en'
-              ? ch.nameEn
-              : ch.nameVi;
-          const rangeText = isWarrior ? WARRIOR_CHAPTER_META[ch.chapter].levelRange : ch.levelRange;
+              ? CULTIVATION_CHAPTER_META[ch.chapter].nameEn
+              : CULTIVATION_CHAPTER_META[ch.chapter].nameVi
+            : isWarrior
+              ? uiLang === 'en'
+                ? WARRIOR_CHAPTER_META[ch.chapter].nameEn
+                : WARRIOR_CHAPTER_META[ch.chapter].nameVi
+              : uiLang === 'en'
+                ? ch.nameEn
+                : ch.nameVi;
+          const rangeText = isCultivation
+            ? CULTIVATION_CHAPTER_META[ch.chapter].levelRange
+            : isWarrior
+              ? WARRIOR_CHAPTER_META[ch.chapter].levelRange
+              : ch.levelRange;
 
           return (
             <button
@@ -243,7 +277,11 @@ export const QuestMapPage: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-display font-extrabold text-ink">
-              {isWarrior ? t('Thiên Đỉnh 9.0', 'Celestial Summit 9.0') : t('Thánh Thụ 9.0', 'Sacred Canopy 9.0')}
+              {isCultivation
+                ? t('Chân Tu Di Sơn & Thiên Vực', 'True Sumeru & Heaven')
+                : isWarrior
+                  ? t('Thiên Đỉnh 9.0', 'Celestial Summit 9.0')
+                  : t('Thánh Thụ 9.0', 'Sacred Canopy 9.0')}
             </span>
             <Lock className="w-3.5 h-3.5 text-butter-deep dark:text-butter shrink-0" />
           </div>
@@ -257,9 +295,15 @@ export const QuestMapPage: React.FC = () => {
       {/* Main 2-Column PC / Single-Column 1-Hand Android Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,310px] gap-5 items-start">
         {/* Winding Stepping-Stone Trail with Layered Static Scenery (Hidden in Zen Focus Mode) */}
-        <section className={`card relative overflow-hidden p-5 sm:p-6 space-y-4 ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+        <section
+          className={`card relative overflow-hidden p-5 sm:p-6 space-y-4 ${
+            isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+          }`}
+        >
           {!zenMode &&
-            (isWarrior ? (
+            (isCultivation ? (
+              <CultivationMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
+            ) : isWarrior ? (
               <WarriorMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
             ) : (
               <QuestMapScenery chapter={selectedChapter} isDark={isDarkTheme} />
@@ -268,18 +312,26 @@ export const QuestMapPage: React.FC = () => {
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
             <div>
               <h2 className="text-sm font-extrabold text-ink">
-                {isWarrior
+                {isCultivation
                   ? uiLang === 'en'
-                    ? WARRIOR_CHAPTER_META[selectedChapter].nameEn
-                    : WARRIOR_CHAPTER_META[selectedChapter].nameVi
-                  : uiLang === 'en'
-                    ? QUEST_CHAPTERS[selectedChapter - 1].nameEn
-                    : QUEST_CHAPTERS[selectedChapter - 1].nameVi}
+                    ? CULTIVATION_CHAPTER_META[selectedChapter].nameEn
+                    : CULTIVATION_CHAPTER_META[selectedChapter].nameVi
+                  : isWarrior
+                    ? uiLang === 'en'
+                      ? WARRIOR_CHAPTER_META[selectedChapter].nameEn
+                      : WARRIOR_CHAPTER_META[selectedChapter].nameVi
+                    : uiLang === 'en'
+                      ? QUEST_CHAPTERS[selectedChapter - 1].nameEn
+                      : QUEST_CHAPTERS[selectedChapter - 1].nameVi}
               </h2>
               <p className="text-xs text-muted mt-0.5">
-                {uiLang === 'en'
-                  ? QUEST_CHAPTERS[selectedChapter - 1].summaryEn
-                  : QUEST_CHAPTERS[selectedChapter - 1].summaryVi}
+                {isCultivation
+                  ? uiLang === 'en'
+                    ? CULTIVATION_CHAPTER_META[selectedChapter].summaryEn
+                    : CULTIVATION_CHAPTER_META[selectedChapter].summaryVi
+                  : uiLang === 'en'
+                    ? QUEST_CHAPTERS[selectedChapter - 1].summaryEn
+                    : QUEST_CHAPTERS[selectedChapter - 1].summaryVi}
               </p>
             </div>
           </div>
@@ -328,7 +380,13 @@ export const QuestMapPage: React.FC = () => {
                   <div className="relative flex items-center gap-3">
                     {/* Live Avatar perched beside Active Node */}
                     {status === 'active' &&
-                      (isWarrior ? (
+                      (isCultivation ? (
+                        <CultivationAvatarArt
+                          level={rpgState.activeLevel}
+                          mood={avatarMood}
+                          className="w-12 h-12 shrink-0 -ml-14 sm:-ml-16 drop-shadow-sm"
+                        />
+                      ) : isWarrior ? (
                         <WarriorAvatarArt
                           level={rpgState.activeLevel}
                           mood={avatarMood}
@@ -346,38 +404,46 @@ export const QuestMapPage: React.FC = () => {
                       type="button"
                       onClick={() => setSelectedNodeId(def.id)}
                       className={`relative ${
-                        isWarrior && def.isBoss
+                        isWarrior
                           ? 'rounded-2xl border-2 border-b-4'
-                          : isWarrior
+                          : isCultivation && def.isBoss
                             ? 'rounded-2xl border-2 border-b-4'
                             : 'rounded-full border-2 border-b-4'
                       } flex flex-col items-center justify-center transition-all active:scale-95 ${
                         def.isBoss ? 'w-[76px] h-[76px]' : 'w-16 h-16'
                       } ${circleCls} ${isSelected ? 'scale-105 shadow-cozy-float' : 'shadow-cozy'}`}
-                      aria-label={uiLang === 'en' ? def.titleEn : def.titleVi}
+                      aria-label={isCultivation ? getCultivationQuestTitle(def, uiLang).title : uiLang === 'en' ? def.titleEn : def.titleVi}
                     >
                       {status === 'locked' && !def.isBoss ? (
                         <Lock className="w-5 h-5" />
+                      ) : def.isBoss && isCultivation ? (
+                        <ImmortalGateIcon className="w-6 h-6" />
                       ) : def.isBoss && isWarrior ? (
                         <AncientGateIcon className="w-6 h-6" />
                       ) : (
                         <Icon className={def.isBoss ? 'w-6 h-6' : 'w-5 h-5'} />
                       )}
                       <span className="text-[10px] font-display font-tactical-num font-extrabold leading-none mt-0.5">
-                        {def.isBoss ? (isWarrior ? t('CỔNG', 'GATE') : 'BOSS') : `Lv.${def.levelNumber}`}
+                        {def.isBoss
+                          ? isCultivation
+                            ? getCultivationQuestTitle(def, uiLang).badgeText || 'KIẾP'
+                            : isWarrior
+                              ? t('CỔNG', 'GATE')
+                              : 'BOSS'
+                          : `Lv.${def.levelNumber}`}
                       </span>
 
-                      {/* Cleared badge: Crimson/Brass Flag (Warrior) or Blooming Flower (Botanical) */}
+                      {/* Cleared badge */}
                       {status === 'cleared' && !prog?.crackedStar && (
                         <span className="absolute -top-2 -right-2">
-                          {isWarrior ? <ClearedFlagBadge /> : <ClearedBloomBadge />}
+                          {isCultivation ? <ClearedDaoSealBadge /> : isWarrior ? <ClearedFlagBadge /> : <ClearedBloomBadge />}
                         </span>
                       )}
 
-                      {/* Rusty / Besieged badge: Cracked Shield (Warrior) or Withered Leaf (Botanical) */}
+                      {/* Rusty / Besieged / Tâm Ma badge */}
                       {status === 'rusty' && (
                         <span className="absolute -top-2 -right-2">
-                          {isWarrior ? <RustySiegeBadge /> : <RustyWitheredBadge />}
+                          {isCultivation ? <TammaCloudBadge /> : isWarrior ? <RustySiegeBadge /> : <RustyWitheredBadge />}
                         </span>
                       )}
 
@@ -391,9 +457,9 @@ export const QuestMapPage: React.FC = () => {
                   </div>
 
                   {/* Node title & Stars */}
-                  <div className="mt-1.5 text-center max-w-[200px]">
+                  <div className="mt-1.5 text-center max-w-[215px]">
                     <div className={`text-xs font-display font-bold leading-tight ${status === 'locked' ? 'text-muted' : 'text-ink'}`}>
-                      {uiLang === 'en' ? def.titleEn : def.titleVi}
+                      {isCultivation ? getCultivationQuestTitle(def, uiLang).title : uiLang === 'en' ? def.titleEn : def.titleVi}
                     </div>
                     {(status === 'cleared' || status === 'rusty') && (
                       <div className="flex items-center justify-center gap-0.5 mt-0.5">
@@ -417,34 +483,141 @@ export const QuestMapPage: React.FC = () => {
             })}
           </div>
 
-          {/* Secret Portal at Bottom of Map: zh-hsk (Tiled Roof + Bamboo) & 8.0 Stretch */}
-          <div className="relative z-10 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => navigate('/library')}
-              className="inline-flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-subtle border border-line text-left text-muted hover:text-ink hover:border-sage-border transition-colors"
-            >
-              <BambooRoofPortalArt className="w-12 h-8 shrink-0" />
-              <span className="leading-tight">
-                <span className="block text-[11px] font-display font-extrabold text-ink">
-                  {settings.zhUnlocked
-                    ? t('Cổng Tiếng Trung (HSK 1→4) · Đã mở', 'Chinese Portal (HSK 1→4) · Open')
-                    : t('Cổng bí mật · Tiếng Trung HSK 1→4', 'Secret Portal · Chinese HSK 1→4')}
+          {/* RTOC 7 Storyline Gate Bosses Roadmap (Visible in Cultivation Skin) */}
+          {isCultivation && (
+            <div className="relative z-10 rounded-2xl bg-subtle/85 border border-line p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                <span className="font-display font-extrabold text-ink">
+                  ☯️ {t('7 Đại Boss Tiên Đạo RTOC (Chốt mốc Cảnh Giới)', '7 RTOC Immortal Gate Bosses')}
                 </span>
-                <span className="block text-[10px] text-muted">
-                  {settings.zhUnlocked ? t('Chuyển track trong Kho nội dung', 'Switch track in Library') : t('Mái ngói & trúc xanh · Đang khóa ẩn', 'Tiled roof & bamboo · Locked')}
+                <span className="text-[11px] text-muted">
+                  {t('Mini-Boss tuần: Lôi Kiếp / Tâm Ma Kiếp', 'Weekly Mini-Boss: Thunder / Heart-Demon Trial')}
                 </span>
-              </span>
-            </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {RTOC_GATE_BOSSES.map((boss) => {
+                  const defeated =
+                    (boss.questNodeId && nodeProgressMap.get(boss.questNodeId)?.status === 'cleared') ||
+                    rpgState.peakLevel >= boss.levelNumber;
+                  return (
+                    <div
+                      key={boss.id}
+                      className={`rounded-xl px-2.5 py-2 border text-[11px] flex items-start justify-between gap-2 ${
+                        defeated
+                          ? 'bg-sage-soft/55 border-sage-border'
+                          : boss.isExpansion
+                            ? 'bg-surface/65 border-dashed border-butter-border'
+                            : 'bg-surface border-line'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-display font-extrabold text-ink truncate">
+                          {boss.nameVi}
+                        </div>
+                        <div className="text-[10px] text-muted truncate">
+                          {boss.milestoneVi} · {boss.subtitleVi}
+                        </div>
+                      </div>
+                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-subtle border border-line text-sage shrink-0">
+                        Lv.{boss.levelNumber} · {boss.bandLabel}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() => (levelGate.stretch8Unlocked ? navigate('/progress') : setLockedTarget('stretch8'))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-blush-soft border border-blush-border text-blush font-display font-bold"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              8.0 Stretch {levelGate.stretch8Unlocked ? '✓' : '(≥7.0)'}
-            </button>
+          {/* Secret Portal at Bottom of Map: zh-hsk (Tiled Roof + Bamboo + Võ Đạo/Tâm Đạo Preview) & 8.0 Stretch */}
+          <div className="relative z-10 pt-4 border-t border-line space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/library')}
+                  className="inline-flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-subtle border border-line text-left text-muted hover:text-ink hover:border-sage-border transition-colors"
+                >
+                  <BambooRoofPortalArt className="w-12 h-8 shrink-0" />
+                  <span className="leading-tight">
+                    <span className="block text-[11px] font-display font-extrabold text-ink">
+                      {settings.zhUnlocked
+                        ? t('Cổng Tiếng Trung (HSK 1→4) · Đã mở', 'Chinese Portal (HSK 1→4) · Open')
+                        : t('Cổng bí mật · Tiếng Trung HSK 1→4', 'Secret Portal · Chinese HSK 1→4')}
+                    </span>
+                    <span className="block text-[10px] text-muted">
+                      {settings.zhUnlocked ? t('Chuyển track trong Kho nội dung', 'Switch track in Library') : t('Mái ngói & trúc xanh · Đang khóa ẩn', 'Tiled roof & bamboo · Locked')}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setMartialPreviewOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-2xl bg-butter-soft/65 border border-dashed border-butter-border text-butter-deep dark:text-butter font-display font-bold"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {t(
+                      `Võ Đạo / Tâm Đạo (${RTOC_MARTIAL_HEART_TOTAL_STAGES} bậc · Xem trước)`,
+                      `Martial / Heart Dao (${RTOC_MARTIAL_HEART_TOTAL_STAGES} stages · Preview)`
+                    )}
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => (levelGate.stretch8Unlocked ? navigate('/progress') : setLockedTarget('stretch8'))}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-blush-soft border border-blush-border text-blush font-display font-bold"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                8.0 Stretch {levelGate.stretch8Unlocked ? '✓' : '(≥7.0)'}
+              </button>
+            </div>
+
+            {/* Locked Preview Card for Võ Đạo / Tâm Đạo (zh-hsk) */}
+            {martialPreviewOpen && (
+              <div className="rounded-2xl bg-subtle/90 border border-dashed border-butter-border p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-display font-bold px-2 py-0.5 rounded-full bg-butter-soft border border-butter-border text-butter-deep dark:text-butter">
+                      <Lock className="w-3 h-3" />
+                      {t('Đã khóa — Mở cùng lộ trình Tiếng Trung (zh-hsk)', 'Locked — Unlocks with Chinese Track (zh-hsk)')}
+                    </span>
+                    <h3 className="text-sm font-extrabold text-ink mt-1">
+                      {t('Hệ thống Cảnh Giới Võ Đạo & Tâm Đạo RTOC', 'RTOC Martial & Heart-Tribe Realms')}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {RTOC_MARTIAL_HEART_GROUPS.map((grp) => (
+                    <div key={grp.id} className="rounded-xl bg-surface border border-line p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-display font-extrabold text-ink">{grp.titleVi}</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-subtle text-sage font-bold shrink-0">
+                          {grp.badgeVi}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted leading-snug">{grp.subtitleVi}</p>
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {grp.stages.map((st) => (
+                          <span
+                            key={st.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-subtle border border-line text-[10px] font-semibold text-ink"
+                            title={`${st.summaryVi} (${st.hskMapping})`}
+                          >
+                            <span>{st.nameVi}</span>
+                            {st.hanzi && <span className="text-muted font-normal">{st.hanzi}</span>}
+                            {st.swordQiNoteVi && <span className="text-sage">· {st.swordQiNoteVi}</span>}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -474,10 +647,18 @@ export const QuestMapPage: React.FC = () => {
 
           <div>
             <h3 className="text-base font-extrabold text-ink">
-              {uiLang === 'en' ? selectedDef.titleEn : selectedDef.titleVi}
+              {isCultivation
+                ? getCultivationQuestTitle(selectedDef, uiLang).title
+                : uiLang === 'en'
+                  ? selectedDef.titleEn
+                  : selectedDef.titleVi}
             </h3>
             <p className="text-xs text-muted mt-1 leading-relaxed">
-              {uiLang === 'en' ? selectedDef.subtitleEn : selectedDef.subtitleVi}
+              {isCultivation
+                ? getCultivationQuestTitle(selectedDef, uiLang).subtitle
+                : uiLang === 'en'
+                  ? selectedDef.subtitleEn
+                  : selectedDef.subtitleVi}
             </p>
           </div>
 
@@ -499,9 +680,11 @@ export const QuestMapPage: React.FC = () => {
               className="btn-primary bg-coral border-b-coral-deep text-white w-full py-3 text-xs"
             >
               <Wrench className="w-4 h-4" />
-              {isWarrior
-                ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
-                : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Node (1.5x Lv)')}
+              {isCultivation
+                ? t('Tâm Ma Quấy Nhiễu — Tu Bổ Căn Cơ', 'Heart-Demon Check — Stabilize Core')
+                : isWarrior
+                  ? t('Tái chiếm cứ điểm (Hồi Lv nhanh)', 'Retake Stronghold (1.5x Lv)')
+                  : t('Đánh bóng ải Rỉ sét (Hồi Lv 1.5x)', 'Polish Rusty Node (1.5x Lv)')}
             </button>
           ) : (
             <button
@@ -510,9 +693,13 @@ export const QuestMapPage: React.FC = () => {
               className="btn-primary w-full py-3 text-xs"
             >
               <span>
-                {isWarrior
-                  ? t(`Xuất kích Ải Lv. ${selectedDef.levelNumber} (Zen Focus)`, `Deploy Lv. ${selectedDef.levelNumber} (Zen Focus)`)
-                  : t('Vào ải ngay (bật Zen Focus)', 'Enter Node (Zen Focus)')}
+                {isCultivation
+                  ? selectedDef.isBoss
+                    ? t(`Độ Kiếp Boss Lv. ${selectedDef.levelNumber} (Zen Focus)`, `Tribulation Boss Lv. ${selectedDef.levelNumber} (Zen Focus)`)
+                    : t(`Bế quan tu luyện Lv. ${selectedDef.levelNumber} (Zen Focus)`, `Cultivate Lv. ${selectedDef.levelNumber} (Zen Focus)`)
+                  : isWarrior
+                    ? t(`Xuất kích Ải Lv. ${selectedDef.levelNumber} (Zen Focus)`, `Deploy Lv. ${selectedDef.levelNumber} (Zen Focus)`)
+                    : t('Vào ải ngay (bật Zen Focus)', 'Enter Node (Zen Focus)')}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

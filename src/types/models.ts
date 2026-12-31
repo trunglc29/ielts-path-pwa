@@ -7,7 +7,7 @@ export type DayType = 'A' | 'B';
 export type IntensityMode = 'fast-track' | 'standard';
 
 export type ThemeMode = 'light' | 'dark';
-export type SkinMode = 'botanical' | 'warrior';
+export type SkinMode = 'botanical' | 'warrior' | 'cultivation';
 export type ResolvedBotanicalTheme =
   | 'morning-pine'
   | 'golden-meadow'
@@ -24,6 +24,21 @@ export type ResolvedWarriorTheme =
   | 'obsidian-forge'
   | 'bamboo-pavilion';
 export type WarriorThemeId = 'auto' | ResolvedWarriorTheme;
+export type ResolvedCultivationTheme =
+  | 'azure-jade'
+  | 'liuli-peak'
+  | 'white-orchid'
+  | 'starry-dao'
+  | 'sumeru-night'
+  | 'xuanming-oled';
+export type CultivationThemeId = 'auto' | ResolvedCultivationTheme;
+export type AllyId =
+  | 'ally-discipline'
+  | 'ally-foundation'
+  | 'ally-nightwatch'
+  | 'ally-listening'
+  | 'ally-errors'
+  | 'ally-breakthrough';
 export type AtmosphereMode = 'auto' | 'morning' | 'golden' | 'night';
 export type ResolvedAtmosphere = 'morning' | 'golden' | 'night';
 
@@ -473,10 +488,11 @@ export interface AppSettings {
   // Gemini AI Grader (kept strictly in localStorage per device; NEVER exported to Gist/backup JSON)
   geminiApiKey?: string;
   geminiModel?: string;
-  // Dual-Skin Switcher (Device-local ONLY — never synced to GitHub Gist!)
+  // Tri-Skin Switcher (Device-local ONLY — never synced to GitHub Gist!)
   skinMode?: SkinMode;
   botanicalTheme?: BotanicalThemeId;
   warriorTheme?: WarriorThemeId;
+  cultivationTheme?: CultivationThemeId;
   atmosphereMode?: AtmosphereMode;
   motionEnabled?: boolean;
   autoEcoBelow20?: boolean;
@@ -522,6 +538,9 @@ export interface RpgProfileState {
   peakLevel: number;
   lastDecayDate?: string; // YYYY-MM-DD
   campfireShieldDate?: string; // YYYY-MM-DD (K3 Campfire anti-decay shield)
+  // Shared 6-Companion System (persisted in IndexedDB & synced via Private GitHub Gist)
+  unlockedAllyIds?: AllyId[];
+  activeAllyId?: AllyId;
   updatedAt: string;
 }
 
@@ -583,4 +602,7 @@ export interface BackupPayload {
   syncMeta?: SyncMetaState;
   starterErrorLogSeeded?: boolean;
   deletedErrorLogIds?: string[];
+  // Version 7 Shared 6-Companion mirror fields (also stored on rpgState for backward safety)
+  unlockedAllyIds?: AllyId[];
+  activeAllyId?: AllyId;
 }

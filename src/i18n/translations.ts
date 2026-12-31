@@ -1,7 +1,7 @@
 import type { UiLang } from '../types/models';
 
 export const APP_NAME = 'FluentPath';
-export const APP_VERSION = 'v1.9';
+export const APP_VERSION = 'v2.0';
 
 /**
  * Bilingual UI helper: returns English UI text when uiLang === 'en' and Vietnamese when uiLang === 'vi'.

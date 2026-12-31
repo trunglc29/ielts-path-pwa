@@ -23,7 +23,9 @@ import {
 } from '../data/seedIntensive';
 import { buildInitialQuestProgress } from '../data/seedQuestMap';
 import { DEFAULT_RPG_STATE } from '../utils/rpgEngine';
+import { DEFAULT_ACTIVE_ALLY } from '../data/companionsData';
 import type {
+  AllyId,
   AppSettings,
   BackupPayload,
   ShiftDayRecord,
@@ -57,6 +59,7 @@ export function sanitizeSettingsForExport(settings: AppSettings, exportedAt: str
     skinMode: _sm,
     botanicalTheme: _bt,
     warriorTheme: _wt,
+    cultivationTheme: _ct,
     motionEnabled: _me,
     autoEcoBelow20: _ae,
     atmosphereMode: _am,
@@ -89,6 +92,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   skinMode: 'botanical',
   botanicalTheme: 'auto',
   warriorTheme: 'auto',
+  cultivationTheme: 'auto',
   atmosphereMode: 'auto',
   motionEnabled: false,
   autoEcoBelow20: true
@@ -472,7 +476,9 @@ export const dataService = {
       readingHighlights,
       syncMeta,
       starterErrorLogSeeded: syncMeta.starterErrorLogSeeded,
-      deletedErrorLogIds: syncMeta.deletedErrorLogIds
+      deletedErrorLogIds: syncMeta.deletedErrorLogIds,
+      unlockedAllyIds: rpgState?.unlockedAllyIds ?? [DEFAULT_ACTIVE_ALLY],
+      activeAllyId: rpgState?.activeAllyId ?? DEFAULT_ACTIVE_ALLY
     };
   },
 
@@ -592,6 +598,7 @@ export const dataService = {
           skinMode: cur.skinMode,
           botanicalTheme: cur.botanicalTheme,
           warriorTheme: cur.warriorTheme,
+          cultivationTheme: cur.cultivationTheme,
           motionEnabled: cur.motionEnabled,
           autoEcoBelow20: cur.autoEcoBelow20,
           atmosphereMode: cur.atmosphereMode
@@ -773,15 +780,33 @@ export const dataService = {
       });
     }
 
-    if (payload.rpgState) {
+    if (payload.rpgState || payload.unlockedAllyIds?.length || payload.activeAllyId) {
       const cur = (await db.rpgState.get('singleton')) ?? { ...DEFAULT_RPG_STATE };
-      const incNewer = parseIsoMs(payload.rpgState.updatedAt) >= parseIsoMs(cur.updatedAt);
+      const incRpg = payload.rpgState;
+      const incNewer = incRpg ? parseIsoMs(incRpg.updatedAt) >= parseIsoMs(cur.updatedAt) : false;
+      const mergedUnlockedAllies = Array.from(
+        new Set<AllyId>([
+          DEFAULT_ACTIVE_ALLY,
+          ...(cur.unlockedAllyIds ?? []),
+          ...(incRpg?.unlockedAllyIds ?? []),
+          ...(payload.unlockedAllyIds ?? [])
+        ])
+      );
+      const nextActiveAlly: AllyId =
+        (incNewer ? incRpg?.activeAllyId ?? payload.activeAllyId : cur.activeAllyId) ??
+        cur.activeAllyId ??
+        incRpg?.activeAllyId ??
+        payload.activeAllyId ??
+        DEFAULT_ACTIVE_ALLY;
+
       await db.rpgState.put({
         ...cur,
-        ...(incNewer ? payload.rpgState : cur),
+        ...(incRpg && incNewer ? incRpg : cur),
         id: 'singleton',
-        peakLevel: Math.max(cur.peakLevel, payload.rpgState.peakLevel),
-        updatedAt: incNewer ? payload.rpgState.updatedAt : cur.updatedAt
+        peakLevel: Math.max(cur.peakLevel, incRpg?.peakLevel ?? cur.peakLevel),
+        unlockedAllyIds: mergedUnlockedAllies,
+        activeAllyId: mergedUnlockedAllies.includes(nextActiveAlly) ? nextActiveAlly : DEFAULT_ACTIVE_ALLY,
+        updatedAt: incRpg && incNewer ? incRpg.updatedAt : cur.updatedAt
       });
     }
 
@@ -877,6 +902,7 @@ export const dataService = {
         skinMode: cur.skinMode,
         botanicalTheme: cur.botanicalTheme,
         warriorTheme: cur.warriorTheme,
+        cultivationTheme: cur.cultivationTheme,
         motionEnabled: cur.motionEnabled,
         autoEcoBelow20: cur.autoEcoBelow20,
         atmosphereMode: cur.atmosphereMode,

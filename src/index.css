@@ -564,6 +564,285 @@ html[data-skin='warrior'] .warrior-tactical-card {
   border-top: 2px solid rgb(var(--sage) / 0.75);
 }
 
+/* ============================================================================
+   CULTIVATION RTOC (TU TIÊN RTOC) — 6 CURATED THEMES (3 LIGHT + 3 EYE-SAFE DARK)
+   Anti-collision grading: Jade Emerald #479978 (OK) vs Muted Coral + line-through (Err)
+   ============================================================================ */
+
+/* 1. Thanh Vân Ngọc Giản (Azure Cloud Jade — Cultivation Light Default) */
+html[data-skin='cultivation'][data-cultivation='azure-jade'] {
+  --bg: 239 244 242; /* #EFF4F2 azure jade mist */
+  --surface: 255 255 255; /* #FFFFFF crisp jade slip */
+  --surface-subtle: 243 247 245;
+  --border: 207 222 216;
+  --ink: 24 38 35; /* #182623 */
+  --ink-muted: 84 104 99;
+
+  --sage: 31 122 110; /* #1F7A6E azure jade */
+  --sage-deep: 21 92 83;
+  --sage-soft: 229 244 241;
+  --sage-border: 175 214 207;
+
+  --blush: 110 90 158; /* subtle spiritual violet */
+  --blush-deep: 86 68 128;
+  --blush-soft: 241 237 249;
+  --blush-border: 209 199 232;
+
+  --coral: 194 92 88;
+  --coral-deep: 156 68 64;
+  --coral-soft: 252 237 236;
+  --coral-border: 235 194 192;
+
+  --butter: 201 142 43; /* #C98E2B celestial gold */
+  --butter-deep: 156 106 28;
+  --butter-soft: 253 244 225;
+  --butter-border: 236 211 161;
+
+  --grade-ok: 71 153 120; /* #479978 */
+  --grade-ok-text: 39 108 81;
+  --grade-ok-soft: 229 244 237;
+  --grade-ok-border: 172 216 196;
+
+  --grade-err: 194 92 88;
+  --grade-err-text: 156 64 60;
+  --grade-err-soft: 252 237 236;
+  --grade-err-border: 234 192 189;
+
+  --dot-color: rgba(31, 122, 110, 0.06);
+  --rule-color: rgba(31, 122, 110, 0.1);
+}
+
+/* 2. Lưu Ly Tiên Sơn (Glazed Immortal Peak — Light K2) */
+html[data-skin='cultivation'][data-cultivation='liuli-peak'] {
+  --bg: 238 242 247; /* #EEF2F7 glazed mist */
+  --surface: 255 255 255;
+  --surface-subtle: 243 246 250;
+  --border: 206 216 230;
+  --ink: 27 36 51;
+  --ink-muted: 88 100 118;
+
+  --sage: 45 93 155; /* #2D5D9B liuli azure blue */
+  --sage-deep: 32 70 120;
+  --sage-soft: 231 239 249;
+  --sage-border: 181 203 231;
+
+  --blush: 110 90 158; /* #6E5A9E misty violet */
+  --blush-deep: 85 67 128;
+  --blush-soft: 241 237 249;
+  --blush-border: 209 199 232;
+
+  --coral: 194 92 88;
+  --coral-deep: 156 68 64;
+  --coral-soft: 252 237 236;
+  --coral-border: 235 194 192;
+
+  --butter: 196 142 52;
+  --butter-deep: 152 106 32;
+  --butter-soft: 252 244 227;
+  --butter-border: 234 210 165;
+
+  --grade-ok: 71 153 120; /* #479978 */
+  --grade-ok-text: 39 108 81;
+  --grade-ok-soft: 229 244 237;
+  --grade-ok-border: 172 216 196;
+
+  --grade-err: 194 92 88;
+  --grade-err-text: 156 64 60;
+  --grade-err-soft: 252 237 236;
+  --grade-err-border: 234 192 189;
+
+  --dot-color: rgba(45, 93, 155, 0.06);
+  --rule-color: rgba(45, 93, 155, 0.1);
+}
+
+/* 3. Bạch Lan Tuyên Chỉ (White Orchid Xuan Paper — Light OFF) */
+html[data-skin='cultivation'][data-cultivation='white-orchid'] {
+  --bg: 246 241 234; /* #F6F1EA warm xuan paper */
+  --surface: 253 251 248; /* #FDFBF8 */
+  --surface-subtle: 241 235 227;
+  --border: 224 214 202;
+  --ink: 42 34 33;
+  --ink-muted: 105 94 90;
+
+  --sage: 179 82 82; /* #B35252 soft cinnabar */
+  --sage-deep: 142 58 58;
+  --sage-soft: 250 236 236;
+  --sage-border: 232 195 195;
+
+  --blush: 50 117 100; /* #327564 ancient jade */
+  --blush-deep: 36 89 75;
+  --blush-soft: 231 243 240;
+  --blush-border: 184 215 206;
+
+  --coral: 194 88 80;
+  --coral-deep: 156 64 58;
+  --coral-soft: 252 236 234;
+  --coral-border: 235 192 188;
+
+  --butter: 192 138 48;
+  --butter-deep: 148 102 30;
+  --butter-soft: 252 243 224;
+  --butter-border: 234 208 162;
+
+  --grade-ok: 71 153 120; /* #479978 */
+  --grade-ok-text: 39 108 81;
+  --grade-ok-soft: 229 244 237;
+  --grade-ok-border: 172 216 196;
+
+  --grade-err: 196 86 72;
+  --grade-err-text: 154 58 46;
+  --grade-err-soft: 252 236 232;
+  --grade-err-border: 234 190 182;
+
+  --dot-color: rgba(50, 117, 100, 0.06);
+  --rule-color: rgba(50, 117, 100, 0.1);
+}
+
+/* 4. Tinh Hà Cổ Đạo (Starry Ancient Dao — Cultivation Dark Default & K3) */
+html[data-skin='cultivation'][data-cultivation='starry-dao'] {
+  --bg: 14 19 29; /* #0E131D deep starry sky */
+  --surface: 22 30 44; /* #161E2C */
+  --surface-subtle: 29 40 58;
+  --border: 44 59 84;
+  --ink: 229 231 235; /* #E5E7EB calm cream-silver */
+  --ink-muted: 156 168 186;
+
+  --sage: 104 151 212; /* #6897D4 starlight blue */
+  --sage-deep: 76 118 174;
+  --sage-soft: 24 38 60;
+  --sage-border: 50 78 118;
+
+  --blush: 150 131 201;
+  --blush-deep: 118 100 166;
+  --blush-soft: 34 30 52;
+  --blush-border: 66 58 98;
+
+  --coral: 210 122 118;
+  --coral-deep: 170 90 86;
+  --coral-soft: 48 28 30;
+  --coral-border: 88 50 54;
+
+  --butter: 212 174 106; /* #D4AE6A starlight gold */
+  --butter-deep: 168 134 74;
+  --butter-soft: 44 37 25;
+  --butter-border: 82 68 44;
+
+  --grade-ok: 71 153 120; /* #479978 */
+  --grade-ok-text: 116 198 162;
+  --grade-ok-soft: 21 42 35;
+  --grade-ok-border: 48 92 76;
+
+  --grade-err: 210 122 118;
+  --grade-err-text: 232 146 140;
+  --grade-err-soft: 52 28 30;
+  --grade-err-border: 98 52 56;
+
+  --dot-color: rgba(164, 192, 230, 0.045);
+  --rule-color: rgba(164, 192, 230, 0.08);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+/* 5. Tu Di Dạ Tĩnh (Quiet Sumeru Night — Dark Violet & Jade) */
+html[data-skin='cultivation'][data-cultivation='sumeru-night'] {
+  --bg: 19 17 26; /* #13111A */
+  --surface: 28 25 38; /* #1C1926 */
+  --surface-subtle: 36 32 49;
+  --border: 53 47 72;
+  --ink: 230 228 238; /* soft cream-lavender */
+  --ink-muted: 162 158 178;
+
+  --sage: 150 131 201; /* #9683C9 liuli violet */
+  --sage-deep: 116 98 164;
+  --sage-soft: 36 31 54;
+  --sage-border: 70 60 104;
+
+  --blush: 95 163 148; /* #5FA394 deep jade */
+  --blush-deep: 68 128 114;
+  --blush-soft: 24 42 40;
+  --blush-border: 48 84 78;
+
+  --coral: 210 124 126;
+  --coral-deep: 170 92 94;
+  --coral-soft: 48 28 32;
+  --coral-border: 88 50 58;
+
+  --butter: 208 172 108;
+  --butter-deep: 164 132 76;
+  --butter-soft: 44 37 26;
+  --butter-border: 80 66 46;
+
+  --grade-ok: 71 153 120;
+  --grade-ok-text: 116 198 162;
+  --grade-ok-soft: 21 42 35;
+  --grade-ok-border: 48 92 76;
+
+  --grade-err: 210 124 126;
+  --grade-err-text: 232 148 150;
+  --grade-err-soft: 52 28 32;
+  --grade-err-border: 96 52 60;
+
+  --dot-color: rgba(178, 162, 224, 0.045);
+  --rule-color: rgba(178, 162, 224, 0.08);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+/* 6. Huyền Minh Ngọc Đêm (Xuanming Jade OLED — Deep Battery-Saving Dark) */
+html[data-skin='cultivation'][data-cultivation='xuanming-oled'] {
+  --bg: 11 15 16; /* #0B0F10 OLED deep jade-ink */
+  --surface: 19 26 28; /* #131A1C */
+  --surface-subtle: 26 35 38;
+  --border: 40 54 58;
+  --ink: 227 234 232; /* calm jade-cream */
+  --ink-muted: 152 168 165;
+
+  --sage: 86 158 146; /* #569E92 calm xuanming jade */
+  --sage-deep: 62 122 112;
+  --sage-soft: 20 40 38;
+  --sage-border: 42 82 76;
+
+  --blush: 146 132 192;
+  --blush-deep: 114 100 158;
+  --blush-soft: 32 29 46;
+  --blush-border: 62 56 88;
+
+  --coral: 208 122 116;
+  --coral-deep: 168 90 86;
+  --coral-soft: 46 27 27;
+  --coral-border: 84 48 48;
+
+  --butter: 201 164 103;
+  --butter-deep: 160 128 74;
+  --butter-soft: 42 35 24;
+  --butter-border: 76 64 42;
+
+  --grade-ok: 71 153 120;
+  --grade-ok-text: 116 198 162;
+  --grade-ok-soft: 20 40 34;
+  --grade-ok-border: 44 88 72;
+
+  --grade-err: 208 122 116;
+  --grade-err-text: 230 146 140;
+  --grade-err-soft: 50 28 28;
+  --grade-err-border: 92 50 50;
+
+  --dot-color: rgba(132, 188, 178, 0.04);
+  --rule-color: rgba(132, 188, 178, 0.075);
+  --shadow-cozy: 0 3px 12px -4px rgba(0, 0, 0, 0.52), 0 1px 3px rgba(0, 0, 0, 0.34);
+  --shadow-float: 0 10px 26px -6px rgba(0, 0, 0, 0.68), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+html[data-skin='cultivation'] .cultivation-jade-card {
+  position: relative;
+  border-top: 2px solid rgb(var(--sage) / 0.65);
+}
+
+html[data-zen='true'] .cultivation-jade-card {
+  border-top-width: 1px;
+  border-top-color: rgb(var(--border));
+}
+
 /* Zen Focus Mode: Flatten all decorative patterns so 100% attention stays on English */
 html[data-zen='true'] body {
   background-image: none;
@@ -743,6 +1022,12 @@ h3,
 
   /* Eastern Warrior Armor / Shield progress gradient (Vermilion -> Brass Gold) */
   .progress-fill-armor {
+    @apply h-full rounded-full;
+    background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--butter)) 100%);
+  }
+
+  /* Cultivation RTOC Dao Heart / Spirit Qi gradient (Azure Jade -> Celestial Gold) */
+  .progress-fill-dao {
     @apply h-full rounded-full;
     background: linear-gradient(90deg, rgb(var(--sage)) 0%, rgb(var(--butter)) 100%);
   }

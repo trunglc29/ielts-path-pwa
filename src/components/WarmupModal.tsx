@@ -5,6 +5,7 @@ import { db } from '../db/database';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from './CozyArt';
 import { WarriorDoneSticker } from './WarriorIllustrations';
+import { CultivationDoneSticker } from './CultivationIllustrations';
 import { speakText } from '../utils/tts';
 import type { ErrorLogItem } from '../types/models';
 
@@ -17,7 +18,7 @@ function normalizeCompare(str: string): string {
 }
 
 export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { settings, t, isWarrior, markStepCompleted, shiftContext, adjustActiveLevel, showToast } = useApp();
+  const { settings, t, isWarrior, isCultivation, markStepCompleted, shiftContext, adjustActiveLevel, showToast } = useApp();
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).toArray(),
     [settings.activeTrack],
@@ -140,7 +141,9 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
         {!current ? (
           <div className="py-5 text-center space-y-3">
-            {isWarrior ? (
+            {isCultivation ? (
+              <CultivationDoneSticker className="w-16 h-16 mx-auto" />
+            ) : isWarrior ? (
               <WarriorDoneSticker className="w-16 h-16 mx-auto" />
             ) : (
               <CozyDoneSticker className="w-16 h-16 mx-auto" />
@@ -168,7 +171,7 @@ export const WarmupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {current.tab === 'mistake' || current.tab === 'dictation' ? (
                   <>
                     <span className="text-muted text-xs mr-1.5">{t('Câu/từ sai', 'Fix this')}:</span>
-                    <span className={isWarrior ? 'grade-wrong-strike' : 'text-coral'}>{current.wrongText}</span>
+                    <span className={isWarrior || isCultivation ? 'grade-wrong-strike' : 'text-coral'}>{current.wrongText}</span>
                   </>
                 ) : (
                   <span className="text-ink">{current.wrongText}</span>

@@ -54,7 +54,8 @@ export const Layout: React.FC = () => {
     recoveryOpen,
     setRecoveryOpen,
     isDarkTheme,
-    isWarrior
+    isWarrior,
+    isCultivation
   } = useApp();
   const location = useLocation();
 
@@ -81,7 +82,11 @@ export const Layout: React.FC = () => {
   const secondaryNav = [
     {
       to: '/map',
-      label: isWarrior ? t('Bản đồ Chiến dịch', 'Campaign Map') : t('Bản đồ Ải (Quest Map)', 'Quest Map'),
+      label: isCultivation
+        ? t('Tiên Đồ Ải (Quest Map)', 'Realm Quest Map')
+        : isWarrior
+          ? t('Bản đồ Chiến dịch', 'Campaign Map')
+          : t('Bản đồ Ải (Quest Map)', 'Quest Map'),
       icon: Compass
     },
     { to: '/progress', label: t('Lộ trình & Tiến độ', 'Roadmap & Progress'), icon: TrendingUp },
@@ -182,13 +187,17 @@ export const Layout: React.FC = () => {
                 onClick={toggleTheme}
                 className="p-1.5 rounded-xl bg-subtle border border-line text-muted hover:text-ink hover:border-sage transition-colors"
                 title={
-                  isWarrior
+                  isCultivation
                     ? isDarkTheme
-                      ? t('Chuyển sang Chu Sa Bình Minh (Sáng)', 'Switch to Vermilion Dawn (Light)')
-                      : t('Chuyển sang Doanh Trại Đêm (Tối)', 'Switch to Night Garrison (Dark)')
-                    : isDarkTheme
-                      ? t('Chuyển sang Rừng Thông Sương Mai (Sáng)', 'Switch to Morning Pine (Light)')
-                      : t('Chuyển sang Lửa Trại Đêm (Tối)', 'Switch to Starry Campfire (Dark)')
+                      ? t('Chuyển sang Thanh Vân Ngọc Giản (Sáng)', 'Switch to Azure Jade (Light)')
+                      : t('Chuyển sang Tinh Hà Cổ Đạo (Tối)', 'Switch to Starry Dao (Dark)')
+                    : isWarrior
+                      ? isDarkTheme
+                        ? t('Chuyển sang Chu Sa Bình Minh (Sáng)', 'Switch to Vermilion Dawn (Light)')
+                        : t('Chuyển sang Doanh Trại Đêm (Tối)', 'Switch to Night Garrison (Dark)')
+                      : isDarkTheme
+                        ? t('Chuyển sang Rừng Thông Sương Mai (Sáng)', 'Switch to Morning Pine (Light)')
+                        : t('Chuyển sang Lửa Trại Đêm (Tối)', 'Switch to Starry Campfire (Dark)')
                 }
                 aria-label="Toggle theme"
               >

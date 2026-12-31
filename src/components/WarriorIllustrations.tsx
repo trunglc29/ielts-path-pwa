@@ -3,7 +3,7 @@ import type { ShiftCode, SkinMode, StageId } from '../types/models';
 import { getWarriorAvatarTier } from '../utils/botanicalThemes';
 
 /* ============================================================================
-   0. 1-TAP DUAL-SKIN SWITCHER (🌿 Thiên nhiên <-> ⚔️ Chiến binh)
+   0. 1-TAP TRI-SKIN SWITCHER (🌿 Thiên nhiên <-> ⚔️ Chiến binh <-> ☯️ Tu tiên)
    ============================================================================ */
 export const SkinModeToggle: React.FC<{
   skinMode: SkinMode;
@@ -11,45 +11,63 @@ export const SkinModeToggle: React.FC<{
   uiLang: 'vi' | 'en';
   compact?: boolean;
 }> = ({ skinMode, onChange, uiLang, compact = false }) => {
-  const isWarrior = skinMode === 'warrior';
+  const items: Array<{ id: SkinMode; icon: string; vi: string; en: string; titleVi: string; titleEn: string }> = [
+    {
+      id: 'botanical',
+      icon: '🌿',
+      vi: 'Thiên nhiên',
+      en: 'Botanical',
+      titleVi: 'Giao diện Thiên Nhiên Sổ Tay',
+      titleEn: 'Botanical Stationery Skin'
+    },
+    {
+      id: 'warrior',
+      icon: '⚔️',
+      vi: 'Chiến binh',
+      en: 'Warrior',
+      titleVi: 'Giao diện Chiến Binh Phương Đông',
+      titleEn: 'Eastern Warrior Skin'
+    },
+    {
+      id: 'cultivation',
+      icon: '☯️',
+      vi: 'Tu tiên',
+      en: 'Cultivation',
+      titleVi: 'Giao diện Tu Tiên RTOC (17 Cảnh giới)',
+      titleEn: 'RTOC Cultivation Skin (17 Realms)'
+    }
+  ];
+
   return (
     <div
-      className="inline-flex items-center rounded-xl bg-surface border border-line p-0.5 shadow-cozy shrink-0"
+      className="inline-flex flex-wrap items-center rounded-xl bg-surface border border-line p-0.5 shadow-cozy shrink-0"
       role="group"
-      aria-label={uiLang === 'en' ? 'Switch interface skin' : 'Chuyển đổi giao diện song song'}
+      aria-label={uiLang === 'en' ? 'Switch interface skin' : 'Chuyển đổi 3 giao diện song song'}
     >
-      <button
-        type="button"
-        onClick={() => onChange('botanical')}
-        className={`inline-flex items-center gap-1 rounded-lg font-display font-bold transition-colors ${
-          compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
-        } ${
-          !isWarrior
-            ? 'bg-sage-soft text-sage border border-sage-border'
-            : 'text-muted hover:text-ink border border-transparent'
-        }`}
-        aria-pressed={!isWarrior}
-        title={uiLang === 'en' ? 'Botanical Stationery Skin' : 'Giao diện Thiên Nhiên Sổ Tay'}
-      >
-        <span aria-hidden="true">🌿</span>
-        <span>{uiLang === 'en' ? 'Botanical' : 'Thiên nhiên'}</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange('warrior')}
-        className={`inline-flex items-center gap-1 rounded-lg font-display font-bold transition-colors ${
-          compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
-        } ${
-          isWarrior
-            ? 'bg-sage text-white border border-sage-deep'
-            : 'text-muted hover:text-ink border border-transparent'
-        }`}
-        aria-pressed={isWarrior}
-        title={uiLang === 'en' ? 'Eastern Warrior Skin' : 'Giao diện Chiến Binh Phương Đông'}
-      >
-        <span aria-hidden="true">⚔️</span>
-        <span>{uiLang === 'en' ? 'Warrior' : 'Chiến binh'}</span>
-      </button>
+      {items.map((item) => {
+        const active = skinMode === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            className={`inline-flex items-center gap-1 rounded-lg font-display font-bold transition-colors ${
+              compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs min-h-[36px]'
+            } ${
+              active
+                ? item.id === 'botanical'
+                  ? 'bg-sage-soft text-sage border border-sage-border'
+                  : 'bg-sage text-white border border-sage-deep'
+                : 'text-muted hover:text-ink border border-transparent'
+            }`}
+            aria-pressed={active}
+            title={uiLang === 'en' ? item.titleEn : item.titleVi}
+          >
+            <span aria-hidden="true">{item.icon}</span>
+            <span>{uiLang === 'en' ? item.en : item.vi}</span>
+          </button>
+        );
+      })}
     </div>
   );
 };

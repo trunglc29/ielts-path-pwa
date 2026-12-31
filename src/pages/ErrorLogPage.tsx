@@ -7,6 +7,7 @@ import { dataService } from '../services/dataService';
 import { useApp } from '../context/AppContext';
 import { CozyDoneSticker } from '../components/CozyArt';
 import { WarriorDoneSticker } from '../components/WarriorIllustrations';
+import { CultivationDoneSticker } from '../components/CultivationIllustrations';
 import { AiGradeResultCard, AiStatusBanner } from '../components/AiGradeResultCard';
 import {
   checkErrorLogSentence,
@@ -28,7 +29,7 @@ const ERROR_TAGS: ErrorTag[] = [
 
 export const ErrorLogPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { settings, levelGate, t, isWarrior, setWarmupOpen, showToast } = useApp();
+  const { settings, levelGate, t, isWarrior, isCultivation, setWarmupOpen, showToast } = useApp();
 
   const items = useLiveQuery(
     () => db.errorLogs.where('trackId').equals(settings.activeTrack).reverse().sortBy('createdAt'),
@@ -172,7 +173,11 @@ export const ErrorLogPage: React.FC = () => {
             )}
           </p>
           <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">
-            {isWarrior ? t('Báo cáo thương vong & Khắc phục', 'Casualty & Fix Report') : t('Sổ lỗi sai', 'Error Log')}
+            {isCultivation
+              ? t('Sổ lỗi sai · Trừ Tâm Ma', 'Error Log · Clear Heart-Demons')
+              : isWarrior
+                ? t('Báo cáo thương vong & Khắc phục', 'Casualty & Fix Report')
+                : t('Sổ lỗi sai', 'Error Log')}
           </h1>
         </div>
 
@@ -341,7 +346,7 @@ export const ErrorLogPage: React.FC = () => {
                     <span
                       className={
                         item.tab === 'mistake' || item.tab === 'dictation'
-                          ? isWarrior
+                          ? isWarrior || isCultivation
                             ? 'grade-wrong-strike font-medium'
                             : 'line-through text-coral'
                           : 'text-muted'
@@ -382,7 +387,9 @@ export const ErrorLogPage: React.FC = () => {
 
         {filteredItems.length === 0 && (
           <div className="card p-6 text-center space-y-2.5">
-            {isWarrior ? (
+            {isCultivation ? (
+              <CultivationDoneSticker className="w-14 h-14 mx-auto" />
+            ) : isWarrior ? (
               <WarriorDoneSticker className="w-14 h-14 mx-auto" />
             ) : (
               <CozyDoneSticker className="w-14 h-14 mx-auto" />

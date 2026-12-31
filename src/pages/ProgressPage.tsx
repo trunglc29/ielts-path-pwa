@@ -27,6 +27,17 @@ import { LockedGateModal, type LockedTarget } from '../components/LockedGateModa
 import { LevelTrendChart, RadarStatsChart } from '../components/CozyArt';
 import { BOTANICAL_SPECIES, BotanicalPlantArt, PassportStampArt } from '../components/BotanicalIllustrations';
 import { SquareSealStampArt, WARRIOR_ARMORY_ITEMS, WarriorArmoryArt } from '../components/WarriorIllustrations';
+import {
+  CultivationTreasureArt,
+  DaoSealStampArt
+} from '../components/CultivationIllustrations';
+import { CompanionAvatarArt } from '../components/CompanionPanel';
+import {
+  getCultivationRealm,
+  RTOC_IMMORTAL_REALMS,
+  RTOC_TREASURES
+} from '../data/rtocCultivationData';
+import { COMPANIONS } from '../data/companionsData';
 import { getWarriorAvatarTier } from '../utils/botanicalThemes';
 import { getScholarAvatarTier } from '../utils/rpgEngine';
 import {
@@ -90,7 +101,13 @@ export const ProgressPage: React.FC = () => {
     questNodes,
     memoryShield,
     rpgStats,
+    skinMode,
     isWarrior,
+    isCultivation,
+    activeAllyId,
+    unlockedAllyIds,
+    companionProgress,
+    setActiveAlly,
     setRecoveryOpen,
     updateGateState,
     saveReviewCycle,
@@ -1212,25 +1229,36 @@ export const ProgressPage: React.FC = () => {
         onLockedClick={() => setLockedModalTarget('stage2')}
       />
 
-      {/* 12-Species Botanical Garden OR 12-Badge Warrior Armory (100% Shared Weekly Data!) */}
-      <section className={`card p-5 space-y-4 border-sage-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+      {/* 12-Species Botanical Garden OR 12-Badge Warrior Armory OR 12-Treasure Tàng Bảo Các (100% Shared Weekly Data!) */}
+      <section
+        className={`card p-5 space-y-4 border-sage-border ${
+          isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              {isWarrior
-                ? t('⚔️ Phòng Quân Công (12 Huy hiệu & Vũ khí)', '⚔️ War Armory (12 Tactical Badges)')
-                : t('🌿 Vườn Thực Vật Sưu Tập (12 loài cây)', '🌿 Botanical Garden Collection (12 Species)')}
+              {isCultivation
+                ? t('☯️ Tàng Bảo Các (12 Bảo Vật Tiên Đạo)', '☯️ Treasure Pavilion (12 RTOC Relics)')
+                : isWarrior
+                  ? t('⚔️ Phòng Quân Công (12 Huy hiệu & Vũ khí)', '⚔️ War Armory (12 Tactical Badges)')
+                  : t('🌿 Vườn Thực Vật Sưu Tập (12 loài cây)', '🌿 Botanical Garden Collection (12 Species)')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {isWarrior
+              {isCultivation
                 ? t(
-                    `Đã mở khóa ${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} quân công · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) nhận thêm 1 huy hiệu chiến thuật.`,
-                    `${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} badges forged · Every week with ≥4 active days unlocks a new tactical weapon/insignia.`
+                    `Đã thu thập ${unlockedSpeciesCount}/${RTOC_TREASURES.length} bảo vật · Mỗi tuần đạt ≥4 ngày tu luyện (kể cả ca đêm K3) khai mở thêm 1 bảo vật.`,
+                    `${unlockedSpeciesCount}/${RTOC_TREASURES.length} treasures collected · Every week with ≥4 active days unlocks a new Dao relic.`
                   )
-                : t(
-                    `Đã trồng ${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} loài · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) sẽ mở thêm 1 loài cây mới.`,
-                    `${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} species collected · Every week with ≥4 active days unlocks a new botanical plant.`
-                  )}
+                : isWarrior
+                  ? t(
+                      `Đã mở khóa ${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} quân công · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) nhận thêm 1 huy hiệu chiến thuật.`,
+                      `${unlockedSpeciesCount}/${WARRIOR_ARMORY_ITEMS.length} badges forged · Every week with ≥4 active days unlocks a new tactical weapon/insignia.`
+                    )
+                  : t(
+                      `Đã trồng ${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} loài · Mỗi tuần đạt ≥4 ngày học (kể cả ca đêm K3) sẽ mở thêm 1 loài cây mới.`,
+                      `${unlockedSpeciesCount}/${BOTANICAL_SPECIES.length} species collected · Every week with ≥4 active days unlocks a new botanical plant.`
+                    )}
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-tactical-num font-bold text-sage">
@@ -1238,9 +1266,9 @@ export const ProgressPage: React.FC = () => {
           </span>
         </div>
 
-        {/* 12 Unique Static SVG Grid (Plants in Botanical / Weapons & Badges in Warrior) */}
+        {/* 12 Unique Static SVG Grid (Plants / Weapons / RTOC Treasures) */}
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-          {(isWarrior ? WARRIOR_ARMORY_ITEMS : BOTANICAL_SPECIES).map((item, idx) => {
+          {(isCultivation ? RTOC_TREASURES : isWarrior ? WARRIOR_ARMORY_ITEMS : BOTANICAL_SPECIES).map((item, idx) => {
             const unlocked = idx < unlockedSpeciesCount;
             return (
               <div
@@ -1251,12 +1279,14 @@ export const ProgressPage: React.FC = () => {
                     : 'bg-subtle border-line opacity-75'
                 }`}
               >
-                {isWarrior ? (
+                {isCultivation ? (
+                  <CultivationTreasureArt itemIndex={idx} unlocked={unlocked} className="w-12 h-12" />
+                ) : isWarrior ? (
                   <WarriorArmoryArt itemIndex={idx} unlocked={unlocked} className="w-12 h-12" />
                 ) : (
                   <BotanicalPlantArt speciesIndex={idx} unlocked={unlocked} className="w-12 h-12" />
                 )}
-                <div className="text-[11px] font-display font-bold text-ink truncate w-full">
+                <div className="text-[11px] font-display font-bold text-ink truncate w-full" title={uiLang === 'en' ? item.nameEn : item.nameVi}>
                   {uiLang === 'en' ? item.nameEn : item.nameVi}
                 </div>
                 <div className="text-[10px] text-muted">
@@ -1306,86 +1336,219 @@ export const ProgressPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6-Tier Evolution Roadmap up to Lv. 999 (IELTS 9.0) */}
-      <section className={`card p-5 space-y-3 border-butter-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+      {/* Evolution Roadmap up to Lv. 999 (17 Realms in Cultivation | 6 Tiers in Botanical & Warrior) */}
+      <section
+        className={`card p-5 space-y-3 border-butter-border ${
+          isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              {isWarrior
-                ? t('⚔️ Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '⚔️ 6-Tier Eastern Evolution (Lv. 1 → 999 · IELTS 9.0)')
-                : t('🌿 Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '🌿 6-Tier Botanical Evolution (Lv. 1 → 999 · IELTS 9.0)')}
+              {isCultivation
+                ? t('☯️ 17 Cảnh Giới Tiên Đạo RTOC (Lv. 1 → Lv. 999 · IELTS 9.0)', '☯️ 17 RTOC Immortal Realms (Lv. 1 → 999 · IELTS 9.0)')
+                : isWarrior
+                  ? t('⚔️ Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '⚔️ 6-Tier Eastern Evolution (Lv. 1 → 999 · IELTS 9.0)')
+                  : t('🌿 Lộ trình Tiến hóa 6 Bậc (Lv. 1 → Lv. 999 · IELTS 9.0)', '🌿 6-Tier Botanical Evolution (Lv. 1 → 999 · IELTS 9.0)')}
             </h2>
             <p className="text-[11px] text-muted mt-0.5">
-              {t(
-                'Bậc 1–4 (Lv. 1–600) là lộ trình cốt lõi tới IELTS 7.5 · Bậc 5–6 (Lv. 601–999) là cổng mở rộng 7.5 → 9.0.',
-                'Tiers 1–4 (Lv. 1–600) cover the core path to IELTS 7.5 · Tiers 5–6 (Lv. 601–999) are expansion gates to 9.0.'
-              )}
+              {isCultivation
+                ? t(
+                    'Tiểu Cảnh (1–100) → Trung Cảnh (101–400) → Chân Tiên (401–600 · Mục tiêu 7.5) → Đỉnh Tiên Đạo (601–999 · Cổng mở rộng 9.0).',
+                    'Minor (1–100) → Middle (101–400) → True Immortal (401–600 · 7.5 Goal) → Transcendent Peak (601–999 · 9.0 Expansion).'
+                  )
+                : t(
+                    'Bậc 1–4 (Lv. 1–600) là lộ trình cốt lõi tới IELTS 7.5 · Bậc 5–6 (Lv. 601–999) là cổng mở rộng 7.5 → 9.0.',
+                    'Tiers 1–4 (Lv. 1–600) cover the core path to IELTS 7.5 · Tiers 5–6 (Lv. 601–999) are expansion gates to 9.0.'
+                  )}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-butter-soft border border-butter-border text-xs font-display font-tactical-num font-bold text-butter-deep dark:text-butter">
-            Lv. {rpgState.activeLevel.toFixed(1)} / 999
+            {isCultivation
+              ? `${getCultivationRealm(rpgState.activeLevel).fullTitleVi} · Lv. ${rpgState.activeLevel.toFixed(1)}`
+              : `Lv. ${rpgState.activeLevel.toFixed(1)} / 999`}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-          {[1, 101, 251, 401, 601, 801].map((sampleLv) => {
-            const tierInfo = isWarrior ? getWarriorAvatarTier(sampleLv) : getScholarAvatarTier(sampleLv);
-            const currentTier = isWarrior
-              ? getWarriorAvatarTier(rpgState.activeLevel).tier
-              : getScholarAvatarTier(rpgState.activeLevel).tier;
-            const isCurrent = tierInfo.tier === currentTier;
-            const reached = rpgState.activeLevel >= tierInfo.minLv;
+        {isCultivation ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {RTOC_IMMORTAL_REALMS.map((rm) => {
+              const currentRealm = getCultivationRealm(rpgState.activeLevel);
+              const isCurrent = rm.id === currentRealm.id;
+              const reached = rpgState.activeLevel >= rm.minLv;
+              return (
+                <div
+                  key={rm.id}
+                  className={`rounded-2xl p-2.5 border text-left space-y-0.5 ${
+                    isCurrent
+                      ? 'bg-sage-soft border-sage border-b-2'
+                      : rm.isExpansion
+                        ? 'bg-subtle/75 border-dashed border-butter-border opacity-85'
+                        : reached
+                          ? 'bg-surface border-sage-border'
+                          : 'bg-subtle border-line opacity-80'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-mono">
+                    <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>
+                      #{rm.index} · Lv.{rm.minLv}–{rm.maxLv}
+                    </span>
+                    {rm.isExpansion && <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />}
+                  </div>
+                  <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                    {uiLang === 'en' ? rm.nameEn : rm.nameVi}
+                  </div>
+                  <div className="text-[10px] text-muted">
+                    {isCurrent ? `${currentRealm.subStageVi} · ` : ''}
+                    {rm.bandLabel}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            {[1, 101, 251, 401, 601, 801].map((sampleLv) => {
+              const tierInfo = isWarrior ? getWarriorAvatarTier(sampleLv) : getScholarAvatarTier(sampleLv);
+              const currentTier = isWarrior
+                ? getWarriorAvatarTier(rpgState.activeLevel).tier
+                : getScholarAvatarTier(rpgState.activeLevel).tier;
+              const isCurrent = tierInfo.tier === currentTier;
+              const reached = rpgState.activeLevel >= tierInfo.minLv;
+              return (
+                <div
+                  key={tierInfo.tier}
+                  className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-2.5 border text-left space-y-1 ${
+                    isCurrent
+                      ? 'bg-sage-soft border-sage border-b-2'
+                      : tierInfo.isExpansion
+                        ? 'bg-subtle/75 border-dashed border-butter-border opacity-85'
+                        : reached
+                          ? 'bg-surface border-sage-border'
+                          : 'bg-subtle border-line opacity-80'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-mono">
+                    <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>{tierInfo.rangeLabel}</span>
+                    {tierInfo.isExpansion && <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />}
+                  </div>
+                  <div className="text-xs font-display font-extrabold text-ink leading-tight">
+                    {uiLang === 'en' ? tierInfo.titleEn : tierInfo.titleVi}
+                  </div>
+                  <div className="text-[10px] font-medium text-muted">{tierInfo.bandLabel}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Shared 6-Companion Roster (Works across all 3 Skins & synced to Gist) */}
+      <section
+        className={`card p-5 space-y-3 border-sage-border ${
+          isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink">
+              🤝 {t('6 Đồng Minh Đồng Hành (Dùng chung 3 giao diện)', '6 Study Companions (Shared Across All 3 Skins)')}
+            </h2>
+            <p className="text-[11px] text-muted mt-0.5">
+              {t(
+                'Tự mở khóa theo thành tích học thật & đồng bộ lên GitHub Gist. Chạm vào đồng minh đã mở để xuất hiện cùng Hero Card.',
+                'Auto-unlocked by real study milestones & synced to GitHub Gist. Tap any unlocked ally to feature beside your Hero Card.'
+              )}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-sage-soft border border-sage-border text-xs font-display font-bold text-sage">
+            {unlockedAllyIds.length}/{COMPANIONS.length} {t('đã mở', 'unlocked')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {COMPANIONS.map((ally) => {
+            const prog = companionProgress.find((p) => p.id === ally.id);
+            const unlocked = Boolean(prog?.unlocked);
+            const isSelected = activeAllyId === ally.id;
+            const idSkin = ally.skins[skinMode] ?? ally.skins.botanical;
             return (
-              <div
-                key={tierInfo.tier}
-                className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-2.5 border text-left space-y-1 ${
-                  isCurrent
+              <button
+                key={ally.id}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => unlocked && setActiveAlly(ally.id)}
+                className={`${isWarrior ? 'rounded-xl' : 'rounded-2xl'} p-3 border text-left transition-colors flex items-start gap-2.5 ${
+                  isSelected
                     ? 'bg-sage-soft border-sage border-b-2'
-                    : tierInfo.isExpansion
-                      ? 'bg-subtle/75 border-dashed border-butter-border opacity-85'
-                      : reached
-                        ? 'bg-surface border-sage-border'
-                        : 'bg-subtle border-line opacity-80'
+                    : unlocked
+                      ? 'bg-surface border-line hover:border-sage-border'
+                      : 'bg-subtle/75 border-dashed border-line opacity-80 cursor-not-allowed'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className={isCurrent ? 'text-sage font-bold' : 'text-muted'}>{tierInfo.rangeLabel}</span>
-                  {tierInfo.isExpansion && <Lock className="w-3 h-3 text-butter-deep dark:text-butter" />}
+                <CompanionAvatarArt allyId={ally.id} skinMode={skinMode} locked={!unlocked} className="w-11 h-11 shrink-0" />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-display font-extrabold text-ink truncate">
+                      {uiLang === 'en' ? idSkin.nameEn : idSkin.nameVi}
+                    </span>
+                    {isSelected ? (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sage text-white shrink-0">
+                        {t('Đang chọn', 'Active')}
+                      </span>
+                    ) : !unlocked ? (
+                      <Lock className="w-3 h-3 text-muted shrink-0" />
+                    ) : null}
+                  </div>
+                  <div className="text-[11px] font-semibold text-sage truncate">
+                    {uiLang === 'en' ? idSkin.roleEn : idSkin.roleVi}
+                  </div>
+                  <div className="text-[10px] text-muted">
+                    {uiLang === 'en' ? ally.unlockConditionEn : ally.unlockConditionVi}
+                    {!unlocked && prog ? ` (${prog.current}/${prog.target})` : ''}
+                  </div>
                 </div>
-                <div className="text-xs font-display font-extrabold text-ink leading-tight">
-                  {uiLang === 'en' ? tierInfo.titleEn : tierInfo.titleVi}
-                </div>
-                <div className="text-[10px] font-medium text-muted">{tierInfo.bandLabel}</div>
-              </div>
+              </button>
             );
           })}
         </div>
       </section>
 
-      {/* Study Passport Stamps (Botanical) OR Red Square Vermilion Seals (Eastern Warrior) — 100% Shared Data */}
-      <section className={`card paper-letter-sheet p-5 space-y-4 border-blush-border ${isWarrior ? 'warrior-tactical-card' : ''}`}>
+      {/* Study Passport Stamps (Botanical) OR Red Square Seals (Warrior) OR Đạo Ấn/Phù Triện (Cultivation) */}
+      <section
+        className={`card paper-letter-sheet p-5 space-y-4 border-blush-border ${
+          isCultivation ? 'cultivation-jade-card' : isWarrior ? 'warrior-tactical-card' : ''
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-extrabold text-ink">
-              {isWarrior
-                ? t('🟥 Ấn Triện Vuông Đỏ Chu Sa (Quân Công)', '🟥 Vermilion Square Seals (Campaign Milestones)')
-                : t('📮 Hộ chiếu Con Dấu (Study Passport)', '📮 Study Passport Stamps')}
+              {isCultivation
+                ? t('☯️ Đạo Ấn / Phù Triện (Mốc Độ Kiếp & Chuỗi)', '☯️ Dao Seals & Talismans (Milestones)')
+                : isWarrior
+                  ? t('🟥 Ấn Triện Vuông Đỏ Chu Sa (Quân Công)', '🟥 Vermilion Square Seals (Campaign Milestones)')
+                  : t('📮 Hộ chiếu Con Dấu (Study Passport)', '📮 Study Passport Stamps')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {isWarrior
+              {isCultivation
                 ? t(
-                    'Đóng ấn triện đỏ chu sa khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Cổng Thành Boss hoặc khai mở chiến tuyến mới.',
-                    'Earn static vermilion square seals for 7 / 14 / 30 / 60-day streaks, Boss Gate clears, and new campaign realms.'
+                    'Khắc Đạo Ấn khi đạt chuỗi 7 / 14 / 30 / 60 ngày, vượt Lôi Kiếp Boss hoặc phi thăng cảnh giới mới.',
+                    'Earn static Dao Seals for 7 / 14 / 30 / 60-day streaks, Tribulation Boss clears, and new realms.'
                   )
-                : t(
-                    'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
-                    'Earn static vintage postal stamps for 7 / 14 / 30 / 60-day streaks, Boss clears, and Stage unlocks.'
-                  )}
+                : isWarrior
+                  ? t(
+                      'Đóng ấn triện đỏ chu sa khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Cổng Thành Boss hoặc khai mở chiến tuyến mới.',
+                      'Earn static vermilion square seals for 7 / 14 / 30 / 60-day streaks, Boss Gate clears, and new campaign realms.'
+                    )
+                  : t(
+                      'Đóng dấu bưu điện vintage khi đạt chuỗi 7 / 14 / 30 / 60 ngày, hạ Ải Boss hoặc mở khóa Stage mới.',
+                      'Earn static vintage postal stamps for 7 / 14 / 30 / 60-day streaks, Boss clears, and Stage unlocks.'
+                    )}
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-blush-soft border border-blush-border text-xs font-display font-bold text-blush">
             {passportStamps.filter((s) => s.unlocked).length} / {passportStamps.length}{' '}
-            {isWarrior ? t('ấn triện', 'seals') : t('con dấu', 'stamps')}
+            {isCultivation ? t('đạo ấn', 'seals') : isWarrior ? t('ấn triện', 'seals') : t('con dấu', 'stamps')}
           </span>
         </div>
 
@@ -1397,7 +1560,13 @@ export const ProgressPage: React.FC = () => {
                 st.unlocked ? 'bg-surface border-line' : 'bg-subtle/70 border-dashed border-line'
               }`}
             >
-              {isWarrior ? (
+              {isCultivation ? (
+                <DaoSealStampArt
+                  label={st.title}
+                  sublabel={`${st.subtitle} · ${st.dateLabel}`}
+                  earned={st.unlocked}
+                />
+              ) : isWarrior ? (
                 <SquareSealStampArt
                   label={st.title}
                   sublabel={`${st.subtitle} · ${st.dateLabel}`}
