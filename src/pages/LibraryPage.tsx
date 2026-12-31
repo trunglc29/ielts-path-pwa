@@ -881,7 +881,7 @@ export const LibraryPage: React.FC = () => {
               id="gemini-api-key-input"
               type={showGeminiKey ? 'text' : 'password'}
               className="input-field py-2.5 text-xs font-mono"
-              placeholder={t('Dán khóa AIza... từ Google AI Studio', 'Paste AIza... key from Google AI Studio')}
+              placeholder={t('Dán khóa AQ... hoặc AIza... từ Google AI Studio', 'Paste AQ... or AIza... key from Google AI Studio')}
               value={geminiKeyInput}
               onChange={(e) => setGeminiKeyInput(e.target.value)}
               autoComplete="off"
@@ -892,10 +892,10 @@ export const LibraryPage: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <label htmlFor="gemini-model-input" className="font-bold text-ink">
-                {t('Model Gemini (mặc định gemini-2.5-flash)', 'Gemini Model (default gemini-2.5-flash)')}
+                {t('Model Gemini (mặc định gemini-3.5-flash-lite)', 'Gemini Model (default gemini-3.5-flash-lite)')}
               </label>
               <div className="flex flex-wrap items-center gap-1">
-                {(['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'] as const).map((preset) => (
+                {(['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'] as const).map((preset) => (
                   <button
                     key={preset}
                     type="button"

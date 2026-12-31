@@ -1,7 +1,7 @@
 import { db } from '../db/database';
 import type { ErrorLogItem, ErrorTab, ErrorTag, StageId, TrackId } from '../types/models';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_API_KEY_URL = 'https://aistudio.google.com/apikey';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -310,7 +310,7 @@ function mapGeminiHttpError(status: number, bodyText: string): string {
     return 'API Key không có quyền gọi model này (403). Hãy tạo khóa mới tại Google AI Studio.';
   }
   if (status === 404) {
-    return 'Không tìm thấy model đã chọn (404). Hãy đổi về mặc định "gemini-2.5-flash".';
+    return 'Không tìm thấy model đã chọn (404). Hãy đổi về mặc định "gemini-3.5-flash-lite".';
   }
   if (status === 429) {
     return 'Đã chạm hạn mức miễn phí tạm thời của Gemini (429). Đợi khoảng 1 phút rồi thử lại hoặc dùng nút Copy Prompt.';
