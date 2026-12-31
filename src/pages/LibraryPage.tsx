@@ -312,13 +312,15 @@ export const LibraryPage: React.FC = () => {
   }, [settings.geminiModel]);
 
   useEffect(() => {
-    if (location.hash === '#gemini-settings') {
+    const wantsGemini =
+      location.hash === '#gemini-settings' || new URLSearchParams(location.search).get('section') === 'gemini';
+    if (wantsGemini) {
       const el = document.getElementById('gemini-settings');
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
-  }, [location.hash]);
+  }, [location.hash, location.search]);
 
   const handleSaveGeminiConfig = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -345,11 +347,12 @@ export const LibraryPage: React.FC = () => {
       setGeminiTestStatus({ ok: false, message: t('Hãy dán Gemini API Key trước khi kiểm tra.', 'Please enter a Gemini API Key first.') });
       return;
     }
+    // Persist immediately so the key is never lost even if user navigates away or test times out
+    updateSettings({ geminiApiKey: cleanKey, geminiModel: cleanModel });
     setGeminiTesting(true);
     setGeminiTestStatus(null);
     try {
       const msg = await testGeminiConnection(cleanKey, cleanModel);
-      updateSettings({ geminiApiKey: cleanKey, geminiModel: cleanModel });
       setGeminiTestStatus({ ok: true, message: msg });
       showToast(msg, 'sage');
     } catch (err) {

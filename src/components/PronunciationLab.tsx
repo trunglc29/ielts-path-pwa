@@ -13,8 +13,17 @@ import {
 } from '../services/geminiGrader';
 import { speakText } from '../utils/tts';
 
+const DRILL_EN_TITLES: Record<string, string> = {
+  'pron-finals': '1. Final Consonants /s/, /z/, /t/, /d/, /tʃ/, /dʒ/',
+  'pron-long-short-i': '2. Long vs Short Vowels /iː/ vs /ɪ/',
+  'pron-long-short-u': '3. Long vs Short Vowels /uː/ vs /ʊ/',
+  'pron-word-stress': '4. Word Stress',
+  'pron-sentence-stress': '5. Sentence Stress & Rhythm',
+  'pron-linking': '6. Connected Speech & Linking'
+};
+
 export const PronunciationLab: React.FC = () => {
-  const { settings, levelGate, t, showToast } = useApp();
+  const { settings, levelGate, uiLang, t, showToast } = useApp();
   const [selectedSound, setSelectedSound] = useState<IpaSoundItem>(IPA_44_CHART[0]);
   const [selectedDrillId, setSelectedDrillId] = useState(VIETNAMESE_PRONUNCIATION_DRILLS[0].id);
   const [recording, setRecording] = useState(false);
@@ -216,14 +225,16 @@ export const PronunciationLab: React.FC = () => {
                   : 'bg-subtle border-line text-muted hover:text-ink'
               }`}
             >
-              {d.title}
+              {uiLang === 'en' ? DRILL_EN_TITLES[d.id] || d.title : d.title}
             </button>
           ))}
         </div>
 
         <div className="rounded-2xl bg-subtle border border-line p-4 space-y-3.5">
           <div>
-            <div className="text-sm font-bold text-ink">{activeDrill.title}</div>
+            <div className="text-sm font-bold text-ink">
+              {uiLang === 'en' ? DRILL_EN_TITLES[activeDrill.id] || activeDrill.title : activeDrill.title}
+            </div>
             <p className="text-xs text-muted mt-0.5">{activeDrill.subtitleVi}</p>
             <p className="text-xs text-sage font-medium mt-1">{t('Mẹo khẩu hình:', 'Mouth guide:')} {activeDrill.tipVi}</p>
           </div>
@@ -308,7 +319,12 @@ export const PronunciationLab: React.FC = () => {
           )}
 
           {(aiError || aiNoticeOpen) && (
-            <AiStatusBanner error={aiError} noKeyOrOffline={aiNoticeOpen} isOffline={!isOnline()} />
+            <AiStatusBanner
+              error={aiError}
+              noKeyOrOffline={aiNoticeOpen}
+              isOffline={!isOnline()}
+              onKeySaved={() => setAiNoticeOpen(false)}
+            />
           )}
 
           {aiResult && (

@@ -13,6 +13,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_API_KEY_URL,
   saveAiMistakeToErrorLog,
   type AiGradeResult,
   type AiMistakeItem
@@ -234,14 +236,16 @@ export const AiGradeResultCard: React.FC<AiGradeResultCardProps> = ({
   );
 };
 
-/** Compact error or missing-key / offline notice with 1-tap link to Settings */
+/** Compact error or missing-key / offline notice with inline quick-paste key & 1-tap link to Settings */
 export const AiStatusBanner: React.FC<{
   error?: string | null;
   noKeyOrOffline?: boolean;
   isOffline?: boolean;
-}> = ({ error, noKeyOrOffline, isOffline }) => {
+  onKeySaved?: () => void;
+}> = ({ error, noKeyOrOffline, isOffline, onKeySaved }) => {
   const navigate = useNavigate();
-  const { t } = useApp();
+  const { settings, updateSettings, showToast, t } = useApp();
+  const [quickKey, setQuickKey] = useState('');
 
   if (error) {
     return (
@@ -253,23 +257,78 @@ export const AiStatusBanner: React.FC<{
   }
 
   if (noKeyOrOffline) {
+    const handleQuickSaveKey = (e: React.FormEvent) => {
+      e.preventDefault();
+      const clean = quickKey.trim();
+      if (clean.length < 10) {
+        showToast(
+          t('Khóa API quá ngắn — hãy dán trọn khóa AQ... hoặc AIza... từ Google AI Studio.', 'API key looks too short — paste the full AQ... or AIza... key from Google AI Studio.'),
+          'coral'
+        );
+        return;
+      }
+      updateSettings({
+        geminiApiKey: clean,
+        geminiModel: settings.geminiModel || DEFAULT_GEMINI_MODEL
+      });
+      setQuickKey('');
+      showToast(
+        t('Đã lưu Gemini API Key trên trình duyệt này! Bấm nút Chấm AI ngay nhé.', 'Saved Gemini API Key in this browser! Tap Grade with AI now.'),
+        'sage'
+      );
+      onKeySaved?.();
+    };
+
     return (
-      <div className="rounded-xl bg-subtle border border-line px-3.5 py-2.5 text-xs text-muted flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5">
-          {isOffline ? <WifiOff className="w-3.5 h-3.5 text-coral shrink-0" /> : <Sparkles className="w-3.5 h-3.5 text-blush shrink-0" />}
-          {isOffline
-            ? t('Đang ngoại tuyến — bạn vẫn có thể dùng "Copy Prompt" hoặc đợi có mạng để chấm AI trực tiếp.', 'Offline — use "Copy Prompt" or reconnect to grade with Gemini AI.')
-            : t('Chưa cài Gemini API Key (miễn phí). Dán khóa 1 lần để chấm bài trực tiếp trong app.', 'No Gemini API Key configured yet (free tier). Add it once in Settings for direct grading.')}
-        </span>
+      <div className="rounded-xl bg-subtle border border-line px-3.5 py-3 text-xs text-muted space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5">
+            {isOffline ? <WifiOff className="w-3.5 h-3.5 text-coral shrink-0" /> : <Sparkles className="w-3.5 h-3.5 text-blush shrink-0" />}
+            {isOffline
+              ? t('Đang ngoại tuyến — bạn vẫn có thể dùng "Copy Prompt" hoặc đợi có mạng để chấm AI trực tiếp.', 'Offline — use "Copy Prompt" or reconnect to grade with Gemini AI.')
+              : t(
+                  'Trình duyệt này chưa lưu Gemini API Key (khóa chỉ lưu cục bộ theo từng trình duyệt, không đẩy lên GitHub). Dán 1 lần ngay bên dưới để chấm luôn không mất bài:',
+                  'This browser has no Gemini API Key saved yet (keys stay local per browser for security). Paste it once below to grade immediately without losing your draft/audio:'
+                )}
+          </span>
+          {!isOffline && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={GEMINI_API_KEY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-line text-muted hover:text-ink font-display font-bold"
+              >
+                {t('Mở AI Studio ↗', 'AI Studio ↗')}
+              </a>
+              <button
+                type="button"
+                onClick={() => navigate('/library?section=gemini')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-sage-border text-sage font-display font-bold"
+              >
+                <Settings className="w-3 h-3" />
+                {t('Cài đặt AI', 'AI Settings')}
+              </button>
+            </div>
+          )}
+        </div>
+
         {!isOffline && (
-          <button
-            type="button"
-            onClick={() => navigate('/library#gemini-settings')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-sage-border text-sage font-display font-bold shrink-0"
-          >
-            <Settings className="w-3 h-3" />
-            {t('Cài Gemini Key', 'Set Gemini Key')}
-          </button>
+          <form onSubmit={handleQuickSaveKey} className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="password"
+              value={quickKey}
+              onChange={(e) => setQuickKey(e.target.value)}
+              placeholder={t('Dán nhanh khóa AQ... hoặc AIza... tại đây rồi bấm Lưu', 'Quick-paste AQ... or AIza... key here & click Save')}
+              className="input-field py-2 text-xs font-mono flex-1"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="submit" disabled={!quickKey.trim()} className="btn-primary text-xs py-2 px-3.5 shrink-0 min-h-[38px]">
+              <Check className="w-3.5 h-3.5" />
+              {t('Lưu & Dùng ngay', 'Save & Use Now')}
+            </button>
+          </form>
         )}
       </div>
     );

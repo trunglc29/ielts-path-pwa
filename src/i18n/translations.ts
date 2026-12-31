@@ -1,7 +1,7 @@
 import type { UiLang } from '../types/models';
 
 export const APP_NAME = 'FluentPath';
-export const APP_VERSION = 'v2.1.2';
+export const APP_VERSION = 'v2.1.3';
 
 /**
  * Reads the active UI language directly from localStorage for non-React services/utilities.
@@ -9,7 +9,7 @@ export const APP_VERSION = 'v2.1.2';
 export function getActiveUiLang(): UiLang {
   try {
     if (typeof localStorage === 'undefined') return 'vi';
-    const raw = localStorage.getItem('fluentpath_settings_v1');
+    const raw = localStorage.getItem('ielts_path_settings_v1');
     if (!raw) return 'vi';
     const parsed = JSON.parse(raw) as { uiLang?: UiLang };
     return parsed.uiLang === 'en' ? 'en' : 'vi';
