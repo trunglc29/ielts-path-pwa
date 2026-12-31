@@ -1,5 +1,6 @@
 import type { BackupPayload } from '../types/models';
 import { dataService, setSyncImportInProgress } from './dataService';
+import { trNow } from '../i18n/translations';
 
 export const GIST_SYNC_FILENAME = 'fluentpath-sync.json';
 const LEGACY_GIST_FILENAME = 'english-app-sync.json';
@@ -89,10 +90,10 @@ async function fetchGistById(token: string, gistId: string): Promise<GitHubGistR
   });
   if (res.status === 404) return null;
   if (res.status === 401 || res.status === 403) {
-    throw new Error('GitHub Token không hợp lệ hoặc thiếu quyền "gist".');
+    throw new Error(trNow('GitHub Token không hợp lệ hoặc thiếu quyền "gist".', 'Invalid GitHub Token or missing "gist" scope.'));
   }
   if (!res.ok) {
-    throw new Error(`Không đọc được Gist (${res.status}).`);
+    throw new Error(trNow(`Không đọc được Gist (${res.status}).`, `Could not read Gist (${res.status}).`));
   }
   return (await res.json()) as GitHubGistResponse;
 }
@@ -101,7 +102,9 @@ async function readGistFileContent(file: GitHubGistFile | undefined): Promise<st
   if (!file) return null;
   if (file.truncated && file.raw_url) {
     const rawRes = await fetch(file.raw_url, { cache: 'no-store' });
-    if (!rawRes.ok) throw new Error('Không tải được nội dung đầy đủ từ Gist raw_url.');
+    if (!rawRes.ok) {
+      throw new Error(trNow('Không tải được nội dung đầy đủ từ Gist raw_url.', 'Could not download full content from Gist raw_url.'));
+    }
     return await rawRes.text();
   }
   return file.content ?? null;
@@ -113,10 +116,10 @@ async function findExistingSyncGist(token: string): Promise<GitHubGistResponse |
     cache: 'no-store'
   });
   if (res.status === 401 || res.status === 403) {
-    throw new Error('GitHub Token không hợp lệ hoặc chưa cấp quyền "gist".');
+    throw new Error(trNow('GitHub Token không hợp lệ hoặc chưa cấp quyền "gist".', 'Invalid GitHub Token or missing "gist" permission.'));
   }
   if (!res.ok) {
-    throw new Error(`Lỗi kết nối GitHub Gist API (${res.status}).`);
+    throw new Error(trNow(`Lỗi kết nối GitHub Gist API (${res.status}).`, `GitHub Gist API error (${res.status}).`));
   }
   const list = (await res.json()) as GitHubGistResponse[];
   const found = list.find((g) => Boolean(g.files && (g.files[GIST_SYNC_FILENAME] || g.files[LEGACY_GIST_FILENAME])));
@@ -139,10 +142,15 @@ async function createPrivateSyncGist(token: string, contentJson: string): Promis
     })
   });
   if (res.status === 401 || res.status === 403) {
-    throw new Error('GitHub Token không có quyền tạo Secret Gist (cần tick quyền "gist").');
+    throw new Error(
+      trNow(
+        'GitHub Token không có quyền tạo Secret Gist (cần tick quyền "gist").',
+        'GitHub Token cannot create a Secret Gist (enable "gist" scope).'
+      )
+    );
   }
   if (!res.ok) {
-    throw new Error(`Không tạo được Private Gist mới (${res.status}).`);
+    throw new Error(trNow(`Không tạo được Private Gist mới (${res.status}).`, `Could not create new Private Gist (${res.status}).`));
   }
   return (await res.json()) as GitHubGistResponse;
 }
@@ -161,10 +169,10 @@ async function patchSyncGist(token: string, gistId: string, contentJson: string)
     })
   });
   if (res.status === 401 || res.status === 403) {
-    throw new Error('GitHub Token không có quyền cập nhật Gist.');
+    throw new Error(trNow('GitHub Token không có quyền cập nhật Gist.', 'GitHub Token lacks permission to update Gist.'));
   }
   if (!res.ok) {
-    throw new Error(`Không cập nhật được Gist (${res.status}).`);
+    throw new Error(trNow(`Không cập nhật được Gist (${res.status}).`, `Could not update Gist (${res.status}).`));
   }
 }
 
@@ -180,10 +188,15 @@ export async function syncWithPrivateGist(
 ): Promise<GistSyncResult> {
   const cleanToken = token.trim();
   if (!cleanToken) {
-    throw new Error('Chưa có GitHub Personal Access Token.');
+    throw new Error(trNow('Chưa có GitHub Personal Access Token.', 'Missing GitHub Personal Access Token.'));
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    throw new Error('Thiết bị đang ngoại tuyến (Offline). Dữ liệu vẫn được lưu an toàn trên máy.');
+    throw new Error(
+      trNow(
+        'Thiết bị đang ngoại tuyến (Offline). Dữ liệu vẫn được lưu an toàn trên máy.',
+        'Device is offline. Your data remains safely stored locally.'
+      )
+    );
   }
 
   let gist: GitHubGistResponse | null = null;

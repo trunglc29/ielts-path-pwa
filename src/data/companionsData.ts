@@ -5,6 +5,7 @@ import type {
   QuestNodeProgress,
   ReviewCycleLog,
   SkinMode,
+  UiLang,
   VocabCard
 } from '../types/models';
 
@@ -15,23 +16,23 @@ export interface CompanionSkinIdentity {
   roleEn: string;
 }
 
+export interface CompanionQuotePool {
+  k3: string;
+  recovery: string;
+  boss: string;
+  dueVocab: string;
+  done: string;
+  steady: string;
+}
+
 export interface CompanionDefinition {
   id: AllyId;
   unlockConditionVi: string;
   unlockConditionEn: string;
   targetCount: number;
   skins: Record<SkinMode, CompanionSkinIdentity>;
-  quotes: Record<
-    SkinMode,
-    {
-      k3: string;
-      recovery: string;
-      boss: string;
-      dueVocab: string;
-      done: string;
-      steady: string;
-    }
-  >;
+  quotes: Record<SkinMode, CompanionQuotePool>;
+  quotesEn: Record<SkinMode, CompanionQuotePool>;
 }
 
 export const DEFAULT_ACTIVE_ALLY: AllyId = 'ally-discipline';
@@ -91,6 +92,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         done: 'Xong hết nhiệm vụ hôm nay rồi — thưởng cho bản thân một quãng nghỉ êm ái.',
         steady: 'Chỉ cần bắt đầu chặng đầu tiên 5 phút, guồng học sẽ tự chảy thôi.'
       }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'Steady your breath tonight — a light due-card review is enough to guard your Dao Heart.',
+        recovery: 'Inner demons fade quickly — polish your foundation sentence by sentence to clear the mist.',
+        boss: 'Tribulations reward steadiness over haste. Take every step with calm precision!',
+        dueVocab: 'Due spirit cards await — clear them first to keep your cultivation streak unbroken.',
+        done: 'Today’s cultivation is complete — your Dao Heart stands one step firmer!',
+        steady: 'Advance one inch each day; a thousand-mile immortal path begins right here.'
+      },
+      warrior: {
+        k3: 'Hold night-camp discipline — clear due cards to keep your Shield intact, then rest.',
+        recovery: 'A besieged outpost only needs one sharp counter-drill to reclaim the frontline!',
+        boss: 'The Boss Gate stands open — hold formation and strike each objective cleanly.',
+        dueVocab: 'Due cards stand ready for inspection — clear the ranks before marching out.',
+        done: 'Every daily order is complete! Rest well and prepare for tomorrow’s campaign.',
+        steady: 'Discipline beats motivation — launch the first 5-minute block right now.'
+      },
+      botanical: {
+        k3: 'Take it easy on night shift K3 — a few review cards by the campfire protect your streak.',
+        recovery: 'Stop by to polish a few rusty nodes — your recovery speed is boosted 1.5x right now!',
+        boss: 'Today is great for a calm milestone check — one steady step at a time.',
+        dueVocab: 'Let’s clear due FSRS cards first before planting fresh vocabulary today!',
+        done: 'All daily tasks are wrapped up — treat yourself to a peaceful rest.',
+        steady: 'Just start the first 5-minute block and your study flow will carry you forward.'
+      }
     }
   },
   {
@@ -142,6 +169,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         dueVocab: 'Tích từng hạt nhỏ mỗi ngày, mùa gặt 6.5–7.5 sẽ tới rất nhanh.',
         done: 'Hôm nay tích góp thêm một giỏ hạt kiến thức chắc nịch rồi!',
         steady: 'Viết thêm 1 đoạn ngắn 50 chữ áp dụng cấu trúc mới sẽ nhớ rất sâu.'
+      }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'Do not overexert late at night — review one core structure and nourish your spirit.',
+        recovery: 'When your root is solid, inner demons vanish — reinforce from the core sentences.',
+        boss: 'Before facing the Tribulation, refine your tenses and articles until spotless.',
+        dueVocab: 'Every word lives inside context — remember the whole sentence for lasting mastery.',
+        done: 'Your foundation grew a full layer thicker today — well earned!',
+        steady: 'Never rush the basics: mastering one rule deeply beats skimming ten.'
+      },
+      warrior: {
+        k3: 'On night watch, just review core standing orders and keep the garrison steady.',
+        recovery: 'Patch formation gaps with a few foundational drills to restore full Armor.',
+        boss: 'Before the siege, double-check verb tenses and articles so no points slip away.',
+        dueVocab: 'Review cards inside real example sentences so you can deploy them in writing.',
+        done: 'Your grammar formation is razor-sharp today!',
+        steady: 'With rock-solid fundamentals, climbing to higher Bands becomes effortless.'
+      },
+      botanical: {
+        k3: 'Keep the notebook light tonight — skim a few due cards and get good sleep.',
+        recovery: 'Water a couple of rusty roots and fresh shoots will spring right back.',
+        boss: 'Do a quick check on a/an/the and verb tenses before the milestone test.',
+        dueVocab: 'Gather small acorns each day and your Band 6.5–7.5 harvest will arrive fast.',
+        done: 'You tucked away a hearty basket of solid knowledge today!',
+        steady: 'Write a quick 50-word paragraph using today’s structure to lock it in.'
       }
     }
   },
@@ -195,6 +248,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         done: 'Hôm nay giữ nhịp đều đặn tuyệt vời quá — ngủ một giấc thật sâu nhé!',
         steady: 'Từng ngày kiên trì nhỏ bé sẽ dệt thành khu rừng vững chãi.'
       }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'In the chill of night shift K3, I will watch the lantern with you — review only, no new load.',
+        recovery: 'Endurance is the True Dao: untangle each inner knot gently and your Dao Heart recovers.',
+        boss: 'Stay unhurried before a Gate Boss — steady breathing reveals every trap.',
+        dueVocab: 'Due FSRS cards are gathered spiritual Qi — clear them early for a calm mind.',
+        done: 'Finishing on a rotating shift proves the rarest kind of persistence!',
+        steady: 'Long journeys need no sprints — only lighting the study lamp every single day.'
+      },
+      warrior: {
+        k3: 'I hold the K3 gate beside you — clear due cards to raise the Safety Shield.',
+        recovery: 'Missing a beat is nothing; reform the line today and the front stays strong.',
+        boss: 'Keep calm endurance all the way to the final minute of the timed test!',
+        dueVocab: 'Clear due cards promptly to keep your Defense Armor above 85%.',
+        done: 'Today’s study watch is complete — save your strength for tomorrow’s shift!',
+        steady: 'Steady endurance across every work shift is your strongest weapon.'
+      },
+      botanical: {
+        k3: 'I’ll sit by the warm lamp with you on K3 — just a gentle review to keep your streak alive.',
+        recovery: 'No worries at all — a short polish session brings your level right back up.',
+        boss: 'Take a calm breath before starting the timer; steady focus carries you through.',
+        dueVocab: 'Flip through your due FSRS cards to keep memory smooth and fresh.',
+        done: 'Such a steady rhythm today — enjoy a deep, restful sleep!',
+        steady: 'Small, quiet days of consistency weave together into a thriving forest.'
+      }
     }
   },
   {
@@ -246,6 +325,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         dueVocab: 'Nghe phát âm mẫu rồi nhại lại theo nhịp sẽ giúp nhớ từ sâu hơn nhiều.',
         done: 'Đôi tai hôm nay tinh anh lắm rồi, nghỉ ngơi thôi nào!',
         steady: 'Mỗi câu chép kỹ hôm nay là một nốt nhạc giúp nghe IELTS nhẹ tênh.'
+      }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'The quiet night is ideal for relaxing your Divine Sense with 10 minutes of native audio.',
+        recovery: 'Listen closely to final /s/, /t/, /ed/ sounds to clear away auditory static.',
+        boss: 'In one-pass listening, widen your focus to catch every signpost and shift!',
+        dueVocab: 'Play audio and whisper along on every review card so ear and voice train together.',
+        done: 'Your Divine Sense grew noticeably sharper today!',
+        steady: 'Just one Strict Dictation drill a day unlocks your listening faster than you think.'
+      },
+      warrior: {
+        k3: 'Play one light podcast clip late at night to keep your ears sharp, then rest.',
+        recovery: 'Re-check linked sounds and word endings so listening traps never ambush you.',
+        boss: 'Lock in for one-pass listening — capture every signal cleanly!',
+        dueVocab: 'Speak each FSRS card aloud to sharpen pronunciation reflexes at the same time.',
+        done: 'Razor-sharp recon — outstanding listening session today!',
+        steady: 'Catching final -s/-ed sounds eliminates half of all dictation errors.'
+      },
+      botanical: {
+        k3: 'Put on a gentle slow audio clip like cozy background music before sleep.',
+        recovery: 'A few short dictation lines will tune your ears right back into rhythm.',
+        boss: 'Stay calm for main ideas and transitions — never freeze over a single unfamiliar word.',
+        dueVocab: 'Listen and shadow the rhythm to anchor each word deeply in memory.',
+        done: 'Your ears were wonderfully sharp today — time to unwind!',
+        steady: 'Every carefully transcribed sentence makes IELTS Listening feel lighter.'
       }
     }
   },
@@ -299,6 +404,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         done: 'Sổ lỗi hôm nay gọn gàng tinh tươm rồi — tuyệt lắm!',
         steady: 'Đừng sợ sai — mỗi lỗi được ghi lại đều là bậc thang lên Band mới.'
       }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'Retype 3 Error Log lines tonight to seal off recurring Inner Demons.',
+        recovery: 'Every recurring error uprooted for good tempers an unshakable Dao Heart!',
+        boss: 'Review your top 3 recurring flaws before the Boss — victory starts in preparation.',
+        dueVocab: 'Never fear Leech cards; log them into the Error Log and conquer them calmly.',
+        done: 'Old flaws cleared with zero gaps — admirable steadfastness!',
+        steady: 'Fixing one recurring mistake permanently beats rushing 20 new exercises with the same flaw.'
+      },
+      warrior: {
+        k3: 'Run a 2-minute Casualty Log check, then close camp and recharge.',
+        recovery: 'Eliminating repeat mistakes is the fastest way to repair your Defense Armor!',
+        boss: 'Knowing your weak spots before the Boss fight already wins half the battle.',
+        dueVocab: 'Flag easily confused words so you can crush them in the 2-minute Warmup.',
+        done: 'Zero open mistakes on today’s report — ready to rank up!',
+        steady: 'Log any mistake in under 10 seconds, then retype it right 3 times in a row.'
+      },
+      botanical: {
+        k3: 'Pop into the Error Log for a gentle 2-minute warmup, then get some rest.',
+        recovery: 'Trimming dry twigs in your Error Log makes your knowledge tree flourish again.',
+        boss: 'Skim your usual slip-ups for 1 minute before testing so you glide right past them.',
+        dueVocab: 'Typing a correction yourself doubles how deeply your brain remembers it.',
+        done: 'Your Error Log is neat and spotless today — wonderful job!',
+        steady: 'Never fear mistakes — every logged error is a stepping stone to your next Band.'
+      }
     }
   },
   {
@@ -350,6 +481,32 @@ export const COMPANIONS: CompanionDefinition[] = [
         dueVocab: 'Dọn gọn FSRS xong là sẵn sàng thử sức bài nâng cấp Stretch rồi!',
         done: 'Một ngày bứt phá quá ấn tượng — vươn tán cao thêm một nấc nữa!',
         steady: 'Thử viết 1 phiên bản Stretch Upgrade để vượt khỏi vùng an toàn nhé!'
+      }
+    },
+    quotesEn: {
+      cultivation: {
+        k3: 'Even a breakthrough prodigy conserves Qi on night shift — hold the Shield and rest!',
+        recovery: 'Momentum never dies! Finish this polish cycle and charge straight into the next Realm!',
+        boss: 'The Lightning Tribulation has arrived — draw your blade and break through today!',
+        dueVocab: 'Sweep every due card in one clean breath, then charge into Writing & Speaking!',
+        done: 'Unstoppable spirit! One giant stride closer to the True Immortal peak today!',
+        steady: 'Step beyond your comfort zone — upgrade 1–2 Stretch phrases in today’s draft!'
+      },
+      warrior: {
+        k3: 'Even a Grand Marshal rests on K3 watch — keep the Shield up for tomorrow’s assault!',
+        recovery: 'Counterattack now! Reclaim your outpost with 1.5x Level Recovery Boost!',
+        boss: 'The war drums are sounding — give everything to breach the Boss Gate today!',
+        dueVocab: 'Clear due cards swiftly and charge straight into core skill drills!',
+        done: 'Total victory! Today earns a bright mark in the Military Hall!',
+        steady: 'You already broke Chapter 1 — push boldly toward Band 6.5 → 7.5!'
+      },
+      botanical: {
+        k3: 'Breathe gently on K3 night shift and save energy to climb even higher tomorrow!',
+        recovery: 'Step back in with confidence — you already reached your Peak once, recovery is fast!',
+        boss: 'A brand-new milestone gate is right ahead — give it your calmest, sharpest focus!',
+        dueVocab: 'Clear your FSRS queue and you are ready to try a Stretch Upgrade!',
+        done: 'What an inspiring breakthrough day — your canopy just grew another tier!',
+        steady: 'Try crafting one Stretch Upgrade sentence today to grow past your comfort zone!'
       }
     }
   }
@@ -446,6 +603,7 @@ export function evaluateCompanionProgress(params: {
 export function getCompanionContextQuote(params: {
   allyId: AllyId;
   skinMode: SkinMode;
+  uiLang?: UiLang;
   isK3: boolean;
   needsRecovery: boolean;
   isBossOrOff: boolean;
@@ -453,7 +611,8 @@ export function getCompanionContextQuote(params: {
   isAllDone: boolean;
 }): string {
   const def = COMPANION_MAP[params.allyId] ?? COMPANIONS[0];
-  const pool = def.quotes[params.skinMode] ?? def.quotes.botanical;
+  const map = params.uiLang === 'en' ? def.quotesEn : def.quotes;
+  const pool = map[params.skinMode] ?? map.botanical;
   if (params.isAllDone) return pool.done;
   if (params.isK3) return pool.k3;
   if (params.needsRecovery) return pool.recovery;

@@ -1,3 +1,4 @@
+import { trNow } from '../i18n/translations';
 import type {
   GrammarUnit,
   LevelGateState,
@@ -82,9 +83,17 @@ export function evaluateLevelGate(params: {
   const stage2Unlocked = studyPathMet || diagnosticPathMet || stage2Override;
 
   let stage2UnlockReason: string | null = null;
-  if (stage2Override) stage2UnlockReason = 'Đã mở khóa thủ công trong Cài đặt';
-  else if (diagnosticPathMet) stage2UnlockReason = 'Đạt mốc Diagnostic Log ≥ 4.5 hoặc Study4/YouPass ≥ 50%';
-  else if (studyPathMet) stage2UnlockReason = 'Hoàn thành ≥80% Book 1 + 4 nhóm Grammar + 21 ngày duy trì';
+  if (stage2Override) stage2UnlockReason = trNow('Đã mở khóa thủ công trong Cài đặt', 'Manually unlocked in Settings');
+  else if (diagnosticPathMet)
+    stage2UnlockReason = trNow(
+      'Đạt mốc Diagnostic Log ≥ 4.5 hoặc Study4/YouPass ≥ 50%',
+      'Reached Diagnostic Log ≥ 4.5 or Study4/YouPass ≥ 50%'
+    );
+  else if (studyPathMet)
+    stage2UnlockReason = trNow(
+      'Hoàn thành ≥80% Book 1 + 4 nhóm Grammar + 21 ngày duy trì',
+      'Completed ≥80% Book 1 + 4 Grammar groups + 21 study days'
+    );
 
   // Stage 2 progress %: reflect real study progress unless user logged a diagnostic score above A2 baseline (4.0) or Study4 %
   const vocabPart = Math.min(1, vocabBook1Pct / 80);
@@ -106,8 +115,12 @@ export function evaluateLevelGate(params: {
   const stage3Unlocked = (band6Met && reviewCountMet) || stage3Override;
 
   let stage3UnlockReason: string | null = null;
-  if (stage3Override) stage3UnlockReason = 'Đã mở khóa thủ công trong Cài đặt';
-  else if (band6Met && reviewCountMet) stage3UnlockReason = 'Đạt Diagnostic ≥ 6.0 và hoàn thành ≥ 5 lượt review đề Stage 2';
+  if (stage3Override) stage3UnlockReason = trNow('Đã mở khóa thủ công trong Cài đặt', 'Manually unlocked in Settings');
+  else if (band6Met && reviewCountMet)
+    stage3UnlockReason = trNow(
+      'Đạt Diagnostic ≥ 6.0 và hoàn thành ≥ 5 lượt review đề Stage 2',
+      'Reached Diagnostic ≥ 6.0 and completed ≥ 5 Stage 2 review cycles'
+    );
 
   const stage3ProgressPct = stage3Unlocked
     ? 100

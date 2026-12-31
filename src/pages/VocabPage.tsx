@@ -322,9 +322,9 @@ export const VocabPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-1.5">
           {undoStack.length > 0 && (
-            <button type="button" onClick={handleUndo} className="btn-secondary text-xs py-2" title="Undo (Ctrl+Z)">
+            <button type="button" onClick={handleUndo} className="btn-secondary text-xs py-2" title={t('Hoàn tác (Ctrl+Z)', 'Undo (Ctrl+Z)')}>
               <Undo2 className="w-3.5 h-3.5" />
-              Undo
+              {t('Hoàn tác', 'Undo')}
             </button>
           )}
           <button

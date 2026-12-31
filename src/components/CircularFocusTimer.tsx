@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, Link2, Pause, Play, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { localizeTimerLabel } from '../i18n/translations';
 
 function formatClock(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -13,7 +14,7 @@ function formatClock(totalSeconds: number): string {
  * and cumulative study hours indicator (500–800h milestone).
  */
 export const CircularFocusTimer: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  const { timer, cumulativeHours, t, toggleTimer, resetTimer, adjustTimerMinutes, toggleAutoChain } = useApp();
+  const { timer, cumulativeHours, uiLang, t, toggleTimer, resetTimer, adjustTimerMinutes, toggleAutoChain } = useApp();
 
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
@@ -48,7 +49,7 @@ export const CircularFocusTimer: React.FC<{ compact?: boolean }> = ({ compact = 
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-block text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full bg-sage-soft text-sage">
-                Focus Timer
+                {t('Đồng hồ tập trung', 'Focus Timer')}
               </span>
               <button
                 type="button"
@@ -64,7 +65,7 @@ export const CircularFocusTimer: React.FC<{ compact?: boolean }> = ({ compact = 
                 {timer.autoChain ? t('Tự nối chặng: BẬT', 'Auto-Chain: ON') : t('Tự nối chặng: TẮT', 'Auto-Chain: OFF')}
               </button>
             </div>
-            <div className="text-sm font-bold text-ink truncate">{timer.label}</div>
+            <div className="text-sm font-bold text-ink truncate">{localizeTimerLabel(timer.label, uiLang)}</div>
             <p className="text-xs text-muted">
               {timer.running
                 ? t('Đang đếm ngược nhẹ nhàng ở nền...', 'Counting down calmly in the background...')

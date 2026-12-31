@@ -426,7 +426,7 @@ export const QuestMapPage: React.FC = () => {
                       <span className="text-[10px] font-display font-tactical-num font-extrabold leading-none mt-0.5">
                         {def.isBoss
                           ? isCultivation
-                            ? getCultivationQuestTitle(def, uiLang).badgeText || 'KIẾP'
+                            ? getCultivationQuestTitle(def, uiLang).badgeText || t('KIẾP', 'TRIAL')
                             : isWarrior
                               ? t('CỔNG', 'GATE')
                               : 'BOSS'

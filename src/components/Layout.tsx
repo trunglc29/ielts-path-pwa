@@ -20,7 +20,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { APP_NAME, APP_VERSION } from '../i18n/translations';
+import { APP_NAME, APP_VERSION, localizeTimerLabel } from '../i18n/translations';
 import { ShiftBadgeIcon } from './CozyArt';
 import { WarmupModal } from './WarmupModal';
 import { RecoveryPolishModal } from './RecoveryPolishModal';
@@ -269,7 +269,7 @@ export const Layout: React.FC = () => {
         <div className="space-y-3 pt-4 border-t border-line">
           <div className="rounded-2xl bg-subtle border border-line p-3">
             <div className="flex items-center justify-between text-xs text-muted mb-2">
-              <span className="truncate pr-2 font-medium">{timer.label}</span>
+              <span className="truncate pr-2 font-medium">{localizeTimerLabel(timer.label, uiLang)}</span>
               <span className="font-display font-extrabold text-sm text-ink">{formatClock(timer.remainingSeconds)}</span>
             </div>
             <div className="flex items-center gap-1.5">

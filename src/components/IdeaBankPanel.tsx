@@ -77,7 +77,7 @@ export const IdeaBankPanel: React.FC = () => {
     } catch (err) {
       setAiErrors((prev) => ({
         ...prev,
-        [card.id]: (err as Error).message || 'Không thể soát ý tưởng bằng Gemini AI.'
+        [card.id]: (err as Error).message || t('Không thể soát ý tưởng bằng Gemini AI.', 'Could not review idea with Gemini AI.')
       }));
     } finally {
       setReviewingId(null);
@@ -205,7 +205,7 @@ export const IdeaBankPanel: React.FC = () => {
           <input
             type="text"
             className="input-field text-xs"
-            placeholder="Collocation 1 (VD: ease traffic congestion)"
+            placeholder={t('Collocation 1 (VD: ease traffic congestion)', 'Collocation 1 (e.g. ease traffic congestion)')}
             value={col1}
             onChange={(e) => setCol1(e.target.value)}
           />

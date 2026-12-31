@@ -225,6 +225,45 @@ const SAMPLE_JSON_TEMPLATES = {
   }
 };
 
+const MATERIAL_EN_MAP: Record<string, { title: string; subtitle: string }> = {
+  'mat-4000-b1': {
+    title: '4000 Essential English Words — Book 1',
+    subtitle: 'Core A2 → B1 vocabulary pillar (built-in SRS on app)'
+  },
+  'mat-egu-core': {
+    title: 'English Grammar in Use (4 Priority Groups)',
+    subtitle: 'Core Tenses, Articles, Relative Clauses, Modals & Passive'
+  },
+  'mat-dol-dd': {
+    title: 'DOL English & DailyDictation',
+    subtitle: 'Dictation, Shadowing & short A2+ → B1 news reading'
+  },
+  'mat-error-log': {
+    title: 'Personal Active Error Log',
+    subtitle: '4-step loop: Practice → Review → Learn → 2-min Daily Recall'
+  },
+  'mat-4000-b2': {
+    title: '4000 Essential English Words — Book 2',
+    subtitle: 'Parked on Shelf — unlocks after ≥80% of Book 1'
+  },
+  'mat-cam-grammar': {
+    title: 'Cambridge Grammar for IELTS (25 Units)',
+    subtitle: 'Stage 2 Shelf — Academic grammar bridge from B1 → 6.0'
+  },
+  'mat-collocations': {
+    title: 'English Collocations in Use (Intermediate)',
+    subtitle: 'Stage 2 Shelf — Natural topic-based IELTS collocations'
+  },
+  'mat-study4': {
+    title: 'Study4 & YouTube Method Practice Sets',
+    subtitle: 'Stage 2 Shelf — Timed Listening/Reading drills by question type'
+  },
+  'mat-cam-tests': {
+    title: 'Cambridge IELTS Practice Tests (15–19+)',
+    subtitle: 'Stage 3 Shelf — Full timed tests under the 1 Test = 1 Deep Review rule'
+  }
+};
+
 export const LibraryPage: React.FC = () => {
   const {
     settings,
@@ -314,7 +353,7 @@ export const LibraryPage: React.FC = () => {
       setGeminiTestStatus({ ok: true, message: msg });
       showToast(msg, 'sage');
     } catch (err) {
-      const msg = (err as Error).message || 'Không thể kết nối tới Gemini API.';
+      const msg = (err as Error).message || t('Không thể kết nối tới Gemini API.', 'Could not connect to Gemini API.');
       setGeminiTestStatus({ ok: false, message: msg });
       showToast(msg, 'coral');
     } finally {
@@ -385,8 +424,8 @@ export const LibraryPage: React.FC = () => {
     updateSettings({ supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() });
     showToast(
       sbUrl.trim() && sbKey.trim()
-        ? 'Đã lưu cấu hình Supabase Cloud Sync!'
-        : 'Đã tắt cấu hình Supabase (app chạy 100% cục bộ).',
+        ? t('Đã lưu cấu hình Supabase Cloud Sync!', 'Saved Supabase Cloud Sync config!')
+        : t('Đã tắt cấu hình Supabase (app chạy 100% cục bộ).', 'Cleared Supabase config (100% local mode).'),
       'sage'
     );
   };
@@ -399,9 +438,15 @@ export const LibraryPage: React.FC = () => {
       const merged = { ...settings, supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() };
       updateSettings({ supabaseUrl: sbUrl.trim(), supabaseAnonKey: sbKey.trim() });
       await sendSupabaseMagicLink(merged, sbEmail.trim());
-      showToast('Đã gửi Email Magic Link! Mở hộp thư và bấm vào link trên máy này để đăng nhập.', 'sage');
+      showToast(
+        t(
+          'Đã gửi Email Magic Link! Mở hộp thư và bấm vào link trên máy này để đăng nhập.',
+          'Magic Link sent! Open your inbox and tap the link on this device to sign in.'
+        ),
+        'sage'
+      );
     } catch (err) {
-      showToast(`Lỗi gửi Magic Link: ${(err as Error).message}`, 'coral');
+      showToast(t(`Lỗi gửi Magic Link: ${(err as Error).message}`, `Magic Link error: ${(err as Error).message}`), 'coral');
     } finally {
       setSbBusy(false);
     }
@@ -413,9 +458,9 @@ export const LibraryPage: React.FC = () => {
       const payload = await dataService.exportBackup();
       const updatedAt = await pushBackupToSupabase(settings, payload);
       updateSettings({ lastCloudSyncAt: updatedAt, lastBackupAt: updatedAt });
-      showToast('Đã đẩy toàn bộ tiến độ lên Supabase Cloud thành công!', 'sage');
+      showToast(t('Đã đẩy toàn bộ tiến độ lên Supabase Cloud thành công!', 'Pushed full progress to Supabase Cloud!'), 'sage');
     } catch (err) {
-      showToast(`Lỗi Push Cloud: ${(err as Error).message}`, 'coral');
+      showToast(t(`Lỗi Push Cloud: ${(err as Error).message}`, `Cloud Push error: ${(err as Error).message}`), 'coral');
     } finally {
       setSbBusy(false);
     }
@@ -426,15 +471,24 @@ export const LibraryPage: React.FC = () => {
     try {
       const remote = await pullBackupFromSupabase(settings);
       if (!remote) {
-        showToast('Chưa có bản sao lưu nào trên Cloud cho tài khoản này.', 'blush');
+        showToast(
+          t('Chưa có bản sao lưu nào trên Cloud cho tài khoản này.', 'No cloud backup found for this account yet.'),
+          'blush'
+        );
         return;
       }
       const res = await dataService.importBackup(remote.payload, 'merge');
       const reloaded = dataService.loadSettings();
       updateSettings({ ...reloaded, lastCloudSyncAt: remote.updatedAt });
-      showToast(`Đã kéo & gộp thông minh ${res.importedCount} bản ghi từ Supabase Cloud!`, 'sage');
+      showToast(
+        t(
+          `Đã kéo & gộp thông minh ${res.importedCount} bản ghi từ Supabase Cloud!`,
+          `Pulled & smart-merged ${res.importedCount} records from Supabase Cloud!`
+        ),
+        'sage'
+      );
     } catch (err) {
-      showToast(`Lỗi Pull Cloud: ${(err as Error).message}`, 'coral');
+      showToast(t(`Lỗi Pull Cloud: ${(err as Error).message}`, `Cloud Pull error: ${(err as Error).message}`), 'coral');
     } finally {
       setSbBusy(false);
     }
@@ -443,31 +497,45 @@ export const LibraryPage: React.FC = () => {
   const activeMaterials = useMemo(() => materials.filter((m) => m.status === 'active'), [materials]);
   const shelfMaterials = useMemo(() => materials.filter((m) => m.status === 'shelf'), [materials]);
 
+  const getMaterialLabel = (item: MaterialSource) => {
+    if (uiLang === 'en' && MATERIAL_EN_MAP[item.id]) {
+      return MATERIAL_EN_MAP[item.id];
+    }
+    return { title: item.title, subtitle: item.subtitle };
+  };
+
   const handleToggleMaterial = async (item: MaterialSource) => {
     setGuardrailWarn(null);
+    const label = getMaterialLabel(item);
     if (item.status === 'active') {
       await db.materialSources.update(item.id, { status: 'shelf' });
-      showToast(`Đã đưa "${item.title}" về kệ chờ (Shelf)`, 'sage');
+      showToast(t(`Đã đưa "${label.title}" về kệ chờ (Shelf)`, `Moved "${label.title}" to Shelf`), 'sage');
       return;
     }
 
     // 80/20 Guardrail: Stage 1 max 4 active materials at once
     if (levelGate.highestUnlockedStage === 1 && activeMaterials.length >= 4) {
       setGuardrailWarn(
-        `Lan can 80/20 (Stage 1): Bạn đang có đủ 4/4 nguồn chính hoạt động. Mở quá nhiều sách song song dễ gây phân tâm và quá tải. Hãy cất 1 nguồn về Kệ chờ trước khi mở "${item.title}".`
+        t(
+          `Lan can 80/20 (Stage 1): Bạn đang có đủ 4/4 nguồn chính hoạt động. Mở quá nhiều sách song song dễ gây phân tâm và quá tải. Hãy cất 1 nguồn về Kệ chờ trước khi mở "${label.title}".`,
+          `80/20 Guardrail (Stage 1): You already have 4/4 active core sources. Shelve one source before activating "${label.title}" to stay focused.`
+        )
       );
       return;
     }
 
     if (item.requiredStage > levelGate.highestUnlockedStage) {
       setGuardrailWarn(
-        `"${item.title}" thuộc Stage ${item.requiredStage} (đang khóa bảo vệ). Hoàn thành mốc trình độ hiện tại hoặc dùng mục Override thủ công bên dưới nếu bạn đã tự lên trình.`
+        t(
+          `"${label.title}" thuộc Stage ${item.requiredStage} (đang khóa bảo vệ). Hoàn thành mốc trình độ hiện tại hoặc dùng mục Override thủ công bên dưới nếu bạn đã tự lên trình.`,
+          `"${label.title}" belongs to Stage ${item.requiredStage} (stage-locked). Complete your current milestone or use Manual Override below.`
+        )
       );
       return;
     }
 
     await db.materialSources.update(item.id, { status: 'active' });
-    showToast(`Đã kích hoạt nguồn "${item.title}"`, 'sage');
+    showToast(t(`Đã kích hoạt nguồn "${label.title}"`, `Activated "${label.title}"`), 'sage');
   };
 
   const parsedCsv = useMemo(() => parseDelimitedText(rawDelimited), [rawDelimited]);
@@ -484,7 +552,7 @@ export const LibraryPage: React.FC = () => {
     if (!file) return;
     const text = await file.text();
     setRawDelimited(text);
-    showToast(`Đã đọc file "${file.name}"`, 'sage');
+    showToast(t(`Đã đọc file "${file.name}"`, `Loaded "${file.name}"`), 'sage');
   };
 
   const handleImportVocab = async () => {
@@ -539,13 +607,25 @@ export const LibraryPage: React.FC = () => {
     }
 
     if (cards.length === 0) {
-      showToast('Không tìm thấy dòng hợp lệ. Kiểm tra lại thứ tự cột Mặt trước / Mặt sau.', 'coral');
+      showToast(
+        t(
+          'Không tìm thấy dòng hợp lệ. Kiểm tra lại thứ tự cột Mặt trước / Mặt sau.',
+          'No valid rows found. Check your Front / Back column mapping.'
+        ),
+        'coral'
+      );
       return;
     }
 
     await db.vocabCards.bulkPut(cards);
     setRawDelimited('');
-    showToast(`Đã nạp thành công ${cards.length} thẻ từ vựng vào Book ${targetBook}!`, 'sage');
+    showToast(
+      t(
+        `Đã nạp thành công ${cards.length} thẻ từ vựng vào Book ${targetBook}!`,
+        `Imported ${cards.length} vocabulary cards into Book ${targetBook}!`
+      ),
+      'sage'
+    );
   };
 
   const downloadSampleJson = () => {
@@ -565,20 +645,35 @@ export const LibraryPage: React.FC = () => {
       if (!obj || !Array.isArray(obj.items) || obj.items.length === 0) {
         return {
           ok: false,
-          message: 'JSON phải có dạng { "type": "grammar|dictation|reading|vocab|academic", "items": [...] } và không rỗng.'
+          message: t(
+            'JSON phải có dạng { "type": "grammar|dictation|reading|vocab|academic", "items": [...] } và không rỗng.',
+            'JSON must have the shape { "type": "grammar|dictation|reading|vocab|academic", "items": [...] } and be non-empty.'
+          )
         };
       }
       const targetType = obj.type || jsonType;
       if (!['grammar', 'dictation', 'reading', 'vocab', 'academic'].includes(targetType)) {
-        return { ok: false, message: 'Trường "type" phải là grammar, dictation, reading, vocab hoặc academic.' };
+        return {
+          ok: false,
+          message: t(
+            'Trường "type" phải là grammar, dictation, reading, vocab hoặc academic.',
+            'Field "type" must be grammar, dictation, reading, vocab, or academic.'
+          )
+        };
       }
       return {
         ok: true,
         parsed: { type: targetType, items: obj.items },
-        message: `Hợp lệ! Sẵn sàng nạp ${obj.items.length} mục (${targetType}, hỗ trợ requiredStage & contextSentence).`
+        message: t(
+          `Hợp lệ! Sẵn sàng nạp ${obj.items.length} mục (${targetType}, hỗ trợ requiredStage & contextSentence).`,
+          `Valid! Ready to import ${obj.items.length} items (${targetType}, supports requiredStage & contextSentence).`
+        )
       };
     } catch (err) {
-      return { ok: false, message: `Lỗi cú pháp JSON: ${(err as Error).message}` };
+      return {
+        ok: false,
+        message: t(`Lỗi cú pháp JSON: ${(err as Error).message}`, `JSON syntax error: ${(err as Error).message}`)
+      };
     }
   };
 
@@ -685,7 +780,10 @@ export const LibraryPage: React.FC = () => {
     }
 
     setJsonText('');
-    showToast(`Đã nạp ${check.parsed.items.length} mục nội dung mới!`, 'sage');
+    showToast(
+      t(`Đã nạp ${check.parsed.items.length} mục nội dung mới!`, `Imported ${check.parsed.items.length} new content items!`),
+      'sage'
+    );
   };
 
   const handleExportBackup = async () => {
@@ -698,7 +796,13 @@ export const LibraryPage: React.FC = () => {
     a.click();
     URL.revokeObjectURL(url);
     updateSettings({ lastBackupAt: payload.exportedAt });
-    showToast('Đã xuất tệp sao lưu .json v2 (bao gồm trạng thái LevelGate & ReviewCycleLogs)', 'sage');
+    showToast(
+      t(
+        'Đã xuất tệp sao lưu .json v2 (bao gồm trạng thái LevelGate & ReviewCycleLogs)',
+        'Exported .json v2 backup (includes LevelGate & ReviewCycleLogs)'
+      ),
+      'sage'
+    );
   };
 
   const handleImportBackup = async (file: File | undefined) => {
@@ -710,11 +814,14 @@ export const LibraryPage: React.FC = () => {
       const reloaded = dataService.loadSettings();
       updateSettings(reloaded);
       showToast(
-        `Đã ${backupMode === 'merge' ? 'gộp thông minh' : 'khôi phục'} ${res.importedCount} bản ghi dữ liệu!`,
+        t(
+          `Đã ${backupMode === 'merge' ? 'gộp thông minh' : 'khôi phục'} ${res.importedCount} bản ghi dữ liệu!`,
+          `${backupMode === 'merge' ? 'Smart-merged' : 'Restored'} ${res.importedCount} records!`
+        ),
         'sage'
       );
     } catch (err) {
-      showToast(`Không nhập được bản sao lưu: ${(err as Error).message}`, 'coral');
+      showToast(t(`Không nhập được bản sao lưu: ${(err as Error).message}`, `Backup import failed: ${(err as Error).message}`), 'coral');
     }
   };
 
@@ -754,7 +861,7 @@ export const LibraryPage: React.FC = () => {
                 : 'bg-coral-soft border-coral-border text-coral'
             }`}
           >
-            Active: {activeMaterials.length}/4
+            {t('Đang mở', 'Active')}: {activeMaterials.length}/4
           </span>
         </div>
 
@@ -768,21 +875,24 @@ export const LibraryPage: React.FC = () => {
         <div className="space-y-2">
           <div className="text-xs font-semibold text-sage">{t('Đang học chính (Active)', 'Active Sources')}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {activeMaterials.map((m) => (
-              <div key={m.id} className="rounded-xl bg-sage-soft/45 border border-sage-border p-3 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-ink truncate">{m.title}</div>
-                  <p className="text-[11px] text-muted mt-0.5">{m.subtitle}</p>
+            {activeMaterials.map((m) => {
+              const label = getMaterialLabel(m);
+              return (
+                <div key={m.id} className="rounded-xl bg-sage-soft/45 border border-sage-border p-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-ink truncate">{label.title}</div>
+                    <p className="text-[11px] text-muted mt-0.5">{label.subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleMaterial(m)}
+                    className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-coral"
+                  >
+                    {t('Cất kệ', 'Shelve')}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleToggleMaterial(m)}
-                  className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-coral"
-                >
-                  {t('Cất kệ', 'Shelve')}
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -791,21 +901,22 @@ export const LibraryPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {shelfMaterials.map((m) => {
               const stageLocked = m.requiredStage > levelGate.highestUnlockedStage;
+              const label = getMaterialLabel(m);
               return (
                 <div key={m.id} className="rounded-xl bg-subtle/75 border border-line p-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       {stageLocked && <Lock className="w-3 h-3 text-coral shrink-0" />}
-                      <span className="text-xs font-semibold text-ink truncate">{m.title}</span>
+                      <span className="text-xs font-semibold text-ink truncate">{label.title}</span>
                     </div>
-                    <p className="text-[11px] text-muted mt-0.5">{m.subtitle}</p>
+                    <p className="text-[11px] text-muted mt-0.5">{label.subtitle}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleMaterial(m)}
                     className="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-surface border border-line text-muted hover:text-sage"
                   >
-                    {stageLocked ? `Stage ${m.requiredStage}` : t('Kích hoạt', 'Activate')}
+                    {stageLocked ? `${t('Chặng', 'Stage')} ${m.requiredStage}` : t('Kích hoạt', 'Activate')}
                   </button>
                 </div>
               );
@@ -1223,15 +1334,15 @@ create policy "owner_rw" on public.fluentpath_backups
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-muted">Required Stage</span>
+                <span className="text-muted">{t('Cấp độ yêu cầu', 'Required Stage')}</span>
                 <select
                   className="input-field py-1.5 text-xs"
                   value={targetStage}
                   onChange={(e) => setTargetStage(Number(e.target.value) as StageId)}
                 >
-                  <option value={1}>Stage 1 (A2 → B1)</option>
-                  <option value={2}>Stage 2 (B1 → 6.0)</option>
-                  <option value={3}>Stage 3 (6.0 → 7.5+)</option>
+                  <option value={1}>{t('Chặng 1 (A2 → B1)', 'Stage 1 (A2 → B1)')}</option>
+                  <option value={2}>{t('Chặng 2 (B1 → 6.0)', 'Stage 2 (B1 → 6.0)')}</option>
+                  <option value={3}>{t('Chặng 3 (6.0 → 7.5+)', 'Stage 3 (6.0 → 7.5+)')}</option>
                 </select>
               </label>
               <label className="space-y-1">
@@ -1449,8 +1560,8 @@ create policy "owner_rw" on public.fluentpath_backups
                   icon: '🌿',
                   nameVi: 'Thiên nhiên',
                   nameEn: 'Nature',
-                  lightName: 'Khu Vườn Ban Mai',
-                  darkName: 'Rừng Rêu Đêm',
+                  lightName: t('Khu Vườn Ban Mai', 'Morning Garden'),
+                  darkName: t('Rừng Rêu Đêm', 'Mossy Night Forest'),
                   swatches: ['#F4F7F0', '#2E7D52', '#E27D98', '#182920'],
                   mode:
                     botanicalTheme === 'auto'
@@ -1476,8 +1587,8 @@ create policy "owner_rw" on public.fluentpath_backups
                   icon: '⚔️',
                   nameVi: 'Chiến binh',
                   nameEn: 'Eastern Warrior',
-                  lightName: 'Sa Trường Bình Minh',
-                  darkName: 'Đêm Huyết Chiến',
+                  lightName: t('Sa Trường Bình Minh', 'Crimson Dawn'),
+                  darkName: t('Đêm Huyết Chiến', 'Bloodlit Night'),
                   swatches: ['#FAF3EF', '#B71C1C', '#A86F24', '#241416'],
                   mode:
                     warriorTheme === 'auto'
@@ -1503,8 +1614,8 @@ create policy "owner_rw" on public.fluentpath_backups
                   icon: '☯️',
                   nameVi: 'Tu tiên RTOC',
                   nameEn: 'Cultivation RTOC',
-                  lightName: 'Thanh Vân Ngọc Giản',
-                  darkName: 'Tử Khí Tu Di',
+                  lightName: t('Thanh Vân Ngọc Giản', 'Azure Jade Scroll'),
+                  darkName: t('Tử Khí Tu Di', 'Violet Sumeru Night'),
                   swatches: ['#F5F2E9', '#2C7A5B', '#D6A85C', '#231A29'],
                   mode:
                     cultivationTheme === 'auto'

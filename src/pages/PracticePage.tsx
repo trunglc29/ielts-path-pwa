@@ -316,7 +316,7 @@ const AiPromptActionBar: React.FC<{
             });
       setAiResult(res);
     } catch (err) {
-      setAiError((err as Error).message || 'Không thể chấm bài bằng Gemini AI.');
+      setAiError((err as Error).message || t('Không thể chấm bài bằng Gemini AI.', 'Could not grade with Gemini AI.'));
     } finally {
       setAiLoading(false);
     }
@@ -659,7 +659,13 @@ const DictationStudio: React.FC = () => {
       });
     }
     await finalizeDictationCycle(false);
-    showToast(`Đã đẩy ${diffResult.missedWords.length} lỗi sang Sổ lỗi sai & chốt hoàn thành bài!`, 'coral');
+    showToast(
+      t(
+        `Đã đẩy ${diffResult.missedWords.length} lỗi sang Sổ lỗi sai & chốt hoàn thành bài!`,
+        `Pushed ${diffResult.missedWords.length} misses to Error Log & completed lesson!`
+      ),
+      'coral'
+    );
   };
 
   const handleSaveDictationWordToSrs = async (e: React.FormEvent) => {
@@ -695,7 +701,10 @@ const DictationStudio: React.FC = () => {
     await finalizeDictationCycle(false);
     setPickedWord(null);
     setPickedMeaning('');
-    showToast(`Đã lưu "${clean}" kèm câu ngữ cảnh gốc vào SRS!`, 'sage');
+    showToast(
+      t(`Đã lưu "${clean}" kèm câu ngữ cảnh gốc vào SRS!`, `Saved "${clean}" with original context to SRS!`),
+      'sage'
+    );
   };
 
   const handleSaveCustomAudioLesson = async (e: React.FormEvent) => {
@@ -741,7 +750,7 @@ const DictationStudio: React.FC = () => {
     setCustomTranscript('');
     setCustomFile(null);
     setUploadOpen(false);
-    showToast('Đã lưu bài Dictation cá nhân vào IndexedDB', 'sage');
+    showToast(t('Đã lưu bài Dictation cá nhân vào IndexedDB', 'Saved custom Dictation lesson offline'), 'sage');
   };
 
   return (
@@ -828,7 +837,10 @@ const DictationStudio: React.FC = () => {
             stepRepeat={learnedLesson}
             onConfirmNoNewErrors={() => {
               finalizeDictationCycle(true);
-              showToast('Đã xác nhận không có lỗi mới & chốt hoàn thành bài Dictation!', 'sage');
+              showToast(
+                t('Đã xác nhận không có lỗi mới & chốt hoàn thành bài Dictation!', 'Confirmed no new errors & completed Dictation lesson!'),
+                'sage'
+              );
             }}
             onOpenWarmup={() => setWarmupOpen(true)}
             learnHint={t(
@@ -852,10 +864,13 @@ const DictationStudio: React.FC = () => {
                     ? 'bg-coral-soft border-coral-border text-coral'
                     : 'bg-subtle border-line text-muted'
                 }`}
-                title="Chấm chặt -s/-es, -ed, a/an/the và dấu câu; ẩn gợi ý độ dài từ"
+                title={t(
+                  'Chấm chặt -s/-es, -ed, a/an/the và dấu câu; ẩn gợi ý độ dài từ',
+                  'Strictly check -s/-es, -ed, a/an/the & punctuation; hide word-length hints'
+                )}
               >
                 <ShieldAlert className="w-3 h-3" />
-                {strictMode ? 'Strict Check: ON' : 'Strict Check: OFF'}
+                {strictMode ? t('Chấm chặt: BẬT', 'Strict Check: ON') : t('Chấm chặt: TẮT', 'Strict Check: OFF')}
               </button>
 
               {/* Stage 2-3 Exam Mode (1-play lock, no rewind) */}
@@ -976,7 +991,7 @@ const DictationStudio: React.FC = () => {
             <div className="rounded-2xl bg-coral-soft/50 border border-coral-border px-3.5 py-2 text-[11px] text-coral flex items-center gap-2">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
               <span>
-                <strong>Strict Dictation:</strong>{' '}
+                <strong>{t('Chép chặt (Strict Dictation):', 'Strict Dictation:')}</strong>{' '}
                 {t(
                   'Ẩn gợi ý độ dài từ · Chấm gắt -s/-es, -ed, a/an/the & dấu câu · Khóa đáp án đến khi bạn gõ thử ít nhất 1 lần.',
                   'Word-count hints hidden · Strictly checks -s/-es, -ed, a/an/the & punctuation · Answer locked until you attempt typing.'
@@ -989,7 +1004,7 @@ const DictationStudio: React.FC = () => {
             <div className="paper-cassette rounded-2xl p-3.5 space-y-2">
               <div className="flex items-center justify-between text-xs font-display font-bold text-ink">
                 <span>{t('Băng Cassette · Audio người thật', 'Cassette Deck · Uploaded Native Audio')}</span>
-                <span className="font-mono text-[10px] text-muted">HI-FI · STATIC</span>
+                <span className="font-mono text-[10px] text-muted">{t('ÂM THANH RÕ · TĨNH', 'HI-FI · STATIC')}</span>
               </div>
               {!zenMode && <CassetteWaveformArt className="w-full h-6 opacity-85" />}
               <audio controls src={customAudioUrl} className="w-full h-9" />
@@ -1139,7 +1154,7 @@ const DictationStudio: React.FC = () => {
                           });
                           setDictAiResult(res);
                         } catch (err) {
-                          setDictAiError((err as Error).message || 'Không thể giải thích lỗi nghe bằng Gemini AI.');
+                          setDictAiError((err as Error).message || t('Không thể giải thích lỗi nghe bằng Gemini AI.', 'Could not explain listening errors with Gemini AI.'));
                         } finally {
                           setDictAiLoading(false);
                         }
@@ -1320,7 +1335,12 @@ const SpeakingStudio: React.FC = () => {
   const startRecording = async () => {
     setRecError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setRecError('Trình duyệt không hỗ trợ ghi âm (MediaRecorder API) hoặc chưa cấp quyền micro.');
+      setRecError(
+        t(
+          'Trình duyệt không hỗ trợ ghi âm (MediaRecorder API) hoặc chưa cấp quyền micro.',
+          'Your browser does not support audio recording (MediaRecorder API) or microphone permission was denied.'
+        )
+      );
       return;
     }
 
@@ -1372,7 +1392,12 @@ const SpeakingStudio: React.FC = () => {
         speechRecRef.current = sr;
       }
     } catch {
-      setRecError('Không truy cập được micro. Hãy cấp quyền Micro cho trình duyệt rồi thử lại.');
+      setRecError(
+        t(
+          'Không truy cập được micro. Hãy cấp quyền Micro cho trình duyệt rồi thử lại.',
+          'Could not access microphone. Please grant mic permission and try again.'
+        )
+      );
     }
   };
 
@@ -1381,7 +1406,13 @@ const SpeakingStudio: React.FC = () => {
     speechRecRef.current?.stop();
     setRecording(false);
     setPhase('done');
-    showToast('Đã lưu bản ghi âm & tính WPM — tự nghe lại hoặc copy Strict Prompt gửi AI!', 'blush');
+    showToast(
+      t(
+        'Đã lưu bản ghi âm & tính WPM — tự nghe lại hoặc bấm chấm bằng AI!',
+        'Saved recording & calculated WPM — play back or grade with AI!'
+      ),
+      'blush'
+    );
   };
 
   // Pressure Timer effect (Part 2: 60s Prep -> Auto-blur & 120s Speak | Stage 1: 30s/45s No-Script Speak)
@@ -1393,7 +1424,13 @@ const SpeakingStudio: React.FC = () => {
           if (phase === 'prep') {
             setPhase('speaking');
             startRecording();
-            showToast('Hết 1 phút chuẩn bị! Ghi chú đã làm mờ — bắt đầu nói liên tục 2 phút!', 'coral');
+            showToast(
+              t(
+                'Hết 1 phút chuẩn bị! Ghi chú đã làm mờ — bắt đầu nói liên tục 2 phút!',
+                '1-minute prep ended! Notes hidden — begin speaking for 2 minutes!'
+              ),
+              'coral'
+            );
             return 120;
           }
           if (recording) {
@@ -1402,7 +1439,10 @@ const SpeakingStudio: React.FC = () => {
             setRecording(false);
           }
           setPhase('done');
-          showToast('Hết giờ nói! Kiểm tra WPM & nghe lại bản ghi âm nhé.', 'sage');
+          showToast(
+            t('Hết giờ nói! Kiểm tra WPM & nghe lại bản ghi âm nhé.', 'Speaking time up! Check your WPM and play back your audio.'),
+            'sage'
+          );
           return 0;
         }
         return prev - 1;
@@ -1419,7 +1459,10 @@ const SpeakingStudio: React.FC = () => {
       setCueNotes('');
       setPhase('prep');
       setPhaseRemaining(60);
-      showToast('Bắt đầu 1 phút chuẩn bị Part 2 (tối đa 15 từ khóa)!', 'blush');
+      showToast(
+        t('Bắt đầu 1 phút chuẩn bị Part 2 (tối đa 15 từ khóa)!', 'Started 1-minute Part 2 prep (max 15 keywords)!'),
+        'blush'
+      );
     } else {
       setPhase('speaking');
       setPhaseRemaining(stage1Duration);
@@ -1433,7 +1476,10 @@ const SpeakingStudio: React.FC = () => {
       setCueNotes(val);
     } else {
       setCueNotes(words.slice(0, 15).join(' '));
-      showToast('Part 2 Prep chỉ cho phép tối đa 15 từ khóa (không viết cả câu)!', 'coral');
+      showToast(
+        t('Part 2 Prep chỉ cho phép tối đa 15 từ khóa (không viết cả câu)!', 'Part 2 prep allows up to 15 keywords only (no full sentences)!'),
+        'coral'
+      );
     }
   };
 
@@ -1946,7 +1992,10 @@ const ReadingStudio: React.FC = () => {
     if (checked) {
       await finalizeReadingCycle(false);
     }
-    showToast(`Đã lưu "${card.word}" kèm câu ngữ cảnh gốc vào Từ vựng SRS!`, 'sage');
+    showToast(
+      t(`Đã lưu "${card.word}" kèm câu ngữ cảnh gốc vào Từ vựng SRS!`, `Saved "${card.word}" with full context to SRS Vocabulary!`),
+      'sage'
+    );
     setPickedWord(null);
     setPickedContext('');
     setPickedIpa('');
@@ -1959,7 +2008,10 @@ const ReadingStudio: React.FC = () => {
     setChecked(true);
     const correct = activePassage.questions.filter((q) => answers[q.id] === q.answer).length;
     showToast(
-      `Đọc hiểu: ${correct}/${activePassage.questions.length} đúng${readingWpm > 0 ? ` · Tốc độ ${readingWpm} WPM` : ''}. Hãy lưu 1 từ ngữ cảnh hoặc xác nhận bước 3!`,
+      t(
+        `Đọc hiểu: ${correct}/${activePassage.questions.length} đúng${readingWpm > 0 ? ` · Tốc độ ${readingWpm} WPM` : ''}. Hãy lưu 1 từ ngữ cảnh hoặc xác nhận bước 3!`,
+        `Reading: ${correct}/${activePassage.questions.length} correct${readingWpm > 0 ? ` · Speed ${readingWpm} WPM` : ''}. Save 1 context word or confirm Step 3!`
+      ),
       'sage'
     );
   };
@@ -2002,7 +2054,7 @@ const ReadingStudio: React.FC = () => {
             stepRepeat={learnedPassage}
             onConfirmNoNewErrors={() => {
               finalizeReadingCycle(true);
-              showToast('Đã xác nhận hoàn thành bài Đọc hiểu!', 'sage');
+              showToast(t('Đã xác nhận hoàn thành bài Đọc hiểu!', 'Confirmed Reading passage complete!'), 'sage');
             }}
             onOpenWarmup={() => setWarmupOpen(true)}
             learnHint={t(
@@ -2381,7 +2433,13 @@ const WritingStudio: React.FC = () => {
       setExamRemaining((prev) => {
         if (prev <= 1) {
           setExamRunning(false);
-          showToast('Hết giờ làm bài thi Writing! Hãy dừng bút và copy Strict Examiner Prompt để chấm.', 'coral');
+          showToast(
+            t(
+              'Hết giờ làm bài thi Writing! Hãy dừng bút và bấm chấm AI hoặc copy Prompt để chữa.',
+              'Writing exam time is up! Stop writing and grade with AI or copy the Examiner Prompt.'
+            ),
+            'coral'
+          );
           return 0;
         }
         return prev - 1;
@@ -2406,7 +2464,13 @@ const WritingStudio: React.FC = () => {
 
   const switchTaskMode = (mode: 'stage1' | 'task1' | 'task2') => {
     if (mode !== 'stage1' && !levelGate.stage2Unlocked) {
-      showToast('Writing Task 1 Visual Lab & Task 2 Exam Timer mở khóa từ Stage 2 (B1 → 6.0).', 'coral');
+      showToast(
+        t(
+          'Writing Task 1 Visual Lab & Task 2 Exam Timer mở khóa từ Stage 2 (B1 → 6.0).',
+          'Writing Task 1 Visual Lab & Task 2 Exam Timer unlock at Stage 2 (B1 → 6.0).'
+        ),
+        'coral'
+      );
       return;
     }
     setTaskMode(mode);
@@ -2426,7 +2490,10 @@ const WritingStudio: React.FC = () => {
     });
     setActiveVisualId(id);
     setMobileVisualExpanded(true);
-    showToast(`Đã lưu hình biểu đồ "${title}" vào IndexedDB offline!`, 'sage');
+    showToast(
+      t(`Đã lưu hình biểu đồ "${title}" vào IndexedDB offline!`, `Saved chart image "${title}" offline!`),
+      'sage'
+    );
   };
 
   const handlePasteVisual = async (e: React.ClipboardEvent) => {
@@ -2466,7 +2533,7 @@ const WritingStudio: React.FC = () => {
     setStretchContent('');
     setExamRunning(false);
     setChecklist({ articles: false, verbTense: false, capitalI: false, punctuation: false });
-    showToast('Đã lưu bài viết vào lịch sử', 'sage');
+    showToast(t('Đã lưu bài viết vào lịch sử', 'Saved writing entry to history'), 'sage');
   };
 
   return (
@@ -2544,7 +2611,7 @@ const WritingStudio: React.FC = () => {
               }`}
             >
               {examMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              {examMode ? 'Exam Mode: Ẩn bảng tra từ' : 'Exam Mode: Tắt'}
+              {examMode ? t('Chế độ thi: Ẩn bảng tra từ', 'Exam Mode: Reference Hidden') : t('Chế độ thi: Tắt', 'Exam Mode: Off')}
             </button>
           )}
         </div>
@@ -2585,7 +2652,7 @@ const WritingStudio: React.FC = () => {
                     : 'bg-coral-soft text-coral'
                 }`}
               >
-                {wordCount} / ≥{minWordsTarget} từ
+                {wordCount} / ≥{minWordsTarget} {t('từ', 'words')}
               </span>
             </div>
 
@@ -2596,7 +2663,7 @@ const WritingStudio: React.FC = () => {
                 className="btn-primary text-xs py-1.5 px-3"
               >
                 {examRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                {examRunning ? 'Tạm dừng' : 'Bấm giờ thi'}
+                {examRunning ? t('Tạm dừng', 'Pause') : t('Bấm giờ thi', 'Start Timer')}
               </button>
               <button
                 type="button"
@@ -2620,8 +2687,14 @@ const WritingStudio: React.FC = () => {
               {taskMode === 'stage1'
                 ? `${t('Đề bài', 'Prompt')} (${currentPrompt.targetWords})`
                 : taskMode === 'task1'
-                  ? 'IELTS Writing Task 1 — Visual Lab (dán Ctrl+V hoặc tải ảnh biểu đồ/Map/Process)'
-                  : 'IELTS Writing Task 2 — Essay Timer (40 phút · ≥250 từ)'}
+                  ? t(
+                      'IELTS Writing Task 1 — Visual Lab (dán Ctrl+V hoặc tải ảnh biểu đồ/Map/Process)',
+                      'IELTS Writing Task 1 — Visual Lab (paste Ctrl+V or upload chart/Map/Process image)'
+                    )
+                  : t(
+                      'IELTS Writing Task 2 — Essay Timer (40 phút · ≥250 từ)',
+                      'IELTS Writing Task 2 — Essay Timer (40 min · ≥250 words)'
+                    )}
             </span>
             <span className={`font-display font-extrabold ${wordCount >= minWordsTarget ? 'text-sage' : 'text-ink'}`}>
               {wordCount} {t('từ', 'words')}
@@ -2634,7 +2707,10 @@ const WritingStudio: React.FC = () => {
             <input
               type="text"
               className="input-field py-2 text-xs"
-              placeholder="Nhập hoặc dán đề bài Task 1 / Task 2 cụ thể của bạn (tùy chọn)..."
+              placeholder={t(
+                'Nhập hoặc dán đề bài Task 1 / Task 2 cụ thể của bạn (tùy chọn)...',
+                'Enter or paste your specific Task 1 / Task 2 prompt (optional)...'
+              )}
               value={customTaskPrompt}
               onChange={(e) => setCustomTaskPrompt(e.target.value)}
             />
@@ -2883,8 +2959,8 @@ const WritingStudio: React.FC = () => {
               onClick={() => setShowTrendRef((v) => !v)}
               className="w-full flex items-center justify-between text-xs font-display font-bold text-sage"
             >
-              <span>Bảng tra nhanh từ vựng Xu hướng & So sánh (tự ẩn khi bật Exam Mode)</span>
-              <span>{showTrendRef ? 'Thu gọn' : 'Mở ra'}</span>
+              <span>{t('Bảng tra nhanh từ vựng Xu hướng & So sánh (tự ẩn khi bật Exam Mode)', 'Trend & Comparison Quick Reference (auto-hidden in Exam Mode)')}</span>
+              <span>{showTrendRef ? t('Thu gọn', 'Collapse') : t('Mở ra', 'Expand')}</span>
             </button>
             {showTrendRef && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -2912,7 +2988,7 @@ const WritingStudio: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="btn-secondary text-xs py-1.5 cursor-pointer">
                   <ImagePlus className="w-3.5 h-3.5 text-blush" />
-                  Tải ảnh biểu đồ / Map / Process
+                  {t('Tải ảnh biểu đồ / Map / Process', 'Upload Chart / Map / Process Image')}
                   <input
                     type="file"
                     accept="image/*"
@@ -2929,7 +3005,7 @@ const WritingStudio: React.FC = () => {
                   onClick={() => setMobileVisualExpanded((v) => !v)}
                   className="lg:hidden text-xs font-display font-bold text-sage"
                 >
-                  {mobileVisualExpanded ? 'Thu gọn ảnh' : 'Mở ảnh ghim'}
+                  {mobileVisualExpanded ? t('Thu gọn ảnh', 'Hide Image') : t('Mở ảnh ghim', 'Show Pinned Image')}
                 </button>
               </div>
 
@@ -2949,7 +3025,7 @@ const WritingStudio: React.FC = () => {
                           onClick={() => db.visualAssets.delete(activeVisual.id)}
                           className="text-coral hover:underline shrink-0"
                         >
-                          Xóa ảnh
+                          {t('Xóa ảnh', 'Remove image')}
                         </button>
                       )}
                     </div>
@@ -2957,8 +3033,12 @@ const WritingStudio: React.FC = () => {
                 ) : (
                   <div className="rounded-xl border-2 border-dashed border-line bg-surface/60 p-6 text-center space-y-1">
                     <ImagePlus className="w-6 h-6 text-muted mx-auto" />
-                    <p className="text-xs font-semibold text-ink">Dán trực tiếp bằng Ctrl+V hoặc bấm tải ảnh biểu đồ</p>
-                    <p className="text-[11px] text-muted">Hỗ trợ Line, Bar, Pie, Table, Map, Process (lưu cục bộ offline)</p>
+                    <p className="text-xs font-semibold text-ink">
+                      {t('Dán trực tiếp bằng Ctrl+V hoặc bấm tải ảnh biểu đồ', 'Paste directly with Ctrl+V or upload a chart image')}
+                    </p>
+                    <p className="text-[11px] text-muted">
+                      {t('Hỗ trợ Line, Bar, Pie, Table, Map, Process (lưu cục bộ offline)', 'Supports Line, Bar, Pie, Table, Map, Process (stored locally offline)')}
+                    </p>
                   </div>
                 )}
 
@@ -2989,21 +3069,28 @@ const WritingStudio: React.FC = () => {
             {levelGate.stage3Unlocked && taskMode !== 'task1' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-ink">Ô 1 · Safe Draft (viết rõ ý đúng ngữ pháp)</label>
+                  <label className="text-xs font-bold text-ink">
+                    {t('Ô 1 · Bản nháp an toàn (viết rõ ý đúng ngữ pháp)', 'Box 1 · Safe Draft (clear, accurate grammar)')}
+                  </label>
                   <textarea
                     rows={8}
                     className="input-field leading-relaxed"
-                    placeholder="Viết bài đúng ngữ pháp rõ ràng trong vùng an toàn..."
+                    placeholder={t('Viết bài đúng ngữ pháp rõ ràng trong vùng an toàn...', 'Write a clear, grammatically accurate draft...')}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-blush">Ô 2 · Stretch Upgrade (nâng 1–2 cấu trúc/cụm)</label>
+                  <label className="text-xs font-bold text-blush">
+                    {t('Ô 2 · Nâng cấp Stretch (nâng 1–2 cấu trúc/cụm)', 'Box 2 · Stretch Upgrade (upgrade 1–2 structures/phrases)')}
+                  </label>
                   <textarea
                     rows={8}
                     className="input-field leading-relaxed border-blush-border"
-                    placeholder="Nâng cấp 1–2 cụm học thuật tự nhiên hoặc cấu trúc câu phức để thoát vùng an toàn..."
+                    placeholder={t(
+                      'Nâng cấp 1–2 cụm học thuật tự nhiên hoặc cấu trúc câu phức để thoát vùng an toàn...',
+                      'Upgrade 1–2 natural academic phrases or complex structures to stretch past your safe zone...'
+                    )}
                     value={stretchContent}
                     onChange={(e) => setStretchContent(e.target.value)}
                   />
@@ -3058,7 +3145,7 @@ const WritingStudio: React.FC = () => {
         {levelGate.stage3Unlocked && (
           <div className="rounded-2xl bg-sage-soft/45 border border-sage-border p-3.5 space-y-2.5">
             <div className="text-xs font-bold text-sage">
-              Tự chấm theo Official Band Descriptors (Stage 3: 6.0 → 7.0 → 7.5 → 8.0)
+              {t('Tự chấm theo Official Band Descriptors (Stage 3: 6.0 → 7.0 → 7.5 → 8.0)', 'Self-Assess via Official Band Descriptors (Stage 3: 6.0 → 7.0 → 7.5 → 8.0)')}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {BAND_DESCRIPTORS_FULL.map((crit) => {
@@ -3114,16 +3201,16 @@ const WritingStudio: React.FC = () => {
                     {entry.prompt}
                   </div>
                   <div className="text-[11px] text-muted mt-0.5">
-                    {entry.createdAt.slice(0, 10)} · {entry.wordCount} từ
+                    {entry.createdAt.slice(0, 10)} · {entry.wordCount} {t('từ', 'words')}
                     {entry.bandSelfCheck &&
-                      ` · Tự chấm TR ${entry.bandSelfCheck.tr} / CC ${entry.bandSelfCheck.cc} / LR ${entry.bandSelfCheck.lr} / GRA ${entry.bandSelfCheck.gra}`}
+                      ` · ${t('Tự chấm', 'Self-check')} TR ${entry.bandSelfCheck.tr} / CC ${entry.bandSelfCheck.cc} / LR ${entry.bandSelfCheck.lr} / GRA ${entry.bandSelfCheck.gra}`}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => db.writingEntries.delete(entry.id)}
                   className="p-1.5 rounded-lg text-muted hover:text-coral"
-                  aria-label="Xóa bài viết"
+                  aria-label={t('Xóa bài viết', 'Delete entry')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -3131,7 +3218,7 @@ const WritingStudio: React.FC = () => {
               <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">{entry.content}</p>
               {entry.stretchContent && (
                 <div className="rounded-xl bg-blush-soft/50 border border-blush-border p-3 space-y-1">
-                  <div className="text-[11px] font-bold text-blush">Stretch Upgrade:</div>
+                  <div className="text-[11px] font-bold text-blush">{t('Bản nâng cấp Stretch:', 'Stretch Upgrade:')}</div>
                   <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">{entry.stretchContent}</p>
                 </div>
               )}

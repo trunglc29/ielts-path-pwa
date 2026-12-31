@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { trNow } from '../i18n/translations';
 import type { AppSettings, BackupPayload } from '../types/models';
 
 let cachedClient: SupabaseClient | null = null;
@@ -29,7 +30,7 @@ export function getSupabaseClient(settings: Pick<AppSettings, 'supabaseUrl' | 's
 
 export async function sendSupabaseMagicLink(settings: AppSettings, email: string): Promise<void> {
   const client = getSupabaseClient(settings);
-  if (!client) throw new Error('Chưa nhập Supabase Project URL và Anon Key.');
+  if (!client) throw new Error(trNow('Chưa nhập Supabase Project URL và Anon Key.', 'Missing Supabase Project URL and Anon Key.'));
   const { error } = await client.auth.signInWithOtp({
     email: email.trim(),
     options: {
@@ -54,10 +55,10 @@ export async function signOutSupabase(settings: AppSettings): Promise<void> {
 
 export async function pushBackupToSupabase(settings: AppSettings, payload: BackupPayload): Promise<string> {
   const client = getSupabaseClient(settings);
-  if (!client) throw new Error('Chưa cấu hình Supabase.');
+  if (!client) throw new Error(trNow('Chưa cấu hình Supabase.', 'Supabase is not configured.'));
   const { data: userData } = await client.auth.getUser();
   const userId = userData.user?.id;
-  if (!userId) throw new Error('Bạn chưa đăng nhập Email Magic Link.');
+  if (!userId) throw new Error(trNow('Bạn chưa đăng nhập Email Magic Link.', 'You are not signed in via Email Magic Link.'));
 
   const updatedAt = new Date().toISOString();
   const { error } = await client
@@ -72,10 +73,10 @@ export async function pullBackupFromSupabase(settings: AppSettings): Promise<{
   updatedAt: string;
 } | null> {
   const client = getSupabaseClient(settings);
-  if (!client) throw new Error('Chưa cấu hình Supabase.');
+  if (!client) throw new Error(trNow('Chưa cấu hình Supabase.', 'Supabase is not configured.'));
   const { data: userData } = await client.auth.getUser();
   const userId = userData.user?.id;
-  if (!userId) throw new Error('Bạn chưa đăng nhập Email Magic Link.');
+  if (!userId) throw new Error(trNow('Bạn chưa đăng nhập Email Magic Link.', 'You are not signed in via Email Magic Link.'));
 
   const { data, error } = await client
     .from('fluentpath_backups')

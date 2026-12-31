@@ -1,3 +1,5 @@
+import { trNow } from '../i18n/translations';
+
 export interface SpeakOptions {
   rate?: number; // 0.75 | 1.0 | 1.15
   lang?: string;
@@ -36,7 +38,12 @@ export function pickBestVoice(lang = 'en-US'): SpeechSynthesisVoice | null {
 
 export function speakText(text: string, options: SpeakOptions = {}): boolean {
   if (!isTtsSupported()) {
-    options.onError?.('Trình duyệt hiện tại không hỗ trợ phát âm Web Speech API.');
+    options.onError?.(
+      trNow(
+        'Trình duyệt hiện tại không hỗ trợ phát âm Web Speech API.',
+        'This browser does not support Web Speech API audio playback.'
+      )
+    );
     return false;
   }
 
@@ -54,7 +61,10 @@ export function speakText(text: string, options: SpeakOptions = {}): boolean {
   if (voice) utterance.voice = voice;
 
   utterance.onend = () => options.onEnd?.();
-  utterance.onerror = () => options.onError?.('Không phát được âm thanh TTS. Thử chạm lại nút nghe.');
+  utterance.onerror = () =>
+    options.onError?.(
+      trNow('Không phát được âm thanh TTS. Thử chạm lại nút nghe.', 'Could not play TTS audio. Try tapping the speaker again.')
+    );
 
   window.speechSynthesis.speak(utterance);
   return true;

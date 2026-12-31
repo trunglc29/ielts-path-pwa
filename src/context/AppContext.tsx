@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/database';
 import { dataService, isSyncImportInProgress } from '../services/dataService';
+import { trNow } from '../i18n/translations';
 import { syncWithPrivateGist, type GistSyncResult } from '../services/gistSync';
 import { DEFAULT_LEVEL_GATE_STATE } from '../data/seedLevelGate';
 import { QUEST_NODES } from '../data/seedQuestMap';
@@ -844,7 +845,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSyncStatus('offline');
         setSyncError(null);
         if (!opts?.silent) {
-          showToast('Đang ngoại tuyến (Offline) — dữ liệu lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.', 'blush');
+          showToast(
+            trNow(
+              'Đang ngoại tuyến (Offline) — dữ liệu lưu an toàn trên máy và sẽ tự đồng bộ khi có mạng.',
+              'Offline — your data is saved safely on this device and will sync automatically when back online.'
+            ),
+            'blush'
+          );
         }
         return null;
       }
@@ -878,18 +885,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!opts?.silent) {
           showToast(
             res.createdNewGist
-              ? `Đã tạo Secret Gist mới & đồng bộ xong (${res.payloadSizeKb} KB)!`
-              : `Đã đồng bộ xong với Private Gist (${res.payloadSizeKb} KB)!`,
+              ? trNow(
+                  `Đã tạo Secret Gist mới & đồng bộ xong (${res.payloadSizeKb} KB)!`,
+                  `Created new Private Gist & synced (${res.payloadSizeKb} KB)!`
+                )
+              : trNow(
+                  `Đã đồng bộ xong với Private Gist (${res.payloadSizeKb} KB)!`,
+                  `Synced with Private Gist (${res.payloadSizeKb} KB)!`
+                ),
             'sage'
           );
         }
         return res;
       } catch (err) {
-        const msg = (err as Error).message || 'Lỗi đồng bộ Gist';
+        const msg = (err as Error).message || trNow('Lỗi đồng bộ Gist', 'Gist sync error');
         setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error');
         setSyncError(msg);
         if (!opts?.silent) {
-          showToast(`Đồng bộ thất bại: ${msg}`, 'coral');
+          showToast(trNow(`Đồng bộ thất bại: ${msg}`, `Sync failed: ${msg}`), 'coral');
         }
         return null;
       } finally {
@@ -924,13 +937,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (token: string, gistId?: string): Promise<GistSyncResult> => {
       const cleanToken = token.trim();
       const cleanGistId = gistId?.trim() || undefined;
-      if (!cleanToken) throw new Error('Vui lòng nhập GitHub Personal Access Token (quyền gist).');
+      if (!cleanToken) {
+        throw new Error(
+          trNow(
+            'Vui lòng nhập GitHub Personal Access Token (quyền gist).',
+            'Please enter a GitHub Personal Access Token (with gist scope).'
+          )
+        );
+      }
       const res = await syncGistNow({ silent: true, tokenOverride: cleanToken, gistIdOverride: cleanGistId });
       if (!res) {
         throw new Error(
           typeof navigator !== 'undefined' && navigator.onLine === false
-            ? 'Thiết bị đang ngoại tuyến — cần có mạng để ghép nối lần đầu.'
-            : 'Không thể kết nối GitHub Gist. Hãy kiểm tra lại Token (cần tick quyền gist).'
+            ? trNow(
+                'Thiết bị đang ngoại tuyến — cần có mạng để ghép nối lần đầu.',
+                'Device is offline — an internet connection is required for initial pairing.'
+              )
+            : trNow(
+                'Không thể kết nối GitHub Gist. Hãy kiểm tra lại Token (cần tick quyền gist).',
+                'Could not connect to GitHub Gist. Please check your token (gist scope required).'
+              )
         );
       }
       return res;
@@ -944,7 +970,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSyncStatus('idle');
     setSyncError(null);
     setLastSyncSizeKb(null);
-    showToast('Đã ngắt kết nối GitHub Gist (dữ liệu học trên máy vẫn giữ nguyên).', 'blush');
+    showToast(
+      trNow(
+        'Đã ngắt kết nối GitHub Gist (dữ liệu học trên máy vẫn giữ nguyên).',
+        'Disconnected GitHub Gist (all local study data stays safe on this device).'
+      ),
+      'blush'
+    );
   }, [updateSettings, showToast]);
 
   // Trigger debounced sync when study settings (e.g. tomorrowShift, desiredRetention) change locally

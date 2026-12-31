@@ -106,7 +106,7 @@ export const PronunciationLab: React.FC = () => {
       });
       setAiResult(res);
     } catch (err) {
-      setAiError((err as Error).message || 'Không thể chấm phát âm bằng Gemini AI.');
+      setAiError((err as Error).message || t('Không thể chấm phát âm bằng Gemini AI.', 'Could not grade pronunciation with Gemini AI.'));
     } finally {
       setAiLoading(false);
     }

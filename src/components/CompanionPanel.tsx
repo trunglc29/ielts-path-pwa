@@ -240,6 +240,7 @@ export const CompanionHeroStrip: React.FC<{
   const quote = getCompanionContextQuote({
     allyId: activeAllyId,
     skinMode,
+    uiLang,
     isK3,
     needsRecovery,
     isBossOrOff,

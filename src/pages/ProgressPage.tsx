@@ -391,7 +391,13 @@ export const ProgressPage: React.FC = () => {
   const handleSaveStage2ReviewSheet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!s2TestTitle.trim() || s2Reasons.length === 0) {
-      showToast('Hãy nhập tên bài/đề và chọn ít nhất 1 lý do sai (bước Chữa).', 'coral');
+      showToast(
+        t(
+          'Hãy nhập tên bài/đề và chọn ít nhất 1 lý do sai (bước Chữa).',
+          'Enter the test title and pick at least 1 mistake reason (Review step).'
+        ),
+        'coral'
+      );
       return;
     }
     const now = new Date().toISOString();
@@ -424,7 +430,10 @@ export const ProgressPage: React.FC = () => {
         wrongText: `[Study4/Stage 2] ${s2TestTitle.trim()} (${s2Reasons.join(', ')})`,
         rightText: s2KeyLesson.trim(),
         tag: s2Reasons.includes('vocab') || s2Reasons.includes('paraphrase') ? 'Word Choice' : 'Sentence Structure',
-        noteVi: `Rút ra từ phiếu chữa đề Stage 2 (${s2ScoreNote || 'đã chữa xong'})`,
+        noteVi: t(
+          `Rút ra từ phiếu chữa đề Stage 2 (${s2ScoreNote || 'đã chữa xong'})`,
+          `From Stage 2 review sheet (${s2ScoreNote || 'reviewed'})`
+        ),
         createdAt: now,
         reviewCount: 0
       });
@@ -435,13 +444,25 @@ export const ProgressPage: React.FC = () => {
     setS2Reasons([]);
     setS2KeyLesson('');
     setS2Breakdowns([]);
-    showToast('Đã lưu Phiếu chữa đề & cập nhật bảng Bắt bệnh dạng câu hỏi!', 'sage');
+    showToast(
+      t(
+        'Đã lưu Phiếu chữa đề & cập nhật bảng Bắt bệnh dạng câu hỏi!',
+        'Saved Review Sheet & updated Question-Type Diagnostics!'
+      ),
+      'sage'
+    );
   };
 
   const handleStartStage3FullTest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (levelGate.pendingDeepReviewTest) {
-      showToast('Quy tắc 1 Test = 1 Deep Review: hãy chữa xong đề hiện tại trước khi mở đề mới.', 'coral');
+      showToast(
+        t(
+          'Quy tắc 1 Test = 1 Deep Review: hãy chữa xong đề hiện tại trước khi mở đề mới.',
+          '1 Test = 1 Deep Review rule: finish reviewing the current test before starting a new one.'
+        ),
+        'coral'
+      );
       return;
     }
     if (!s3TestTitle.trim()) return;
@@ -461,12 +482,24 @@ export const ProgressPage: React.FC = () => {
     });
     setS3TestTitle('');
     setS3ScoreSummary('');
-    showToast('Đã ghi nhận đề mới. Hãy hoàn thành bước Chữa & rút lỗi sai để mở đề tiếp theo!', 'blush');
+    showToast(
+      t(
+        'Đã ghi nhận đề mới. Hãy hoàn thành bước Chữa & rút lỗi sai để mở đề tiếp theo!',
+        'Logged new test. Complete Deep Review & extract mistakes to unlock the next test!'
+      ),
+      'blush'
+    );
   };
 
   const handleCompleteStage3DeepReview = async (testLog: ReviewCycleLog) => {
     if (!s3ReviewNote.trim()) {
-      showToast('Hãy ghi ít nhất 1 lỗi/bài học rút ra từ đề này vào Sổ lỗi sai trước khi đóng đề.', 'coral');
+      showToast(
+        t(
+          'Hãy ghi ít nhất 1 lỗi/bài học rút ra từ đề này vào Sổ lỗi sai trước khi đóng đề.',
+          'Log at least 1 key takeaway/mistake into Error Log before closing this test.'
+        ),
+        'coral'
+      );
       return;
     }
     const now = new Date().toISOString();
@@ -477,7 +510,10 @@ export const ProgressPage: React.FC = () => {
       wrongText: `[Deep Review] ${testLog.title}`,
       rightText: s3ReviewNote.trim(),
       tag: 'Word Choice',
-      noteVi: `Rút lỗi từ 1 Test = 1 Deep Review (${testLog.scoreSummary || 'Stage 3'})`,
+      noteVi: t(
+        `Rút lỗi từ 1 Test = 1 Deep Review (${testLog.scoreSummary || 'Stage 3'})`,
+        `From 1 Test = 1 Deep Review (${testLog.scoreSummary || 'Stage 3'})`
+      ),
       createdAt: now,
       reviewCount: 0
     });
@@ -494,12 +530,24 @@ export const ProgressPage: React.FC = () => {
     });
     setS3ReviewNote('');
     setS3Breakdowns([]);
-    showToast('Đã hoàn tất Deep Review, cập nhật Bắt bệnh dạng bài & mở khóa đề mới!', 'sage');
+    showToast(
+      t(
+        'Đã hoàn tất Deep Review, cập nhật Bắt bệnh dạng bài & mở khóa đề mới!',
+        'Completed Deep Review, updated Diagnostics & unlocked the next test!'
+      ),
+      'sage'
+    );
   };
 
   const handleIncrementPhraseUsage = async (p: AcademicPhrase) => {
     await db.academicPhrases.update(p.id, { usageCount: (p.usageCount || 0) + 1 });
-    showToast(`Đã ghi nhận áp dụng thành công "${p.phrase}" (${p.usageCount + 1} lần)`, 'sage');
+    showToast(
+      t(
+        `Đã ghi nhận áp dụng thành công "${p.phrase}" (${p.usageCount + 1} lần)`,
+        `Logged successful usage of "${p.phrase}" (${p.usageCount + 1}x)`
+      ),
+      'sage'
+    );
   };
 
   const handleAddStage3Phrase = async (e: React.FormEvent) => {
@@ -512,14 +560,20 @@ export const ProgressPage: React.FC = () => {
       category: 'academic-c1c2',
       phrase: newPhrase.trim(),
       meaningVi: newPhraseMeaning.trim(),
-      example: `Áp dụng tự nhiên trong bài viết/nói: "${newPhrase.trim()}".`,
-      naturalNoteVi: 'Dùng tự nhiên, tránh nhồi nhét idiom gượng ép.',
+      example: t(`Áp dụng tự nhiên trong bài viết/nói: "${newPhrase.trim()}".`, `Natural usage: "${newPhrase.trim()}".`),
+      naturalNoteVi: t(
+        'Dùng tự nhiên, tránh nhồi nhét idiom gượng ép.',
+        'Use naturally in context — avoid forcing awkward idioms.'
+      ),
       usageCount: 0,
       createdAt: new Date().toISOString()
     });
     setNewPhrase('');
     setNewPhraseMeaning('');
-    showToast('Đã thêm cụm vào C1–C2 Natural Phrasing Lab', 'sage');
+    showToast(
+      t('Đã thêm cụm vào C1–C2 Natural Phrasing Lab', 'Added phrase to C1–C2 Natural Phrasing Lab'),
+      'sage'
+    );
   };
 
   const handleAddScore = async (e: React.FormEvent) => {
@@ -534,7 +588,7 @@ export const ProgressPage: React.FC = () => {
     await db.mockScores.put({
       id: `mock-${Date.now()}`,
       date: getLocalDateString(),
-      label: label.trim() || `Tự test ${getLocalDateString()}`,
+      label: label.trim() || `${t('Tự test', 'Self-test')} ${getLocalDateString()}`,
       listening: l,
       reading: r,
       writing: w,
@@ -548,7 +602,10 @@ export const ProgressPage: React.FC = () => {
     setStudy4Percent('');
     setNote('');
     showToast(
-      `Đã ghi Diagnostic Log — Overall ${overall.toFixed(1)}${s4Pct !== undefined ? ` (Study4/YouPass ${s4Pct}%)` : ''}`,
+      t(
+        `Đã ghi Diagnostic Log — Overall ${overall.toFixed(1)}${s4Pct !== undefined ? ` (Study4/YouPass ${s4Pct}%)` : ''}`,
+        `Logged Diagnostic Score — Overall ${overall.toFixed(1)}${s4Pct !== undefined ? ` (Study4/YouPass ${s4Pct}%)` : ''}`
+      ),
       'sage'
     );
   };
@@ -921,12 +978,16 @@ export const ProgressPage: React.FC = () => {
           <section className="card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-ink">Sổ Collocations tự nhiên (English Collocations in Use)</h2>
-                <p className="text-xs text-muted">Ưu tiên cụm tự nhiên dễ áp dụng hơn thành ngữ rườm rà.</p>
+                <h2 className="text-sm font-bold text-ink">
+                  {t('Sổ Collocations tự nhiên (English Collocations in Use)', 'Natural Collocations Notebook (English Collocations in Use)')}
+                </h2>
+                <p className="text-xs text-muted">
+                  {t('Ưu tiên cụm tự nhiên dễ áp dụng hơn thành ngữ rườm rà.', 'Prioritize natural, reusable collocations over forced idioms.')}
+                </p>
               </div>
               <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-1.5">
                 <BookOpen className="w-3.5 h-3.5" />
-                Nạp Cambridge Grammar (JSON)
+                {t('Nạp Cambridge Grammar (JSON)', 'Import Cambridge Grammar (JSON)')}
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -953,13 +1014,15 @@ export const ProgressPage: React.FC = () => {
           {/* 3. Band Descriptors Explorer (5.0 -> 6.0 ONLY) */}
           <section className="card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-ink">Band Descriptors Explorer (chỉ hiện mốc 5.0 → 6.0)</h2>
+              <h2 className="text-sm font-bold text-ink">
+                {t('Band Descriptors Explorer (chỉ hiện mốc 5.0 → 6.0)', 'Band Descriptors Explorer (5.0 → 6.0 focus)')}
+              </h2>
               <button
                 type="button"
                 onClick={() => navigate('/practice?tab=writing')}
                 className="text-xs font-semibold text-blush hover:underline"
               >
-                Mở Writing + Prompt AI 5.0→6.0 →
+                {t('Mở Writing + Prompt AI 5.0→6.0 →', 'Open Writing + AI Grader 5.0→6.0 →')}
               </button>
             </div>
             <div className="space-y-2">
@@ -970,7 +1033,9 @@ export const ProgressPage: React.FC = () => {
                     <p className="text-muted leading-relaxed">{row.band5}</p>
                   </div>
                   <div>
-                    <div className="font-bold text-sage mb-0.5">{row.code} · Band 6.0 (Mục tiêu)</div>
+                    <div className="font-bold text-sage mb-0.5">
+                      {row.code} · Band 6.0 ({t('Mục tiêu', 'Target')})
+                    </div>
                     <p className="text-ink leading-relaxed">{row.band6}</p>
                   </div>
                 </div>
@@ -990,7 +1055,9 @@ export const ProgressPage: React.FC = () => {
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage text-white">
                   Stage 3 · 6.0 → IELTS 7.5
                 </span>
-                <h2 className="text-base font-bold text-ink mt-1.5">Cambridge / Study4 Full Test — Quy tắc 1 Test = 1 Deep Review</h2>
+                <h2 className="text-base font-bold text-ink mt-1.5">
+                  {t('Cambridge / Study4 Full Test — Quy tắc 1 Test = 1 Deep Review', 'Cambridge / Study4 Full Test — 1 Test = 1 Deep Review Rule')}
+                </h2>
               </div>
               <button
                 type="button"
@@ -998,7 +1065,7 @@ export const ProgressPage: React.FC = () => {
                 className="btn-secondary text-xs py-1.5 border-blush-border text-blush"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Mở Safe → Stretch Editor
+                {t('Mở Safe → Stretch Editor', 'Open Safe → Stretch Editor')}
               </button>
             </div>
 
@@ -1007,7 +1074,14 @@ export const ProgressPage: React.FC = () => {
                 <div className="flex items-start gap-2 text-coral">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <div className="text-xs">
-                    <strong>Đang khóa nút bắt đầu đề mới:</strong> Bạn vừa làm <strong>{levelGate.pendingDeepReviewTest.title}</strong> nhưng chưa hoàn tất bước <em>Chữa & rút lỗi sai</em> vào Sổ lỗi sai.
+                    {t(
+                      'Đang khóa nút bắt đầu đề mới:',
+                      'New test locked:'
+                    )}{' '}
+                    {t(
+                      `Bạn vừa làm ${levelGate.pendingDeepReviewTest.title} nhưng chưa hoàn tất bước Chữa & rút lỗi sai vào Sổ lỗi sai.`,
+                      `You logged ${levelGate.pendingDeepReviewTest.title} but haven't finished Deep Review & error extraction yet.`
+                    )}
                   </div>
                 </div>
                 <QuestionTypeBreakdownPicker
@@ -1019,7 +1093,10 @@ export const ProgressPage: React.FC = () => {
                   <input
                     type="text"
                     className="input-field py-2 text-xs flex-1"
-                    placeholder="Ghi lỗi đắt giá nhất rút ra từ đề này (tự lưu vào Sổ lỗi sai)..."
+                    placeholder={t(
+                      'Ghi lỗi đắt giá nhất rút ra từ đề này (tự lưu vào Sổ lỗi sai)...',
+                      'Log your most valuable takeaway/mistake from this test (auto-saved to Error Log)...'
+                    )}
                     value={s3ReviewNote}
                     onChange={(e) => setS3ReviewNote(e.target.value)}
                   />
@@ -1028,7 +1105,7 @@ export const ProgressPage: React.FC = () => {
                     onClick={() => handleCompleteStage3DeepReview(levelGate.pendingDeepReviewTest!)}
                     className="btn-primary text-xs py-2 shrink-0"
                   >
-                    Hoàn tất Deep Review
+                    {t('Hoàn tất Deep Review', 'Complete Deep Review')}
                   </button>
                 </div>
               </div>
@@ -1037,7 +1114,7 @@ export const ProgressPage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field py-2 text-xs flex-1"
-                  placeholder="Tên đề full test mới (VD: Cambridge 18 Test 2)"
+                  placeholder={t('Tên đề full test mới (VD: Cambridge 18 Test 2)', 'New full test title (e.g. Cambridge 18 Test 2)')}
                   value={s3TestTitle}
                   onChange={(e) => setS3TestTitle(e.target.value)}
                   required
@@ -1045,27 +1122,27 @@ export const ProgressPage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field py-2 text-xs sm:w-44"
-                  placeholder="Điểm thô (VD: L 7.0 / R 7.5)"
+                  placeholder={t('Điểm thô (VD: L 7.0 / R 7.5)', 'Raw score (e.g. L 7.0 / R 7.5)')}
                   value={s3ScoreSummary}
                   onChange={(e) => setS3ScoreSummary(e.target.value)}
                 />
                 <button type="submit" className="btn-primary text-xs py-2 shrink-0">
-                  Bắt đầu đề mới
+                  {t('Bắt đầu đề mới', 'Start New Test')}
                 </button>
               </form>
             )}
 
             {stage3FullTests.length > 0 && (
               <div className="space-y-1.5">
-                {stage3FullTests.slice(0, 5).map((t) => (
-                  <div key={t.id} className="rounded-xl bg-surface border border-line px-3 py-2 text-xs flex items-center justify-between gap-2">
+                {stage3FullTests.slice(0, 5).map((item) => (
+                  <div key={item.id} className="rounded-xl bg-surface border border-line px-3 py-2 text-xs flex items-center justify-between gap-2">
                     <div>
-                      <span className="font-semibold text-ink">{t.title}</span>
-                      {t.scoreSummary && <span className="font-mono text-sage ml-2">{t.scoreSummary}</span>}
-                      {t.notesVi && <p className="text-muted mt-0.5">{t.notesVi}</p>}
+                      <span className="font-semibold text-ink">{item.title}</span>
+                      {item.scoreSummary && <span className="font-mono text-sage ml-2">{item.scoreSummary}</span>}
+                      {item.notesVi && <p className="text-muted mt-0.5">{item.notesVi}</p>}
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.completed ? 'bg-sage-soft text-sage' : 'bg-coral-soft text-coral'}`}>
-                      {t.completed ? 'Đã Deep Review' : 'Chờ chữa'}
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${item.completed ? 'bg-sage-soft text-sage' : 'bg-coral-soft text-coral'}`}>
+                      {item.completed ? t('Đã Deep Review', 'Reviewed') : t('Chờ chữa', 'Pending Review')}
                     </span>
                   </div>
                 ))}
@@ -1077,13 +1154,18 @@ export const ProgressPage: React.FC = () => {
           <section className="card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-ink">C1–C2 Academic Vocab & Natural Phrasing Lab</h2>
+                <h2 className="text-sm font-bold text-ink">
+                  {t('Kho Cụm Từ Học Thuật C1–C2 & Diễn Đạt Tự Nhiên', 'C1–C2 Academic Vocab & Natural Phrasing Lab')}
+                </h2>
                 <p className="text-xs text-coral mt-0.5">
-                  Lưu ý: Dùng tự nhiên, đúng ngữ cảnh — tránh nhồi nhét idiom gượng ép.
+                  {t(
+                    'Lưu ý: Dùng tự nhiên, đúng ngữ cảnh — tránh nhồi nhét idiom gượng ép.',
+                    'Tip: Use naturally in context — never force awkward idioms.'
+                  )}
                 </p>
               </div>
               <button type="button" onClick={() => navigate('/library')} className="btn-secondary text-xs py-1.5">
-                Nạp thêm CSV / JSON
+                {t('Nạp thêm CSV / JSON', 'Import CSV / JSON')}
               </button>
             </div>
 
@@ -1091,19 +1173,22 @@ export const ProgressPage: React.FC = () => {
               <input
                 type="text"
                 className="input-field py-2 text-xs flex-1"
-                placeholder="Cụm học thuật tự nhiên (VD: exacerbate existing inequalities)"
+                placeholder={t(
+                  'Cụm học thuật tự nhiên (VD: exacerbate existing inequalities)',
+                  'Natural academic phrase (e.g. exacerbate existing inequalities)'
+                )}
                 value={newPhrase}
                 onChange={(e) => setNewPhrase(e.target.value)}
               />
               <input
                 type="text"
                 className="input-field py-2 text-xs flex-1"
-                placeholder="Nghĩa tiếng Việt ngắn gọn"
+                placeholder={t('Nghĩa tiếng Việt ngắn gọn', 'Short meaning / note')}
                 value={newPhraseMeaning}
                 onChange={(e) => setNewPhraseMeaning(e.target.value)}
               />
               <button type="submit" className="btn-primary text-xs py-2 shrink-0">
-                Thêm cụm
+                {t('Thêm cụm', 'Add Phrase')}
               </button>
             </form>
 
@@ -1116,9 +1201,9 @@ export const ProgressPage: React.FC = () => {
                       type="button"
                       onClick={() => handleIncrementPhraseUsage(p)}
                       className="shrink-0 text-[11px] px-2 py-0.5 rounded-lg bg-sage-soft border border-sage-border text-sage font-mono font-semibold"
-                      title="Ghi nhận đã dùng thành công trong Writing/Speaking"
+                      title={t('Ghi nhận đã dùng thành công trong Writing/Speaking', 'Log successful usage in Writing/Speaking')}
                     >
-                      Đã dùng: {p.usageCount} (+1)
+                      {t('Đã dùng', 'Used')}: {p.usageCount} (+1)
                     </button>
                   </div>
                   <div className="text-xs font-medium text-ink">{p.meaningVi}</div>
@@ -1155,10 +1240,13 @@ export const ProgressPage: React.FC = () => {
       {activeStageTab === 'stretch8' && levelGate.stretch8Unlocked && (
         <section className="card p-5 border-blush-border bg-blush-soft/40 space-y-2">
           <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blush text-white">
-            8.0 Stretch · Tầm nhìn dài hạn
+            {t('8.0 Stretch · Tầm nhìn dài hạn', '8.0 Stretch · Long-Term Vision')}
           </span>
           <p className="text-sm text-ink leading-relaxed">
-            Từ 7.5 lên 8.0 là hành trình tinh chỉnh độ tự nhiên, loại bỏ các lỗi hóa thạch nhỏ cuối cùng (mạo từ, giới từ, sắc thái từ) và duy trì tư duy mạch lạc trong mọi chủ đề — vẫn giữ nhịp kỷ luật hằng ngày mà không làm loãng mục tiêu 7.5.
+            {t(
+              'Từ 7.5 lên 8.0 là hành trình tinh chỉnh độ tự nhiên, loại bỏ các lỗi hóa thạch nhỏ cuối cùng (mạo từ, giới từ, sắc thái từ) và duy trì tư duy mạch lạc trong mọi chủ đề — vẫn giữ nhịp kỷ luật hằng ngày mà không làm loãng mục tiêu 7.5.',
+              'Going from 7.5 to 8.0 is about polishing naturalness, eliminating remaining fossilized slips (articles, prepositions, register), and keeping cohesive reasoning across every topic — without losing your 7.5 focus.'
+            )}
           </p>
         </section>
       )}

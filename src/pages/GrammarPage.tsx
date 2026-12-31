@@ -173,7 +173,7 @@ export const GrammarPage: React.FC = () => {
       });
       setAiResult({ key, data: res });
     } catch (err) {
-      setAiError((err as Error).message || 'Không thể chấm bài bằng Gemini AI.');
+      setAiError((err as Error).message || t('Không thể chấm bài bằng Gemini AI.', 'Could not grade with Gemini AI.'));
     } finally {
       setAiBusyKey(null);
     }
@@ -401,7 +401,7 @@ export const GrammarPage: React.FC = () => {
           <p className="text-xs text-muted">
             Grammar Mastery Gate · {t('100% bài tập + Error Re-drill + Đoạn văn 50–80 chữ', '100% Exercises + Error Re-drill + 50–80w Output')}
           </p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">Grammar Studio</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink mt-0.5">{t('Xưởng Ngữ pháp', 'Grammar Studio')}</h1>
         </div>
 
         <button

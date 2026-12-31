@@ -66,7 +66,7 @@ export const ErrorLogPage: React.FC = () => {
     {
       id: 'chunk',
       label: 'Useful Chunks',
-      wrongPlaceholder: t('Ý tiếng Việt / cách diễn đạt cũ (VD: vượt xe)', 'Vietnamese idea / old phrasing (e.g. vượt xe)'),
+      wrongPlaceholder: t('Ý tiếng Việt / cách diễn đạt cũ (VD: vượt xe)', 'Original idea / old phrasing (e.g. pass a car)'),
       rightPlaceholder: t('Cụm 2–4 từ tự nhiên (VD: overtake a car)', 'Natural 2–4 word chunk (e.g. overtake a car)')
     },
     {
@@ -150,7 +150,7 @@ export const ErrorLogPage: React.FC = () => {
       });
       setAiResult(res);
     } catch (err) {
-      setAiError((err as Error).message || 'Không thể kiểm tra câu sửa bằng Gemini AI.');
+      setAiError((err as Error).message || t('Không thể kiểm tra câu sửa bằng Gemini AI.', 'Could not check sentence with Gemini AI.'));
     } finally {
       setAiLoading(false);
     }

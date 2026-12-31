@@ -1,4 +1,5 @@
 import { db } from '../db/database';
+import { trNow } from '../i18n/translations';
 import type { ErrorLogItem, ErrorTab, ErrorTag, StageId, TrackId } from '../types/models';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -302,23 +303,41 @@ function parseAiGradeJson(rawText: string): AiGradeResult {
 function mapGeminiHttpError(status: number, bodyText: string): string {
   if (status === 400) {
     if (/API_KEY_INVALID|API key not valid/i.test(bodyText)) {
-      return 'Gemini API Key không hợp lệ. Hãy kiểm tra lại khóa trong Kho nội dung & Sao lưu.';
+      return trNow(
+        'Gemini API Key không hợp lệ. Hãy kiểm tra lại khóa trong Kho nội dung & Sao lưu.',
+        'Invalid Gemini API Key. Please double-check your key in Library & Backup.'
+      );
     }
-    return 'Yêu cầu gửi lên Gemini chưa hợp lệ (400). Thử thu gọn bài hoặc kiểm tra lại tên model.';
+    return trNow(
+      'Yêu cầu gửi lên Gemini chưa hợp lệ (400). Thử thu gọn bài hoặc kiểm tra lại tên model.',
+      'Invalid request to Gemini (400). Try shortening your input or checking the model name.'
+    );
   }
   if (status === 403) {
-    return 'API Key không có quyền gọi model này (403). Hãy tạo khóa mới tại Google AI Studio.';
+    return trNow(
+      'API Key không có quyền gọi model này (403). Hãy tạo khóa mới tại Google AI Studio.',
+      'API Key lacks permission for this model (403). Please create a fresh key in Google AI Studio.'
+    );
   }
   if (status === 404) {
-    return 'Không tìm thấy model đã chọn (404). Hãy đổi về mặc định "gemini-3.5-flash-lite".';
+    return trNow(
+      'Không tìm thấy model đã chọn (404). Hãy đổi về mặc định "gemini-3.5-flash-lite".',
+      'Selected model not found (404). Switch back to the default "gemini-3.5-flash-lite".'
+    );
   }
   if (status === 429) {
-    return 'Đã chạm hạn mức miễn phí tạm thời của Gemini (429). Đợi khoảng 1 phút rồi thử lại hoặc dùng nút Copy Prompt.';
+    return trNow(
+      'Đã chạm hạn mức miễn phí tạm thời của Gemini (429). Đợi khoảng 1 phút rồi thử lại hoặc dùng nút Copy Prompt.',
+      'Temporary Gemini free-tier rate limit reached (429). Wait ~1 minute and retry, or use Copy Prompt.'
+    );
   }
   if (status >= 500) {
-    return `Máy chủ Gemini đang bận (${status}). Hãy thử lại sau vài giây.`;
+    return trNow(
+      `Máy chủ Gemini đang bận (${status}). Hãy thử lại sau vài giây.`,
+      `Gemini server is busy (${status}). Please try again in a few seconds.`
+    );
   }
-  return `Lỗi gọi Gemini API (${status}).`;
+  return trNow(`Lỗi gọi Gemini API (${status}).`, `Gemini API error (${status}).`);
 }
 
 async function callGeminiStructured(params: {
@@ -329,11 +348,21 @@ async function callGeminiStructured(params: {
   temperature?: number;
 }): Promise<AiGradeResult> {
   if (!isOnline()) {
-    throw new Error('Thiết bị đang ngoại tuyến (Offline). Hãy dùng nút "Copy Prompt" hoặc đợi có mạng để chấm AI.');
+    throw new Error(
+      trNow(
+        'Thiết bị đang ngoại tuyến (Offline). Hãy dùng nút "Copy Prompt" hoặc đợi có mạng để chấm AI.',
+        'Device is offline. Use "Copy Prompt" or reconnect to grade with AI.'
+      )
+    );
   }
   const cleanKey = params.apiKey.trim();
   if (!cleanKey) {
-    throw new Error('Chưa nhập Gemini API Key. Vào Kho nội dung & Sao lưu → Chấm bài AI để dán khóa miễn phí.');
+    throw new Error(
+      trNow(
+        'Chưa nhập Gemini API Key. Vào Kho nội dung & Sao lưu → Chấm bài AI để dán khóa miễn phí.',
+        'No Gemini API Key configured. Go to Library & Backup → AI Grader to paste your free key.'
+      )
+    );
   }
 
   const modelName = (params.model?.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//, '');
@@ -386,13 +415,23 @@ async function callGeminiStructured(params: {
       .trim();
 
     if (!textOut) {
-      throw new Error('Gemini không trả về nội dung chấm bài. Vui lòng thử bấm lại.');
+      throw new Error(
+        trNow(
+          'Gemini không trả về nội dung chấm bài. Vui lòng thử bấm lại.',
+          'Gemini returned an empty grading response. Please try again.'
+        )
+      );
     }
 
     return parseAiGradeJson(textOut);
   } catch (err) {
     if ((err as Error).name === 'AbortError') {
-      throw new Error('Kết nối tới Gemini bị quá giờ (mạng chậm). Bài viết của bạn vẫn an toàn — hãy thử lại nhé.');
+      throw new Error(
+        trNow(
+          'Kết nối tới Gemini bị quá giờ (mạng chậm). Bài viết của bạn vẫn an toàn — hãy thử lại nhé.',
+          'Connection to Gemini timed out (slow network). Your draft is safe — please retry.'
+        )
+      );
     }
     throw err;
   } finally {
@@ -403,11 +442,21 @@ async function callGeminiStructured(params: {
 /** Quick connectivity & key validity test for Settings panel */
 export async function testGeminiConnection(apiKey: string, model?: string): Promise<string> {
   if (!isOnline()) {
-    throw new Error('Đang ngoại tuyến (Offline) — cần có mạng để kiểm tra kết nối Gemini.');
+    throw new Error(
+      trNow(
+        'Đang ngoại tuyến (Offline) — cần có mạng để kiểm tra kết nối Gemini.',
+        'Offline — an internet connection is required to test Gemini.'
+      )
+    );
   }
   const cleanKey = apiKey.trim();
   if (!cleanKey) {
-    throw new Error('Vui lòng nhập Gemini API Key trước khi kiểm tra.');
+    throw new Error(
+      trNow(
+        'Vui lòng nhập Gemini API Key trước khi kiểm tra.',
+        'Please enter your Gemini API Key before testing.'
+      )
+    );
   }
   const modelName = (model?.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//, '');
   const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(modelName)}:generateContent`;
@@ -431,10 +480,15 @@ export async function testGeminiConnection(apiKey: string, model?: string): Prom
     if (!res.ok) {
       throw new Error(mapGeminiHttpError(res.status, rawBody));
     }
-    return `Kết nối thành công tới ${modelName}!`;
+    return trNow(`Kết nối thành công tới ${modelName}!`, `Connected successfully to ${modelName}!`);
   } catch (err) {
     if ((err as Error).name === 'AbortError') {
-      throw new Error('Kiểm tra kết nối bị quá giờ (timeout). Hãy kiểm tra mạng của bạn.');
+      throw new Error(
+        trNow(
+          'Kiểm tra kết nối bị quá giờ (timeout). Hãy kiểm tra mạng của bạn.',
+          'Connection test timed out. Please check your network.'
+        )
+      );
     }
     throw err;
   } finally {
@@ -515,14 +569,24 @@ export async function gradeSpeakingOrIpa(params: {
   audioBlob?: Blob | null;
 }): Promise<AiGradeResult> {
   if (!params.audioBlob && !params.transcript?.trim()) {
-    throw new Error('Hãy ghi âm giọng nói hoặc nhập transcript trước khi chấm AI.');
+    throw new Error(
+      trNow(
+        'Hãy ghi âm giọng nói hoặc nhập transcript trước khi chấm AI.',
+        'Please record audio or enter a transcript before grading with AI.'
+      )
+    );
   }
 
   const parts: GeminiPart[] = [];
 
   if (params.audioBlob) {
     if (params.audioBlob.size > MAX_AUDIO_BYTES) {
-      throw new Error('File ghi âm vượt quá ~4.5 MB (quá dài để gửi nhanh qua 4G). Hãy ghi gọn khoảng 30 giây – 2 phút nhé.');
+      throw new Error(
+        trNow(
+          'File ghi âm vượt quá ~4.5 MB (quá dài để gửi nhanh qua 4G). Hãy ghi gọn khoảng 30 giây – 2 phút nhé.',
+          'Recording exceeds ~4.5 MB (too large for fast mobile upload). Keep recordings around 30s–2m.'
+        )
+      );
     }
     const base64Audio = await blobToBase64(params.audioBlob);
     // Clean codec parameter if present (Gemini expects base mime like audio/webm or audio/mp4)

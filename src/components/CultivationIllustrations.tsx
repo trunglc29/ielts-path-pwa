@@ -454,10 +454,10 @@ export const ClearedDaoSealBadge: React.FC = () => (
   </span>
 );
 
-export const TammaCloudBadge: React.FC = () => (
+export const TammaCloudBadge: React.FC<{ title?: string }> = ({ title }) => (
   <span
     className="w-6 h-6 rounded-full bg-coral text-white border border-surface flex items-center justify-center shadow-sm text-[10px] font-extrabold"
-    title="Tâm Ma Quấy Nhiễu — Tu Bổ Căn Cơ"
+    title={title}
   >
     霧
   </span>
